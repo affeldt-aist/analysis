@@ -9,7 +9,7 @@ From mathcomp Require Import reals ereal topology normedtype sequences.
 From mathcomp Require Import measure lebesgue_measure numfun realfun.
 From mathcomp Require Import borel_hierarchy absolute_continuity.
 From mathcomp Require Import banach_zarecki_lemma1.
-From mathcomp Require Import lebesgue_measure_extra.
+From mathcomp Require Import bz_analysis_extra lebesgue_measure_extra.
 
 (**md**************************************************************************)
 (* # Banach–Zarecki Theorem (lemma 2)                                         *)

@@ -7,7 +7,7 @@ From mathcomp Require Import boolp classical_sets contra.
 From mathcomp Require Import reals topology ereal normedtype.
 From mathcomp Require Import numfun realfun.
 From mathcomp Require Import bz_mathcomp_extra interleave merge_extra.
-From mathcomp Require Import absolute_continuity. (*NB: to get has_bound_inf_sup*)
+From mathcomp Require Import bz_analysis_extra.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

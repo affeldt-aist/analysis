@@ -5,7 +5,7 @@ From mathcomp Require Import boolp classical_sets functions.
 From mathcomp Require Import reals ereal topology normedtype.
 From mathcomp Require Import sequences.
 From mathcomp Require Import measure lebesgue_measure realfun.
-From mathcomp Require Import absolute_continuity.
+From mathcomp Require Import bz_analysis_extra absolute_continuity.
 From mathcomp Require Import banach_zarecki_lemma2.
 
 (**md**************************************************************************)

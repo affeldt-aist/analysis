@@ -10,6 +10,83 @@ Import Order.TTheory.
 
 Local Open Scope ring_scope.
 
+Lemma fst_map {T1 T2} (l : seq (T1 * T2)) d1 d2 i :
+   (i < size l)%N ->
+  (nth (d1, d2) l i).1 = nth d1 (map fst l) i.
+Proof. by move=> ?; rewrite (nth_map (d1, d2)). Qed.
+
+Lemma snd_map {T1 T2} (l : seq (T1 * T2)) d1 d2 i :
+   (i < size l)%N ->
+  (nth (d1, d2) l i).2 = nth d2 (map snd l) i.
+Proof. by move=> ?; rewrite (nth_map (d1, d2)). Qed.
+
+Lemma cons_flatten_neq_nil {T : eqType} (s : seq T) (ss : seq (seq T)) :
+  s != [::] -> flatten (s :: ss) != [::].
+Proof. by case: s. Qed.
+
+Section seq_lemmas.
+
+Lemma nth_map_iota {T} (x : T) (n : nat) (f : nat -> T) (i : nat) :
+   (i < n)%N ->
+  nth x [seq f k | k <- iota 0 n] i = f i.
+Proof.
+by move=> iltn; rewrite (nth_map 0%N) ?nth_iota; first by rewrite size_iota.
+Qed.
+
+(* TODO: mv *)
+Lemma nth_map_tuple {T} (x : T) (n : nat) (f : nat -> T) (i : nat) :
+  (i < n)%N ->
+  nth x [tuple f k | k < n] i = f i.
+Proof.
+move=> iltn.
+suff: tnth [tuple f k | k < n] (Ordinal iltn) = f i.
+  move=> <-.
+  apply: set_nth_default.
+  by rewrite size_tuple.
+by rewrite tnth_mktuple.
+Qed.
+
+(* TODO: generalize *)
+Lemma sorted_catP disp {R : orderType disp} (d : R) (s t : seq R) :
+  s != [::] -> t != [::] ->
+  [/\ sorted <=%O s, sorted <=%O t & (last d s <= head d t)%O] <->
+  sorted <=%O (s ++ t).
+Proof.
+case: s => // s0 s1 _; case: t => // t0 t1 _ /=.
+split.
+  move=> [s01 t01 s1t0].
+  by rewrite cat_path; apply/andP; split => //=; apply/andP; split.
+by rewrite cat_path/= => /and3P[s01 s1t0 t01]; split.
+Qed.
+
+End seq_lemmas.
+
+Lemma all_andbP {T} (a b : pred T) (s : seq T) :
+  all (fun x : T => a x && b x) s <->
+(all (fun x : T => a x) s) && (all (fun x : T => b x) s).
+Proof.
+elim: s => // s0 s1 IH.
+split => /=.
+  move/andP => [/andP[? ?]].
+  move/IH => /andP[? ?].
+  by apply/andP; split; apply/andP.
+move/andP => [/andP[? ?] /andP[? ?]].
+apply/andP; split.
+  by apply/andP; split.
+by apply/IH/andP; split.
+Qed.
+
+Lemma head_cat {T : eqType} d (s t : seq T) :
+  s != [::] ->
+  head d (s ++ t) = head d s.
+Proof. by elim: s. Qed.
+
+Lemma head_flatten {T : eqType} d (s : seq T) (ss : seq (seq T)) :
+  s != [::] ->
+  head d (flatten (s :: ss)) = head d s.
+Proof.
+by move=> s0; rewrite head_cat. Qed.
+
 Lemma le_bigmax_seq2 {T : eqType} d {T' : orderType d} idx idx' (r s : seq T)
    (F F' : T -> T') :
   (exists2 j, j \in s & (idx <= F' j)%O) ->

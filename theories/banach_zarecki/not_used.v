@@ -8,7 +8,7 @@ From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals convex topology normedtype ereal sequences.
 From mathcomp Require Import derive measure lebesgue_measure numfun realfun.
 From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import absolute_continuity interleave merge_extra.
+From mathcomp Require Import bz_analysis_extra interleave merge_extra.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

@@ -7,11 +7,8 @@ From mathcomp Require Import unstable.
 From mathcomp Require Import boolp contra classical_sets functions.
 From mathcomp Require Import cardinality fsbigop interval set_interval.
 From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import real_interval esum measure.
-From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import realfun exp derive borel_hierarchy.
-From mathcomp Require Import absolute_continuity.
+From mathcomp Require Import numfun.
+From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
 (*                                                                            *)

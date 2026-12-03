@@ -6,7 +6,7 @@ From mathcomp Require Import boolp contra classical_sets functions.
 From mathcomp Require Import reals ereal topology normedtype derive.
 From mathcomp Require Import sequences measure numfun realfun.
 From mathcomp Require Import bz_mathcomp_extra.
-From mathcomp Require Import absolute_continuity merge_extra mesh
+From mathcomp Require Import bz_analysis_extra merge_extra mesh
   variation_extra oscillation.
 
 (* only for right_continuous and right_continuousW *)
