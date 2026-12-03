@@ -7,8 +7,9 @@ From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals topology normedtype ereal sequences derive.
 From mathcomp Require Import measure real_measure borel_hierarchy.
-From mathcomp Require Import numfun realfun measurable_realfun.
-From mathcomp Require Import absolute_continuity banach_zarecki_lemma2.
+From mathcomp Require Import numfun realfun measurable_realfun bz_mathcomp_extra.
+From mathcomp Require Import absolute_continuity variation_extra.
+From mathcomp Require Import banach_zarecki_lemma2.
 From mathcomp Require Import banach_zarecki_lemma3 banach_zarecki_lemma5.
 From mathcomp Require Import banach_zarecki_lemma4 (* for contiguous intervals *).
 From mathcomp Require Import mesh oscillation.
@@ -182,6 +183,49 @@ Abort.
 
 End Saks.
 
+Lemma le_path_disjoint_itvoo {R : realType} a (s : seq R) (d : nat -> R * R) :
+  path <=%R a s ->
+  forall n m, (n < size s)%N -> (m < size s)%N -> n != m ->
+   disjoint_itv
+        `]nth (d n).1 (a :: s) n, nth (d n).2 s n[
+        `]nth (d m).1 (a :: s) m, nth (d m).2 s m[.
+Proof.
+move=> ps n m ns ms nm.
+wlog nltm : n m ns ms nm / (n < m)%N.
+  move: nm.
+  rewrite neq_ltn => /orP[nm|mn].
+    by apply => //; rewrite neq_ltn; apply/orP; left.
+  move=> wlogH; rewrite /disjoint_itv disj_set_sym; apply: wlogH => //.
+  by rewrite neq_ltn; apply/orP; left.
+apply: lt_disjoint => x y.
+rewrite !in_itv/= => /andP[_ xn] /andP[+ _].
+apply: le_lt_trans.
+apply/ltW/(lt_le_trans xn).
+rewrite (set_nth_default (d n).2).
+  exact: (ltn_trans ms).
+move: nltm.
+rewrite leq_eqVlt => /predU1P[<-//|n1m].
+case: m ms nm n1m => //.
+move=> m/= m1s nm1.
+rewrite ltnS => nm.
+have/path_sorted := ps.
+rewrite le_sorted_pairwise.
+move/pairwiseP.
+apply => //.
+exact: ltn_trans m1s.
+Qed.
+
+Lemma le_path_trivIset_itvoo {R : realType} a (s : seq R) (d : nat -> R * R) :
+  path <=%R a s ->
+  trivIset `I_(size s)
+        (fun n => `]nth (d n).1 (a :: s) n, nth (d n).2 s n[%classic).
+Proof.
+move=> ps.
+rewrite trivIsetP => i j /= ilts jlts ij.
+apply/disj_set2P.
+exact: (le_path_disjoint_itvoo _ ps).
+Qed.
+
 Section BZ_converse.
 
 Context {R : realType}.
@@ -311,6 +355,7 @@ apply/continuous_within_itvccP => //; split.
   by rewrite ltrBlDr ltrDl.
 Unshelve. all: end_near. Qed.
 
+(* Saks p.223 *)
 Lemma abs_cont_bounded_variation f :
   abs_cont a b f -> bounded_variation a b f.
 Proof.
@@ -321,8 +366,164 @@ have aleb := ltW ab.
 apply/bounded_variationP => //.
 rewrite ge0_fin_numE.
   exact: total_variation_ge0.
-
-Admitted.
+have := abs_cont_continuous acf.
+move/[dup]/compact_EVT_max => /=[].
+- by apply/set0P/neitvP; rewrite bnd_simp.
+- exact: segment_compact.
+move=> xM xMab xMmax.
+move/compact_EVT_min => /=[].
+- by apply/set0P/neitvP; rewrite bnd_simp.
+- exact: segment_compact.
+move=> xm xmab xmmin.
+have[d/= acf1] := acf (PosNum (@ltr01 R)).
+pose J := uniform_partition a b d%:num.
+rewrite (@total_variation_sum _ _ _ f J).
+  exact: itv_uniform_partition.
+apply: lte_sum_pinfty; case; case.
+  rewrite /= => _ _.
+  rewrite (nth_map 0) ?size_enum_ord//.
+  rewrite nth_enum_ord// mulr1.
+  apply: (@le_lt_trans _ _ (1%:R%:E)); last exact: ltry.
+  apply/ereal_supP => _ /= [_ [s + <-] <-].
+  move=> ps.
+  rewrite /variation.
+  apply/ltW.
+  rewrite lte_fin.
+  rewrite big_mkord.
+  apply: (acf1 (size s)
+  (fun i => ((nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i),
+ (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i.+1)))).
+  split.
+  - move=> i ilts; split => /=.
+      have [/pathP + _] := ps.
+      exact.
+    apply: subset_itv; rewrite bnd_simp.
+      apply: (itv_partition_nth_ge _ _ ps).
+      exact: (ltn_trans ilts).
+    apply: (le_trans (itv_partition_le_ub _ ps _)) => //.
+    rewrite -lerBrDl.
+    apply: ler_piMr.
+      by rewrite subr_ge0.
+    rewrite invf_le1 => //.
+    by rewrite (_: 1 = 1%:R)// ler_nat.
+  - rewrite /=.
+    have [/path_ltW paths _] := ps.
+    exact: (@le_path_trivIset_itvoo _ _ _
+  (fun i => ((a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R),
+             (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R)))
+      paths).
+  have : (0 < size s)%N.
+    apply: (itv_partitionNnil _ ps).
+    rewrite ltrDl.
+    by rewrite divr_gt0 ?subr_gt0.
+  set ss := size s.
+  have : ss = size s by [].
+  case: ss => // ss ss_size _.
+  rewrite big_mknat.
+  rewrite big_nat_recl//=.
+  rewrite inordK//=.
+  rewrite big_nat_cond.
+  under eq_bigr.
+    move=> i; rewrite andbT => /andP[_ iltss].
+    rewrite inordK//.
+    over.
+    rewrite -big_nat_cond.
+    rewrite telescope_sumr//.
+    rewrite addrCA addrA addrAC addrA subrK.
+    rewrite (_ :nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) s ss
+                 = nth a
+              (a :: s) ss.+1).
+      rewrite /=.
+      apply: set_nth_default.
+      by rewrite ss_size.
+    rewrite ss_size.
+    rewrite -last_nth.
+    have [_ /eqP ->] := ps.
+    rewrite addrAC subrr add0r.
+    rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr//.
+    exact: truncnS_gt.
+move=> n n1J _.
+apply: (@le_lt_trans _ _ (1%:R%:E)); last exact: ltry.
+apply/ereal_supP => _ /= [_ [s + <-] <-].
+move: (n1J); rewrite size_tuple => n1J'.
+rewrite (nth_map 0) ?size_enum_ord//.
+  exact: ltn_trans n1J'.
+rewrite nth_enum_ord.
+  exact: ltn_trans n1J'.
+rewrite (nth_map 0) ?size_enum_ord//.
+rewrite nth_enum_ord// => ps.
+rewrite /variation/=.
+apply: ltW.
+rewrite lte_fin.
+rewrite big_mkord.
+apply: (acf1 (size s)
+(fun n0 =>
+ ((nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
+           (a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R :: s) n0),
+ (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s n0)))).
+rewrite/=; split.
+- have [paths /eqP lasts] := ps.
+  case => [s0|i ilts]; split.
+  + move: paths.
+    rewrite lt_path_sortedE => /andP[+ _].
+    move/all_nthP.
+    exact.
+  + apply: subset_itv; rewrite bnd_simp.
+      by rewrite /= lerDl !mulr_ge0// subr_ge0.
+    apply: (le_trans (itv_partition_le_ub _ ps s0)).
+    rewrite -lerBrDl -mulrA.
+    apply: ler_piMr.
+      by rewrite subr_ge0.
+    by rewrite ler_pdivrMr// mul1r ler_nat.
+  + move: paths.
+    move/pathP.
+    exact.
+  + apply: subset_itv; rewrite bnd_simp/=.
+      apply: ltW.
+      apply: (le_lt_trans _ (itv_partition_gt_lb _ ps i)).
+        by rewrite lerDl !mulr_ge0// subr_ge0.
+      by rewrite ltrD2l ltr_pM2r// ltr_pM2l ?subr_gt0// ltr_nat.
+    apply: (le_trans (itv_partition_le_ub _ ps ilts)).
+    rewrite -lerBrDl -mulrA; apply: ler_piMr.
+      by rewrite subr_ge0.
+    by rewrite ler_pdivrMr// mul1r ler_nat.
+- have [/path_ltW paths _] := ps.
+  exact: (@le_path_trivIset_itvoo _ _ _
+  (fun i => ((a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R),
+             (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)))
+      paths).
+have : (0 < size s)%N.
+  apply: (itv_partitionNnil _ ps).
+  rewrite ltrD2l.
+  rewrite ltr_pM2r.
+    by rewrite invr_gt0 (_ : 0 = 0%:R)// ltr_nat.
+  rewrite ltr_pM2l ?subr_gt0//.
+  by rewrite ltr_nat.
+set ss := size s.
+have : ss = size s by [].
+case: ss => // ss ss_size _.
+rewrite big_mknat.
+rewrite big_nat_recl//=.
+rewrite inordK//=.
+rewrite big_nat_cond.
+under eq_bigr.
+  move=> i; rewrite andbT => /andP[_ iltss].
+  rewrite inordK//.
+  over.
+rewrite -big_nat_cond.
+rewrite telescope_sumr//.
+rewrite addrCA addrA addrAC addrA subrK.
+rewrite (_ :nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s ss
+   = nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
+((a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R) :: s) ss.+1)//.
+rewrite ss_size.
+rewrite -last_nth.
+have [_ /eqP ->] := ps.
+rewrite (addrC a) addrKA.
+rewrite -mulrBl -mulrBr -natrB// subSnn mulr1.
+rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr//.
+exact: truncnS_gt.
+Qed.
 
 Local Notation mu := (@lebesgue_measure R).
 Local Notation mue := ((@wlength R idfun)^*)%mu.
