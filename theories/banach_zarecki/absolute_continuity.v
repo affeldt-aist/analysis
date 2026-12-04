@@ -53,47 +53,6 @@ Qed.
 
 End interval_lemmas.
 
-Section variation_lemmas.
-Context {R : realType}.
-Implicit Types (a b : R) (f : R -> R) (x : R) (s : seq R).
-
-Lemma variation_consE a b f x s :
- variation a b f (x :: s) = `|f x - f a| + variation x b f s.
-Proof. by rewrite /variation big_nat_recl. Qed.
-
-Lemma variation_le_total_variation a b s f :
-  path <=%R a s -> last a s <= b ->
-  ((variation a b f s)%:E <= total_variation a b f)%E.
-Proof.
-elim: s a.
-  move=> a _ ab.
-  by rewrite variation_nil; exact: total_variation_ge0.
-move=> s0 s1 IH a /= /andP[as0 s0s1] s1b.
-have s0b : s0 <= b.
-  apply: (le_trans _ s1b).
-  move: s0s1.
-  case: s1 IH s1b => // s1 s2 _ _.
-  move/le_path_min/allP; apply => /=.
-  exact: mem_last.
-rewrite variation_consE EFinD (total_variationD f as0 s0b).
-apply: leeD; first exact: total_variation_ge as0.
-exact: IH.
-Qed.
-
-
-Lemma itv_partition_variation_le_total_variation (a b : R) s f :
-   itv_partition a b s -> (* maybe path <=%R c s and all (< d) s are necessary *)
-   ((variation a b f s)%:E <= total_variation a b f)%E.
-Proof.
-move=> ps.
-apply: le_ereal_sup_tmp.
-exists (variation a b f s)%:E => //.
-exists (variation a b f s) => //.
-by exists s.
-Qed.
-
-End variation_lemmas.
-
 Section completed_algebra_lemmas.
 Context {d : measure_display} {T : semiRingOfSetsType d} {R : realType}
   (mu : measure T R).
@@ -118,22 +77,6 @@ Section lim_set_lemmas.
 Lemma ball_is_interval (R : realType) (x e : R) :
   0 < e -> is_interval (ball x e).
 Proof. by move=> e0; rewrite ball_itv; exact: interval_is_interval. Abort.
-
-(* TODO: to appear in MCA *)
-Lemma bigcap_open (R : topologicalType) (F : (set R) ^nat)  :
-  (forall i, open (F i)) ->
-  forall i, open (\bigcap_(j < i) F j).
-Proof.
-move=> HU.
-elim.
-  rewrite bigcap_mkord.
-  rewrite big_ord0.
-  exact: openT.
-move=> n IH.
-rewrite bigcap_mkord big_ord_recr/=.
-apply: openI => //.
-by rewrite -bigcap_mkord.
-Qed.
 
 Lemma big_nat_setUP T (n : nat) (F : nat -> _) (x : T) :
 reflect (exists2 i, (i < n)%N & x \in F i) (x \in \big[setU/set0]_(0 <= i < n) F i).
@@ -511,7 +454,7 @@ split => //.
 by case: xB.
 Qed.
 
-(* unused *)
+(* TODO unused *)
 Section locally_finite.
 Context {T : topologicalType}.
 
@@ -780,32 +723,6 @@ End locally_finite.
 
 Definition is_subset2 {T : eqType} (A : set T) :=
   exists r s : T, r != s /\ A = [set r; s].
-
-Module closure_bigcup.
-Section closure_bigcup.
-Context {R : realType}.
-
-(* StackExchange :
-  https://math.stackexchange.com/questions/195311/
-  union-of-closure-of-sets-is-the-closure-of-the-union-true-for-finite-false-for
- *)
-Lemma in_mem_closedP (x : R) (A : set R) :
-  closure A x <->
- (forall U, nbhs x U -> U `&` A !=set0).
-Proof.
-split.
-  rewrite closureEnbhs/= => H U xU.
-  rewrite setIC.
-  exact: H.
-move=> H.
-rewrite closureEnbhs/= => C D AC xD.
-have := H _ xD.
-rewrite setIC.
-exact: subsetI_neq0.
-Qed.
-
-End closure_bigcup.
-End closure_bigcup.
 
 (* NB: work starts here *)
 

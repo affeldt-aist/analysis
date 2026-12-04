@@ -168,6 +168,77 @@ Qed.
 
 End merge_lemmas_eqType.
 
+
+Section lt_merge_lemmas.
+Context {R : realType}.
+Implicit Types (s t r : seq R) (x : R).
+
+Local Notation sorted := (@sorted R <%R).
+Local Notation path := (@path R <%R).
+Local Notation merge := (@merge R <%R).
+
+Definition udmerge s t := (undup (merge s t)).
+
+Let lt_pathNmem x s : path x s -> x \notin s.
+Proof.
+move/lt_path_min/allP => ltxs.
+apply/negP => xs.
+have := ltxs x xs.
+by rewrite ltxx.
+Qed.
+
+Lemma merge_cons s t x :
+  path x t -> merge s (x :: t) = merge (merge s [:: x]) t.
+Proof.
+move=> xt.
+elim: s x t xt => [x t xt|s0 s1 ih x t xt].
+  by rewrite /= merger_cons// order_path_min//; exact: lt_trans.
+rewrite /=.
+rewrite -/(merge (s0 :: s1) t).
+case: ifPn => [s0x|].
+  rewrite merger_cons//.
+    rewrite order_path_min//.
+      exact: lt_trans.
+    apply: path_le xt => //.
+    exact: lt_trans.
+  by rewrite ih.
+rewrite -leNgt => xs0.
+case: t xt xs0 => [//|t0 t1 xt xs0].
+rewrite /=.
+rewrite -/(merge (s0 :: s1) t1).
+rewrite -/(merge (x :: s0 :: s1) t1).
+case: ifPn => [s0t0|].
+  by rewrite (le_lt_trans xs0).
+rewrite -leNgt => t0s0.
+by move: xt => /= /andP[->].
+Qed.
+
+End lt_merge_lemmas.
+
+Section itv_partition_order.
+Context {d} {T : orderType d}.
+Implicit Types (a b x : T) (s : seq T).
+
+Lemma lt_merge_min s x : all (<%O x) s -> merge <%O s [:: x] = x :: s.
+Proof.
+case: s => // s0 s1 /= /andP[xs0 xs1].
+by rewrite ltNge (ltW xs0)/=.
+Qed.
+
+Lemma merge1_max r s x : all (r ^~ x) s -> merge r s [:: x] = rcons s x.
+Proof.
+elim: s x => // s0 s1 /= ih x s0s1.
+destruct s1 as [|s1 s2].
+  by move/andP: s0s1 => [-> _].
+case: ifPn.
+  rewrite ih//.
+  by have/andP[] := s0s1.
+move/negP.
+by have/andP[] := s0s1.
+Qed.
+
+End itv_partition_order.
+
 Section merge_lemmas_orderType.
 
 Context {d} {T : orderType d}.
@@ -374,6 +445,11 @@ Fixpoint merge_lt_seq d {R : orderType d} (l s : seq R) :=
      [seq x <- l | x < h]%O ++ [:: h] ++ merge_lt_seq [seq x <- l | h < x]%O s'
   end.
 
+Lemma merge_lt_seq0r {R : realDomainType} (s : seq R) : merge_lt_seq [::] s = s.
+Proof.
+elim: s => //= a s IH; by rewrite IH.
+Qed.
+
 Lemma merge_lt_seq_merge d {R : orderType d} (t s : seq R) :
   sorted <%O t -> sorted <%O s ->
   disj_seq t s ->
@@ -466,8 +542,7 @@ exact: filter_subseq.
 Qed.
 
 Section merge_cats1.
-Context {d} {R : orderType d}.
-Variables (f : R -> R).
+Context {d} {R : orderType d} (f : R -> R).
 Implicit Types (s : seq R) (x : R).
 
 Lemma merge_cats1 s t x : sorted <=%O s -> sorted <=%O (t ++ [:: x]) ->
@@ -531,3 +606,161 @@ by move: hs; rewrite !inE negb_or => /andP[->].
 Qed.
 
 End sorted_merge1.
+
+
+Section variation_merge.
+Context {R : realType}.
+Implicit Type (f : R -> R).
+Implicit Types (s : seq R) (x : R).
+
+Lemma merge_filter_undup_alter (s t : seq R) :
+  sorted <%R t ->  sorted <%R s ->
+  merge <%R s [seq x <- t | [pred x | x \notin s] x] = undup (merge <%R s t).
+Proof.
+elim: t s => //=.
+  move=> s _.
+  rewrite merge0r => sorteds.
+  rewrite undup_id//.
+  apply: sorted_uniq sorteds.
+  exact: lt_trans.
+  exact: ltxx.
+move=> t0 t1 ih s.
+elim: s t0 t1 ih => [t0 t1 ih t0t1 /= _|].
+  rewrite ifN//.
+    move/order_path_min : t0t1 => /(_ lt_trans)/allP t0t1.
+    apply/negP => /t0t1.
+    by rewrite ltxx.
+  rewrite filter_predT undup_id//.
+  move/path_sorted : t0t1 => /sorted_uniq; apply.
+  exact: lt_trans.
+  exact: ltxx.
+move=> s0 s1 ih' t0 t1 ih t0t1 sorted_s.
+rewrite inE negb_or.
+case: ifPn.
+  move=> /andP[t0s0 t0s1].
+  rewrite /= -!/(merge <%R (s0 :: s1) _).
+  have [{}t0s0|] := ltP s0 t0.
+    rewrite /=.
+    rewrite ifN.
+      rewrite mem_merge mem_cat negb_or inE negb_or lt_eqF//=.
+      apply/andP; split.
+        move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP H.
+        apply/negP => /H.
+        by rewrite ltxx.
+      move: t0t1 => /= => /order_path_min => /(_ lt_trans)/allP H.
+      apply/negP => /H.
+      by rewrite ltNge (ltW t0s0).
+    congr cons.
+    rewrite -ih'//.
+    move: sorted_s => /=.
+    exact: path_sorted.
+    rewrite t0s1//.
+    congr merge.
+    congr cons.
+    apply: eq_in_filter => y yt1.
+    rewrite inE negb_or.
+    rewrite andb_idl// => ys1.
+    move: t0t1 => /= /order_path_min => /(_ lt_trans)/allP => /(_ _ yt1).
+    move=> /(lt_trans t0s0) ?.
+    by rewrite gt_eqF//.
+    rewrite le_eqVlt (negbTE t0s0)/= => {}t0s0.
+    rewrite ifN.
+      rewrite mem_merge mem_cat !inE !negb_or lt_eqF//=.
+    apply/andP; split.
+      move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP H.
+      apply/negP => /H.
+      by rewrite ltNge (ltW t0s0).
+    move: t0t1 => /= => /order_path_min => /(_ lt_trans)/allP H.
+    apply/negP => /H.
+    by rewrite ltxx.
+    congr cons.
+    apply: ih => //.
+    move: t0t1 => /=.
+    by move/path_sorted.
+rewrite negb_and !negbK => /predU1P[?|].
+  subst t0.
+  rewrite /=.
+  rewrite /= -!/(merge <%R (s0 :: s1) _).
+  rewrite ltxx/= ifT.
+    by rewrite mem_merge !inE eqxx.
+  rewrite ih//.
+  move: t0t1 => /=.
+  by apply: path_sorted.
+move=> t0s1.
+rewrite /= -!/(merge <%R (s0 :: s1) _).
+rewrite ifT.
+  move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP.
+  by apply.
+rewrite /=.
+rewrite ifN.
+  rewrite mem_merge mem_cat negb_or !inE negb_or.
+  apply/and3P; split.
+  move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP H.
+  apply/negP => /H.
+  by rewrite ltxx.
+  rewrite lt_eqF//.
+  move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP.
+  exact.
+  apply/negP => H.
+  move: t0t1 => /order_path_min => /(_ lt_trans)/allP => /(_ _ H) t0s0.
+  move: sorted_s => /= => /order_path_min => /(_ lt_trans)/allP => /(_ _ t0s1).
+  by rewrite ltNge (ltW t0s0).
+rewrite ih//.
+  by move: t0t1 => /=; exact: path_sorted.
+  transitivity (s0 :: undup (merge <%R s1 t1)).
+    rewrite merger_cons//=; last first.
+      rewrite mem_merge mem_cat ifN//.
+      rewrite negb_or; apply/andP; split.
+        move: sorted_s => /= /order_path_min => /(_ lt_trans)/allP H.
+        apply/negP => /H.
+        by rewrite ltxx.
+      move: t0t1 => /= /order_path_min => /(_ lt_trans)/allP H.
+      apply/negP => /H => t0s0.
+      move: sorted_s => /= /order_path_min => /(_ lt_trans)/allP.
+      move/(_ _ t0s1).
+      by rewrite ltNge (ltW t0s0).
+    apply/allP => x xt1.
+    move: sorted_s => /= /order_path_min => /(_ lt_trans)/allP.
+    move/(_ _ t0s1) => /lt_le_trans; apply.
+    move: t0t1 => /= /order_path_min => /(_ lt_trans)/allP /(_ _ xt1).
+    by move/ltW.
+congr cons.
+rewrite -ih//.
+by move: t0t1 => /=; apply: path_sorted.
+by move: sorted_s => /=; apply: path_sorted.
+rewrite -ih'//.
+by move: sorted_s => /=; apply: path_sorted.
+rewrite t0s1//=.
+Qed.
+
+(* TODO: generalize *)
+Lemma lt_merge_lrcons (s t : seq R) (b : R) :
+   all (<=%R ^~ b) t -> merge <%R (rcons s b) t = rcons (merge <%R s t) b.
+Proof.
+elim: t s b; first by move=> ? ?; rewrite 2!merge0r.
+move=> + + + s; elim: s => [t0 t1 IH b|s0 s1 IHs t0 t1 IHt b].
+  rewrite [all _ _]/= [rcons _ _]/= [merge _ [::] _]/= => /andP[t0b t1b].
+  rewrite merge_step ifN; first by rewrite -leNgt.
+  have -> : [:: b] = rcons [::] b by []; by rewrite IH.
+rewrite [all _ _]/= => /andP[t0b t1b].
+rewrite rcons_cons 2!merge_step.
+case: ifPn; by [rewrite IHs//= t0b t1b|rewrite -rcons_cons IHt].
+Qed.
+
+Lemma all_ge_merge1r (t : seq R) (b : R) :
+all (<=%R ^~ b) t -> merge <=%R t [:: b] = rcons t b.
+Proof.
+elim: t => //.
+move=> t0 t1 IH /=/andP[t0b t1b]/=.
+by rewrite ifT ?IH.
+Qed.
+
+Lemma all_gt_merge1r (t : seq R) (b : R) :
+all (<%R ^~ b) t -> merge <%R t [:: b] = rcons t b.
+Proof.
+elim: t => //.
+move=> t0 t1 IH /=/andP[t0b t1b]/=.
+by rewrite ifT ?IH.
+Qed.
+
+End variation_merge.

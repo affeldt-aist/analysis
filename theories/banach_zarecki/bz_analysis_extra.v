@@ -681,3 +681,29 @@ split.
   exists y; split => //=.
   by exists (- y) => //; rewrite opprK.
 Qed.
+
+Module closure_bigcup.
+Section closure_bigcup.
+Context {R : realType}.
+
+(* StackExchange :
+  https://math.stackexchange.com/questions/195311/
+  union-of-closure-of-sets-is-the-closure-of-the-union-true-for-finite-false-for
+ *)
+Lemma in_mem_closedP (x : R) (A : set R) :
+  closure A x <->
+ (forall U, nbhs x U -> U `&` A !=set0).
+Proof.
+split.
+  rewrite closureEnbhs/= => H U xU.
+  rewrite setIC.
+  exact: H.
+move=> H.
+rewrite closureEnbhs/= => C D AC xD.
+have := H _ xD.
+rewrite setIC.
+exact: subsetI_neq0.
+Qed.
+
+End closure_bigcup.
+End closure_bigcup.

@@ -1282,3 +1282,43 @@ by move/bounded_variationN; exact: fA.
 Qed.
 
 End bounded_variation_lemmas.
+
+Section variation_lemmas.
+Context {R : realType}.
+Implicit Types (a b : R) (f : R -> R) (x : R) (s : seq R).
+
+Lemma variation_consE a b f x s :
+ variation a b f (x :: s) = `|f x - f a| + variation x b f s.
+Proof. by rewrite /variation big_nat_recl. Qed.
+
+Lemma variation_le_total_variation a b s f :
+  path <=%R a s -> last a s <= b ->
+  ((variation a b f s)%:E <= total_variation a b f)%E.
+Proof.
+elim: s a.
+  move=> a _ ab.
+  by rewrite variation_nil; exact: total_variation_ge0.
+move=> s0 s1 IH a /= /andP[as0 s0s1] s1b.
+have s0b : s0 <= b.
+  apply: (le_trans _ s1b).
+  move: s0s1.
+  case: s1 IH s1b => // s1 s2 _ _.
+  move/le_path_min/allP; apply => /=.
+  exact: mem_last.
+rewrite variation_consE EFinD (total_variationD f as0 s0b).
+apply: leeD; first exact: total_variation_ge as0.
+exact: IH.
+Qed.
+
+Lemma itv_partition_variation_le_total_variation (a b : R) s f :
+   itv_partition a b s -> (* maybe path <=%R c s and all (< d) s are necessary *)
+   ((variation a b f s)%:E <= total_variation a b f)%E.
+Proof.
+move=> ps.
+apply: le_ereal_sup_tmp.
+exists (variation a b f s)%:E => //.
+exists (variation a b f s) => //.
+by exists s.
+Qed.
+
+End variation_lemmas.

@@ -1517,3 +1517,55 @@ by rewrite size_filter count_size.
 Qed.
 
 End variation_merge.
+
+Section variation_merge_omega_max.
+Context {R : realType} (a b : R) (f : R -> R).
+Hypothesis ab : a < b.
+Hypothesis cf : {within `[a, b], continuous f}.
+Implicit Types (s : seq R) (x : R).
+
+(* TODO: not used? *)
+Lemma variation_merge1_omega_max s : itv_partition a b s ->
+  forall x, x \in `[a, b] ->
+    ((variation a b f (merge <%R s [:: x]))%:E <=
+       (variation a b f s)%:E + 2 * omega_max a s f)%E.
+Proof.
+move=> abs.
+case: (abs) => pas lsb x.
+have [xs|xs] := boolP (x \in s).
+  move=> _.
+  rewrite in_variation_merge1// leeDl// mule_ge0// omega_max_ge0//.
+  rewrite -size_eq0 -lt0n.
+  by move: xs; rewrite -index_mem; exact: leq_trans.
+rewrite in_itv/= => /andP[].
+rewrite le_eqVlt => /predU1P[ax|ax].
+  rewrite le_eqVlt => /predU1P[xb|xb].
+    by move: ab; rewrite ax xb ltxx.
+  subst x.
+  rewrite lt_merge_min.
+   by move/order_path_min : pas => /(_ lt_trans).
+   rewrite variationxx leeDl// mule_ge0// omega_max_ge0//.
+   destruct s => //.
+   move/eqP : lsb xb => /= ->.
+   by rewrite ltxx.
+rewrite le_eqVlt => /predU1P[xb|xb].
+  subst x.
+  have bs := last_mem_itv_partition abs ab.
+  by move/negP in xs.
+have := @variation_merge1_oscillation R a b f s cf abs x.
+rewrite in_itv/= ax xb => /(_ isT xs).
+have := @itv_partition_notin_inbetween _ a b s x abs xs.
+rewrite ax xb => /(_ isT)[k ks xk].
+move/(_ k ks xk)/le_trans; apply.
+rewrite leeD2l//.
+rewrite lee_pmul ?oscillation_ge0//.
+rewrite /omega_max.
+rewrite (set_nth_default 0 b)/=.
+  by rewrite (leq_trans ks).
+rewrite (set_nth_default 0 b)//=.
+pose h := fun k => oscillation f `[(a :: s)`_k, s`_k].
+apply: (le_bigmax_seq -oo%E k xpredT h) => //.
+by rewrite mem_index_iota ks.
+Qed.
+
+End variation_merge_omega_max.
