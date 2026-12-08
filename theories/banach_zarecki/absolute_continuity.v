@@ -14,17 +14,20 @@ From mathcomp Require Import realfun exp derive borel_hierarchy bz_mathcomp_extr
 
 (**md**************************************************************************)
 (* # Absolute Continuity                                                      *)
-(* ```                                                                        *)
-(*        abs_cont a b f == the function f : R -> R is absolutely continuous  *)
-(*                          over [a, b]                                       *)
-(*   abs_cont_order a bf == equivalent definition of abs_cont where the       *)
-(*                          (non-overlapping) intervals forming the           *)
-(*                          subdivision or ordered                            *)
-(* ```                                                                        *)
+(*                                                                            *)
+(* `abs_cont a b f`                                                           *)
+(* : the function `f : R -> R` is absolutely continuous over `[a, b]`         *)
+(*                                                                            *)
+(* `abs_cont_order a b f`                                                     *)
+(* : equivalent definition of `abs_cont` where the non-overlapping) intervals *)
+(* : forming the subdivision are ordered                                      *)
 (*                                                                            *)
 (* `lusinN A f`                                                               *)
 (* : the function `f : R -> R` satisfies the Lusin (N) condition over         *)
 (* : `A : set R`                                                              *)
+(*                                                                            *)
+(* `measurable_lusinN A f`                                                    *)
+(* : same as `lusinN` but assumes measurability of of the null set            *)
 (*                                                                            *)
 (* ref: An Elementary Proof of the Banach–Zarecki Theorem                     *)
 (******************************************************************************)
@@ -721,9 +724,6 @@ Qed.
 
 End locally_finite.
 
-Definition is_subset2 {T : eqType} (A : set T) :=
-  exists r s : T, r != s /\ A = [set r; s].
-
 (* NB: work starts here *)
 
 Lemma measure_is_completeP {d} {T : measurableType d} {R : realType}
@@ -739,64 +739,6 @@ Qed.
 (*mu^*(A)=0 -> A satisfies caratheodory criterion
 
 https://math.stackexchange.com/questions/2913728/complete-measures-and-complete-sigma-algebras*)
-
-(*
-Lemma Gdelta_restriction_open (R : topologicalType) (S U : set R) :
-Gdelta S -> open U -> S `<=` U -> exists (s_ : (set R)^nat),
-  [/\ (forall n, s_ n `<=` U), (forall n, open (s_ n)) & S = \bigcap_i s_ i].
-Proof.
-move=> [s'_ os'_ US] oU SU.
-exists (fun n => (s'_ n) `&` U); split.
-    by move=> ?; apply: subIsetr.
-  by move=> ?; apply: openI.
-by rewrite bigcapIl// setIidl// -US.
-Qed.
-
-Definition Gdelta_restr (R :topologicalType) (S U : set R)
-(GdeltaS : Gdelta S) (openU : open U) (SU : S `<=` U) :=
-sval (cid (Gdelta_restriction_open GdeltaS openU SU)).
-
-Arguments Gdelta_restr {R} S U.
-
-Lemma Gdelta_restrE (R : topologicalType) (S U : set R)
-(GdeltaS : Gdelta S) (openU : open U) (SU : S `<=` U) (n : nat) :
-  let S_ := sval (cid2 GdeltaS) in
-  Gdelta_restr S U GdeltaS openU SU n = U `&` (S_ n) .
-Proof.
-move=> S_.
-rewrite /S_.
-have := Gdelta_restriction_open GdeltaS openU SU.
-rewrite /Gdelta_restr.
-case: cid.
-Abort.
-
-Lemma Gdelta_restriction_Gdelta (R : topologicalType) (S U : set R) :
-Gdelta S -> Gdelta U -> S `<=` U -> exists (s_ : (set R)^nat),
-  [/\ (forall n, s_ n `<=` U), (forall n, open (s_ n)) & S = \bigcap_i s_ i].
-Proof.
-move=> GdS [u'_ ou'_ UU] SU.
-have Su'_ n : S `<=` u'_ n.
-  admit.
-have Gdr n := Gdelta_restr S (u'_ n) GdS (ou'_ n) (Su'_ n).
-exists (fun n => Gdr n n).
-split.
-- move=> n.
-  move=> x.
-Abort.
-
-(*Lemma Gdelta_restrS (R : topologicalType) (U S : set R)
-(GdS : Gdelta S) (oU : open U) (SU : S `<=` U) :
-  forall n, Gdelta_restr GdS oU SU n `<=` U.
-Proof.
-move=> n.
-rewrite /Gdelta_restr.
-have := Gdelta_restriction_open GdS oU SU.
-case: cid.
-rewrite /=.
-move=> x.
-by move=> [].
-*)
- *)
 
 (* TODO: this is more related to ordering of lists of bounds rather than abs cont, mv elsewhere?*)
 Section for_abs_cont.
@@ -1914,12 +1856,12 @@ Section lusinN_lebesgue_measure.
 Context {R : realType}.
 Local Notation mu := (@lebesgue_measure R).
 
+Definition lusinN (A : set R) (f : R -> R) :=
+  forall E, E `<=` A -> mu E = 0 -> mu (f @` E) = 0.
+
 Definition measurable_lusinN (A : set R) (f : R -> R) :=
   forall E, E `<=` A -> R.-open.-measurable E -> mu E = 0 ->
     mu (f @` E) = 0.
-
-Definition lusinN (A : set R) (f : R -> R) :=
-  forall E, E `<=` A -> mu E = 0 -> mu (f @` E) = 0.
 
 Import MeasurableR.
 
@@ -1989,59 +1931,6 @@ Qed.
 
 End lusinN_lebesgue_measure.
 
-Definition preimages_gt1 {R: Type} (X : set R) (Y : set R) (f : R -> R) : set R :=
-  Y `&` [set y | (* (X `&` f @^-1` [set y] !=set0) /\ *)
-         ~ is_subset1 (X `&` f @^-1` [set y])].
-
-Section preimages_gt1.
-Context {R : realType}.
-
-Lemma increasing_preimages_gt1T (X : set R) (f : R -> R) :
-  {in X &, nondecreasing_fun f} ->
-  {in (X `\` f @^-1` preimages_gt1 X [set: R] f)& , injective f}.
-Proof.
-move=> ndf.
-move=> x y.
-rewrite 2!inE => [[Xx + [Xy]]].
-rewrite /preimages_gt1/=.
-move/not_andP; rewrite not_notE.
-rewrite orNp => /(_ Logic.I) Hx.
-move/not_andP; rewrite not_notE.
-rewrite orNp => /(_ Logic.I) Hy.
-move=> fxfy.
-apply/eqP.
-rewrite eq_le.
-rewrite 2!leNgt.
-apply/andP; split.
-- apply/negP => yx.
-  move: fxfy.
-  move/eqP; rewrite eq_le; move/andP => [+ fyfx].
-  apply/negP; rewrite -ltNge.
-  rewrite lt_neqAle; apply/andP; split => //.
-  apply/negP; move/eqP => fxfy.
-  move: yx.
-  rewrite lt_neqAle => /andP[+ yx].
-  move/negP.
-  case.
-  apply/eqP.
-  apply/esym.
-  by apply: (Hx x y); split.
-- apply/negP => yx.
-  move: fxfy.
-  move/eqP; rewrite eq_le; move/andP => [+ fyfx].
-  apply/negP; rewrite -ltNge.
-  rewrite lt_neqAle; apply/andP; split => //.
-  apply/negP; move/eqP => fxfy.
-  move: yx.
-  rewrite lt_neqAle => /andP[+ yx].
-  move/negP.
-  case.
-  apply/eqP.
-  by apply: (Hy x y); split.
-Qed.
-
-End preimages_gt1.
-
 (* cannot make instance for now and maybe useless *)
 (* Section total_variation_is_cumulative. *)
 (* Variable (R : realType) (a b : R) (f : R -> R). *)
@@ -2063,9 +1952,7 @@ End preimages_gt1.
 
 (* End total_variation_is_cumulative. *)
 
-
-(* PR https://github.com/math-comp/analysis/pull/1451 *)
-
+(* TODO: not used *)
 Lemma discontinuityP1 {R : realType} (f : R -> R) (r : R) :
   discontinuity f r -> ~ {for r, continuous f}.
 Proof.
@@ -2151,13 +2038,3 @@ Abort.
 (* Abort. *)
 
 (* End image_interval. *)
-
-Lemma image_bigcup_disjoint T U (f : T -> U) I (D : set I)
-   (F : I -> set T) :
-  trivIset D F -> f @` (\bigcup_(i in D) F i) = \bigcup_(i in D) f @` F i.
-Proof.
-move=> DS.
-apply/seteqP; split => [_ [x [i Di Six <-]]|_ [i Di [x Six <-]]].
-  by exists i.
-by exists x => //; exists i.
-Qed.

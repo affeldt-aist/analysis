@@ -335,7 +335,7 @@ Unshelve. all: end_near. Qed.
 Lemma measurable_image_Gdelta_set_nondecreasing_fun Z :
   {within `[a, b], continuous f} ->
   Z `<=` `]a, b[%classic -> Gdelta Z ->
-  measurable (f @` Z). (* not mu.-cara.-measurable (f @` Z) *)
+  measurable (f @` Z).
 Proof.
 (* TODO: lemma *)
 have ndf' : {in `[a, b]%classic &, {homo f : n m / n <= m}}.
@@ -390,7 +390,6 @@ Qed.
 Notation mu := (@lebesgue_measure R).
 
 Lemma measure_image_nondecreasing_fun (G : (set R)^nat) :
-  (*  \bigcap_k (G k) `<=` `]a, b[ -> *)
   {within `[a, b], continuous f} ->
   (forall k, G k `<=` `]a, b[) ->
   (forall k, open (G k)) ->

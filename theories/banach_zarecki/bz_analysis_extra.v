@@ -43,6 +43,10 @@ case: xgetP => /= [_ -> Aget|].
 by case: A0 => s As /(_ s).
 Qed.
 
+(* TODO: not used *)
+Definition is_subset2 {T : eqType} (A : set T) :=
+  exists r s : T, r != s /\ A = [set r; s].
+
 Section inf_sup_lemmas.
 
 Lemma has_bound_not_subset1_inf_sup {R : realType} (S : set R) :
@@ -71,6 +75,16 @@ by exists y.
 Qed.
 
 End inf_sup_lemmas.
+
+Lemma image_bigcup_disjoint T U (f : T -> U) I (D : set I)
+    (F : I -> set T) :
+  trivIset D F -> f @` (\bigcup_(i in D) F i) = \bigcup_(i in D) f @` F i.
+Proof.
+move=> DS.
+apply/seteqP; split => [_ [x [i Di Six <-]]|_ [i Di [x Six <-]]].
+  by exists i.
+by exists x => //; exists i.
+Qed.
 
 Lemma has_bound_inf_sup {R : realType} (A : set R) :
   has_lbound A -> has_ubound A -> (inf A <= sup A)%R.
