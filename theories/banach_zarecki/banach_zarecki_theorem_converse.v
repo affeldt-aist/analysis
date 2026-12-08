@@ -8,11 +8,12 @@ From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals topology normedtype ereal sequences derive.
 From mathcomp Require Import measure real_measure borel_hierarchy.
 From mathcomp Require Import numfun realfun measurable_realfun bz_mathcomp_extra.
+From mathcomp Require Import bz_analysis_extra.
 From mathcomp Require Import absolute_continuity variation_extra.
 From mathcomp Require Import banach_zarecki_lemma2.
 From mathcomp Require Import banach_zarecki_lemma3 banach_zarecki_lemma5.
 From mathcomp Require Import banach_zarecki_lemma4 (* for contiguous intervals *).
-From mathcomp Require Import mesh oscillation.
+From mathcomp Require Import mesh oscillation contiguous.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -25,8 +26,110 @@ Local Open Scope ring_scope.
 
 Import MeasurableR.
 
+(* TODO: move *)
+Section interval_lemmas.
+
+Local Open Scope order_scope.
+
+Context d {T : orderType d}.
+Implicit Type (i : interval T).
+
+Let neitv_eq_lteifl (bl br : bool) (l r l' r' : T) :
+  let I  := Interval (BSide bl l) (BSide br r) in
+  let I' := Interval (BSide bl l') (BSide br r') in
+  neitv I ->
+  [set` I] = [set` I'] ->
+ (l' < l ?<= if bl) = bl.
+Proof.
+move=> I I' neI.
+move/set_itvP => IE.
+have := IE l; rewrite !in_itv/= lteifxx.
+move/neitv_lt_bnd : (neI); rewrite /I /I'/=.
+rewrite lteBSide.
+have blNbrNbr : bl && ~~ br ==> ~~ br by apply/implyP => /andP[].
+move/(lteif_imply blNbrNbr) ->; rewrite andbT.
+have -> : l < r' ?<= if ~~ br.
+  have/set0P[x /= /[dup]] := neI.
+  rewrite {2}IE /I /I' !in_itv/= => /andP[+ _] /andP[_ +].
+  by move/lteif_trans => H; move/H; apply: lteif_imply.
+by rewrite andbT.
+Qed.
+
+Let neitv_eq_lteifr (bl br : bool) (l r l' r' : T) :
+  let I  := Interval (BSide bl l) (BSide br r) in
+  let I' := Interval (BSide bl l') (BSide br r') in
+  neitv I ->
+  [set` I] = [set` I'] ->
+ (r' < r ?<= if br) = br.
+Proof.
+move=> I I' neI; move/set_itvP => IE.
+have := IE r; rewrite !in_itv/= lteifxx.
+move/neitv_lt_bnd : (neI); rewrite /I /I'/=.
+rewrite lteBSide.
+rewrite lteif_andb => /andP[-> /= lrNbr].
+have -> /= : l' < r ?<= if bl.
+  have/set0P[x /= /[dup]] := neI.
+  rewrite {1}IE /I /I' !in_itv/= => /andP[+ _] /andP[_ +].
+  move/lteif_trans => H; move/H; apply/lteif_imply.
+  by apply/implyP => /andP[].
+by rewrite lteifNE; move/negb_inj/esym.
+Qed.
+
+Lemma set_itv_inj (bl br : bool) (l r l' r' : T) :
+  let I  := Interval (BSide bl l) (BSide br r) in
+  let I' := Interval (BSide bl l') (BSide br r') in
+  neitv I ->
+  [set` I] = [set` I'] ->
+  l = l' /\ r = r'.
+Proof.
+move=> I I' neI IE.
+have neI' : neitv I'.
+  move/set_itvP : IE => ie.
+  move/set0P: neI => [x Ix].
+  by apply/set0P; exists x; rewrite/= -ie.
+have/esym I'E := IE.
+split; apply/eqP.
+  have : (l' < l ?<= if bl) = bl by exact: (neitv_eq_lteifl neI IE).
+  have : (l < l' ?<= if bl) = bl by exact: (neitv_eq_lteifl neI' I'E).
+  case: bl I I' IE neI I'E neI' => //= _ _ _ _ _ _.
+    by move=> ll' l'l; rewrite eq_le; apply/andP; split.
+  move/negP/negP; rewrite -leNgt => l'l.
+  move/negP/negP; rewrite -leNgt => ll'.
+  by rewrite eq_le; apply/andP; split.
+have : (r' < r ?<= if br) = br by exact: (neitv_eq_lteifr neI IE).
+have : (r < r' ?<= if br) = br by exact: (neitv_eq_lteifr neI' I'E).
+case: br I I' IE neI I'E neI' => //= _ _ _ _ _ _.
+  by move=> rr' r'r; rewrite eq_le; apply/andP; split.
+move/negP/negP; rewrite -leNgt => l'l.
+move/negP/negP; rewrite -leNgt => ll'.
+by rewrite eq_le; apply/andP; split.
+Qed.
+
+End interval_lemmas.
+
 Section lemmas.
 Context {R : realType}.
+
+Lemma limit_point0 : (limit_point set0 = set0 :> set R).
+Proof.
+rewrite eqEsubset; split => // x /limit_pointP => -[u []].
+rewrite subset0 => u0.
+have : range u (u 0) by exists 0.
+by rewrite u0.
+Qed.
+
+Lemma isolated1 (a : R) : isolated [set a] = [set a].
+Proof.
+rewrite eqEsubset; split.
+  move=> x[].
+  by rewrite in_set1 => /eqP -> => _.
+rewrite sub1set inE.
+split; first by rewrite inE.
+exists (ball a 1).
+  exact: nbhsx_ballx.
+rewrite setI1 ifT//.
+by rewrite inE /ball/= subrr normr0.
+Qed.
 
 Lemma le_bounded_variation (a b : R) f : b <= a -> bounded_variation a b f.
 Proof.
@@ -36,6 +139,82 @@ exists (variation a b f [:: a]).
 move=> /= r [s].
 move/itv_partition_le.
 by rewrite leNgt ba.
+Qed.
+
+Lemma perfect_set_itvcc (a b : R) :
+  a != b <-> perfect_set `[a, b].
+Proof.
+split.
+  rewrite neq_lt => /orP[|ba]; last first.
+    rewrite set_itv_ge ?bnd_simp -?ltNge//.
+    split.
+      exact: closed0.
+    exact: limit_point0.
+  move=> ab; split; first exact: itv_closed.
+  rewrite eqEsubset; split.
+    move=> x.
+    move/limit_pointP => [u [uab uneqx ux]].
+    rewrite/= in_itv/=; apply/andP; split.
+      apply: (cvgr_to_ge ux).
+      apply/nearW => n.
+      have : range u (u n) by exists n.
+      by move/(uab (u n)); rewrite/= in_itv/= => /andP[].
+    apply: (cvgr_to_le ux).
+    apply/nearW => n.
+    have : range u (u n) by exists n.
+    by move/(uab (u n)); rewrite/= in_itv/= => /andP[].
+  move=> x/=; rewrite in_itv/= => /andP[ax xb].
+  move: ax xb ab.
+  rewrite le_eqVlt => /predU1P[<-|ax].
+    move=> _ ab.
+    apply/limit_pointP.
+    exists (fun n => (a + (b - a) / n.+1%:R)); split.
+    - move=> _/= [n _ <-].
+      rewrite in_itv/=; apply/andP; split.
+        by rewrite lerDl mulr_ge0// subr_ge0 ltW.
+      apply: (@le_trans _ _ (a + (b - a) / 1%:R)).
+        rewrite lerD2l.
+        rewrite ler_pM2l ?subr_gt0//.
+        rewrite lef_pV2 ?posrE//.
+        by rewrite ler_nat.
+      by rewrite divr1 subrKC.
+    - move=> n.
+      rewrite neq_lt; apply/orP; right.
+      by rewrite ltrDl mulr_gt0// subr_gt0.
+    rewrite -{3}(addr0 a).
+    apply: cvgD => //.
+    rewrite -(mulr0 (b - a)).
+    apply: cvgMl_tmp.
+    apply: cvgryV.
+    rewrite cvg_shiftS.
+    exact: cvgr_idn.
+  move=> xb ab.
+  apply/limit_pointP.
+  exists (fun n => (x - (x - a) / n.+1%:R)); split.
+  - move=> _/= [n _ <-].
+    rewrite in_itv/=; apply/andP; split.
+      apply: (@le_trans _ _ (x - (x - a) / 1%:R)).
+        by rewrite divr1 opprB subrKC.
+      rewrite lerD2l lerN2.
+      rewrite ler_pM2l ?subr_gt0//.
+      rewrite lef_pV2 ?posrE//.
+      by rewrite ler_nat.
+    by rewrite lerBlDr ler_wpDr// mulr_ge0// subr_ge0 ltW.
+  - move=> n.
+    rewrite neq_lt; apply/orP; left.
+    by rewrite ltrBlDr ltrDl mulr_gt0// subr_gt0.
+  rewrite -{3}(addr0 x).
+  apply: cvgD => //.
+  rewrite -oppr0; apply: cvgN.
+  rewrite -(mulr0 (x - a)).
+  apply: cvgMl_tmp.
+  apply: cvgryV.
+  rewrite cvg_shiftS.
+  exact: cvgr_idn.
+move=> pab; apply/negP => /eqP ab.
+  have/perfectP[_] := pab.
+  rewrite ab set_itvE.
+  by rewrite isolated1 eqEsubset => -[+ _] => /(_ b)/=; apply.
 Qed.
 
 End lemmas.
@@ -528,6 +707,209 @@ Qed.
 Local Notation mu := (@lebesgue_measure R).
 Local Notation mue := ((@wlength R idfun)^*)%mu.
 
+Lemma bounded_compact_closure (A : set R) :
+  A !=set0 -> bounded_set A -> compact (closure A).
+Proof.
+move=> A0.
+rewrite Rbounded_setE => -[lbA ubA].
+rewrite Rcompact_boundE; split.
+- exact: closed_closure.
+- by rewrite -(image_id A); apply: closure_has_ubound => //; rewrite image_id.
+by rewrite -(image_id A); apply: closure_has_lbound => //; rewrite image_id.
+Qed.
+
+Lemma bounded_itv_closure_itv (I : interval R) :
+  neitv I ->
+  bounded_set [set` I] ->
+ exists l r : R, (l < r ?<= if itv_is_cc I) /\
+           closure [set` I] = `[l, r]%classic.
+Proof.
+move=> neI bndI.
+set l := inf (closure [set` I]).
+set r := sup (closure [set` I]).
+have cIE : closure [set` I] = `[l, r]%classic.
+  rewrite -compact_Rhull.
+  - apply: bounded_compact_closure => //.
+    exact/set0P.
+  - by apply/set0P/negP => /eqP/closure_eq0/eqP; apply/negP.
+  apply/is_intervalP.
+  apply/connected_intervalP.
+  apply: connected_closure.
+  apply/connected_intervalP.
+  by exact: interval_is_interval.
+exists l, r; split => //.
+case: I l r neI cIE bndI.
+case; [case=> l|case]; (case; [case=> r|case]) => //= l' r' neI.
+- move/neitvP : (neI); rewrite/= bnd_simp.
+  move=> lr.
+  rewrite itv_closureE//.
+  have necI : neitv `[l, r].
+    by apply/neitvP => //=; rewrite bnd_simp ltW.
+  by move/(set_itv_inj necI) => [<- <-].
+- move/neitvP : (neI); rewrite/= bnd_simp.
+  move=> lr.
+  rewrite itv_closureE//.
+  by move/(set_itv_inj neI) => [<- <-].
+- by move/neitvP : (neI).
+- suff : ~ bounded_set `[l, +oo[%classic by [].
+  rewrite set_itvE.
+  rewrite Rbounded_setE/=; apply/not_andP; right.
+  move=> [x].
+  rewrite /ubound/=.
+  apply/existsNP; exists (`|l| + (`|x| + 1)).
+  apply/not_implyP; split => //.
+    by rewrite ler_wpDr ?ler_norm.
+  apply/negP; rewrite -ltNge.
+  apply: ltr_wpDl => //.
+  apply: (@le_lt_trans _ _ `|x|).
+    exact: ler_norm.
+  by rewrite ltr_pwDr.
+- move/neitvP : (neI); rewrite/= bnd_simp.
+  move=> lr.
+  rewrite itv_closureE//.
+  have {}neI : neitv `[l, r] by apply/neitvP; rewrite /= bnd_simp ltW.
+  by move/(set_itv_inj neI) => [<- <-].
+- move/neitvP : (neI); rewrite/= bnd_simp.
+  move=> lr.
+  rewrite itv_closureE//.
+  have {}neI : neitv `[l, r] by apply/neitvP; rewrite /= bnd_simp ltW.
+  by move/(set_itv_inj neI) => [<- <-].
+- by move/neitvP : neI.
+- suff : ~ bounded_set `]l, +oo[%classic by [].
+  rewrite set_itvE.
+  rewrite Rbounded_setE/=; apply/not_andP; right.
+  move=> [x].
+  rewrite /ubound/=.
+  apply/existsNP; exists (`|l| + (`|x| + 1)).
+  apply/not_implyP; split => //.
+    rewrite addrCA ltr_wpDl ?normr_ge0//.
+    apply: (@le_lt_trans _ _ `|l|).
+      exact: ler_norm.
+    by rewrite ltr_pwDr.
+  apply/negP; rewrite -ltNge.
+  apply: ltr_wpDl => //.
+  apply: (@le_lt_trans _ _ `|x|).
+    exact: ler_norm.
+  by rewrite ltr_pwDr.
+- suff : ~ bounded_set `]-oo, r[%classic by [].
+  rewrite set_itvE.
+  rewrite Rbounded_setE/=; apply/not_andP; left.
+  move=> [x].
+  rewrite /lbound/=.
+  apply/existsNP; exists (- `|r| - (`|x| + 1)).
+  apply/not_implyP; split => //.
+    rewrite ltr_nwDr ?normr_ge0//.
+    by rewrite lerNl -normrN ler_norm.
+  apply/negP; rewrite -ltNge.
+  apply: ltr_wnDl => //.
+  rewrite ltrNl.
+  apply: (@le_lt_trans _ _ `|x|).
+    by rewrite -normrN; apply: ler_norm.
+  by rewrite ltr_pwDr.
+- suff : ~ bounded_set `]-oo, r]%classic by [].
+  rewrite set_itvE.
+  rewrite Rbounded_setE/=; apply/not_andP; left.
+  move=> [x].
+  rewrite /lbound/=.
+  apply/existsNP; exists (- `|r| - (`|x| + 1)).
+  apply/not_implyP; split => //.
+    rewrite ler_wnDr ?normr_ge0//.
+    by rewrite lerNl -normrN ler_norm.
+  apply/negP; rewrite -ltNge.
+  apply: ltr_wnDl => //.
+  rewrite ltrNl.
+  apply: (@le_lt_trans _ _ `|x|).
+    by rewrite -normrN; apply: ler_norm.
+  by rewrite ltr_pwDr.
+- by move/neitvP : neI.
+- rewrite set_itvE.
+  suff : ~ bounded_set [set: R] by [].
+  rewrite Rbounded_setE/=; apply/not_andP; right.
+  move=> [x].
+  apply/existsNP; exists (x + 1) => //.
+  apply/not_implyP; split => //.
+  apply/negP; rewrite -ltNge.
+  by rewrite ltrDl.
+- by move/neitvP : neI.
+- by move/neitvP : neI.
+- by move/neitvP : neI.
+- by move/neitvP : neI.
+Qed.
+
+Lemma abs_cont_oscillation (f : R -> R) :
+  abs_cont a b f ->
+  (forall e : {posnum R}, exists d : {posnum R},
+   forall (n : nat) (I : nat -> interval R),
+  [/\ forall i : nat, (i < n)%N -> neitv (I i) /\ [set` I i] `<=` `[a, b],
+     trivIset `I_n (fun i => [set` I i]) &
+     (\sum_(k < n)
+    (ereal_of_itv_bound (I k).2 - ereal_of_itv_bound (I k).1) < d%:num%:E)%E] ->
+     (\sum_(k < n) oscillation f [set` I k] < e%:num%:E)%E).
+Proof.
+move=> acf e.
+have [d acfe] := acf e.
+exists d => n I [neIAIab trivIsetI Id].
+under eq_bigr => /= i _.
+  rewrite -oscillation_closure.
+    apply: (@continuous_subspaceW _ _ _ `[a, b]).
+      rewrite (closure_id `[a, b]).1; first exact: itv_closed.
+      apply: closureS.
+      by have[] := neIAIab i.
+    exact: abs_cont_continuous.
+  rewrite /oscillation ifF.
+    apply/negP; move/eqP.
+    move/closure_eq0.
+    move/eqP.
+    apply/negP.
+    by have[] := neIAIab i.
+  over.
+have : forall i : 'I_n, exists x : R, [/\ x \in closure [set` I i] &
+                      ereal_sup ((EFin \o f) @` [set` I i]) = (f x)%:E].
+  move=> i.
+  have/neIAIab[neIi Iab] : (i < n)%N by [].
+  have : bounded_set [set` I i].
+    rewrite /=.
+    apply: (boundedS _ _ _ _ id Iab).
+    apply: compact_bounded.
+    exact: segment_compact.
+  move/(bounded_itv_closure_itv neIi) => [l [r [lr clr]]].
+  have []/= := @compact_EVT_max _ _ f (closure [set` I i]).
+  - apply/set0P/negP.
+    move/eqP => /closure_eq0.
+    by move/eqP; apply/negP.
+  - rewrite clr.
+    exact: segment_compact.
+  - have : closure [set` I i] `<=` `[a, b].
+      rewrite (closure_id `[a, b]%classic).1; first exact: itv_closed.
+      exact: closureS.
+    move/(@continuous_subspaceW _ _ _ _ f); apply.
+    exact: abs_cont_continuous.
+  move=> xM xMIi maxxM.
+  exists xM; split => //.
+  apply/eqP; rewrite eq_le; apply/andP; split.
+    apply/ge_ereal_sup => _ [x Iix <-].
+    rewrite lee_fin.
+    apply: maxxM.
+    rewrite inE.
+    exact: subset_closure.
+  have := xMIi.
+  have [|] := eqVneq l r.
+    admit.
+  move/(perfect_set_itvcc l r).1.
+  rewrite -clr => /perfectP[_ pclI0].
+  rewrite inE closure_isolated_limit_point.
+  admit.
+have : forall i, exists x, x \in closure [set` I i] /\
+   ereal_sup ((EFin \o f) @` [set` I i]) = (f x)%:E.
+  admit.
+move/choice => [xM /all_and2 [xMI xME]].
+have : forall i, exists x, x \in closure [set` I i] /\
+    ereal_inf ((EFin \o f) @` [set` I i]) = (f x)%:E.
+  admit.
+move/choice => [xm /all_and2 [xmI xmE]].
+have/= := acfe n (fun i => (xM i, xm i)).
+Admitted.
+
 Theorem Banach_Zarecki_converse (f : R -> R) :
   abs_cont a b f ->
   [/\ {within `[a, b], continuous f},
@@ -545,41 +927,31 @@ have [|ab] := leP b a.
   admit.
 (* move to abs_cont_lusinN*)
 (* lemma6_converse *)
-apply: ene6_converse => //.
-move=> X abX cmX.
-(* lusinN is not necessary for completed lebesgue measure *)
+move=> Z abZ mZ Z0.
+apply/eqP; rewrite -measure_le0/=.
+have : e%:E @[e --> (@GRing.zero R)^'+] --> 0%E.
+  exact: cvg_at_right_filter.
+move/cvge_to_ge; apply.
+near=> e.
+have e0 : 0 < e by [].
+have [d /= acfe] := acf (PosNum e0).
+have d0 : 0 < d%:num by [].
+have [A [oA AZ AZd]] := outer_measure_open_le Z d0.
+apply: (@le_trans _ _ (mu (f @` A))).
+  apply: le_outer_measure.
+  exact: image_subset.
+rewrite (open_disjoint_itv_bigcup oA).
+set I_ := (open_disjoint_itv oA).
+rewrite image_bigcup.
+rewrite -(setTI (bigcup _ _)).
 rewrite muE.
-move=> N0.
-have [] := @lebesgue_measure_Gdelta_approx _ X.
-  by rewrite N0.
-move=> A [A0oo NA oA decA mAE].
-apply/eqP; rewrite eq_le; apply/andP; split; last exact: outer_measure_ge0.
-set TV : R -> \bar R := fun x => total_variation a x f.
-apply: (@le_trans _ _ (mu (\bigcap_i ((fine \o TV) @` (A i))))).
-(* lemma2 *)
-  have mTVfoo : (mu ((fine \o TV) @` X) < +oo)%E.
-    apply: (@le_lt_trans _ _ (mu `[(fine \o TV) a, (fine \o TV) b])).
-      apply: le_outer_measure.
-      apply: (@subset_trans _ ((fine \o TV) @` `[a, b])).
-        exact: image_subset.
-      apply: continuous_nondecreasing_image_itvcc.
-      - exact: ltW.
-      - exact: total_variation_continuous.
-      move=> x y xab yab xy.
-      rewrite -lee_fin !fineK.
-      - move: xab; rewrite in_itv/= => /andP[ax xb].
-        apply/bounded_variationP => //.
-        exact: bounded_variationl bvf.
-      - move: yab; rewrite in_itv/= => /andP[ay yb].
-        apply/bounded_variationP => //.
-        exact: bounded_variationl bvf.
-      exact: total_variation_nondecreasing xab yab xy.
-    rewrite lebesgue_measure_itv => //=.
-    by case: ifPn => //; rewrite -EFinB ltry.
-  rewrite (_: mue = mu)//.
-  apply: le_outer_measure => y [x Xx <-] n _.
-  exists x => //.
-  exact: NA.
+apply: (le_trans (outer_measure_bigcup_lim mu (fun n => f @` I_ n) setT)) => /=.
+apply: lime_le.
+  apply: ereal_nondecreasing_is_cvgn.
+  apply/nondecreasing_seqP => n.
+  by rewrite big_nat_recr//= leeDl.
+near=> n.
+under eq_bigr do rewrite setTI.
 admit.
 Admitted.
 

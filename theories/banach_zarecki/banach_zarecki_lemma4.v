@@ -34,26 +34,6 @@ Qed.
 Section ene4_preliminaries.
 Context {R : realType}.
 
-Lemma eq_Rhull_itvccP A (a b : R) :
-  Rhull A = `[a, b] <->
-  [/\ has_lbound A, A (inf A) & inf A = a] /\
-  [/\ has_ubound A, A (sup A) & sup A = b].
-Proof.
-split.
-- rewrite /Rhull.
-  case: ifP => // /asboolP haslbA.
-  case: ifP => // /asboolP hasubA.
-  have [/[dup]infP /asboolP -> /= |/asboolF -> //] := pselect (A (inf A)).
-  have [/[dup]supP /asboolP -> /= |/asboolF -> //] := pselect (A (sup A)).
-  case => infPa supPb.
-  by split; split.
-- move=> [[haslbA Ainf infa] [hasubA Asup supa]].
-  rewrite /Rhull.
-  move/asboolP: haslbA ->; move/asboolP: hasubA ->.
-  move/asboolP: Ainf ->; move/asboolP: Asup ->.
-  by rewrite infa supa.
-Qed.
-
 Lemma interval_ooS (A : set R) : inf A <= sup A -> `](inf A), (sup A)[ `<=` [set` Rhull A].
 Proof.
 move=> infsup r/= rA.
