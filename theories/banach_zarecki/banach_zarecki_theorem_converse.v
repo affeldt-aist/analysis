@@ -934,25 +934,86 @@ have : e%:E @[e --> (@GRing.zero R)^'+] --> 0%E.
 move/cvge_to_ge; apply.
 near=> e.
 have e0 : 0 < e by [].
-have [d /= acfe] := acf (PosNum e0).
+have [d /= acfe] := abs_cont_oscillation acf (PosNum e0).
 have d0 : 0 < d%:num by [].
-have [A [oA AZ AZd]] := outer_measure_open_le Z d0.
+have [A' [oA' ZA' A'Zd]] := outer_measure_open_le Z d0.
+set A := A' `&` `]a, b[%classic.
+have oA : open A by exact: openI.
+have AZ : Z `\` [set a; b] `<=` A.
+  rewrite subsetI; split.
+    apply: subset_trans ZA'.
+    exact: subDsetl.
+  rewrite -(setDitv1r _ _ false) -(setDitv1l _ _ true) setDDl.
+  exact: setSD.
+have fab0 : mu (f @` [set a; b]) = 0.
+  rewrite image_setU !image_set1.
+  apply: countable_lebesgue_measure0.
+  rewrite -bigcup2E.
+  by apply: bigcup_countable => // i _/=; case: ifP => //; case: ifP.
+apply: (@le_trans _ _ (mu (f @` (Z `\` [set a; b])))).
+  apply: (@le_trans _ _ (mu (f @` Z `\` f @` [set a; b]))).
+    apply: (le_trans (le_outer_measureIC mu (f @` [set a; b]) (f @` Z))).
+    rewrite setDE geeDr//.
+    apply: (le_trans (le_outer_measure mu _ (f @` [set a; b]) _)).
+      exact: subIsetr.
+    by rewrite (measure_le0 mu); apply/eqP.
+  apply: le_outer_measure.
+  move=> x/= [[z Zz <-] /exists2P/forallNP /(_ z)].
+  rewrite andC -implypN => /(_ erefl) nabz.
+  by exists z.
 apply: (@le_trans _ _ (mu (f @` A))).
   apply: le_outer_measure.
   exact: image_subset.
-rewrite (open_disjoint_itv_bigcup oA).
-set I_ := (open_disjoint_itv oA).
+set Acomp := (open_disjoint_itv oA).
+set supp := [set i | Acomp i != set0].
+
+
+(* apply: (acfe _ (fun i => (Rhull (Acomp i)))) *)
+(*
+have suppE : A = \bigcup_(i in supp) Acomp i.
+  rewrite (open_disjoint_itv_bigcup oA).
+  rewrite (bigcupID supp) !setTI.
+  rewrite [X in _ `|` X]bigcup0 ?setU0//.
+  move=> i; rewrite /=.
+  by move/asboolPn/asboolP/negP/negPn/eqP.
+rewrite suppE.
 rewrite image_bigcup.
 rewrite -(setTI (bigcup _ _)).
 rewrite muE.
-apply: (le_trans (outer_measure_bigcup_lim mu (fun n => f @` I_ n) setT)) => /=.
+rewrite bigcup_mkcond.
+apply: (le_trans (outer_measure_bigcup_lim mu (fun n => _) setT)) => /=.
 apply: lime_le.
   apply: ereal_nondecreasing_is_cvgn.
   apply/nondecreasing_seqP => n.
   by rewrite big_nat_recr//= leeDl.
 near=> n.
 under eq_bigr do rewrite setTI.
-admit.
+rewrite big_mkord.
+have mksetK i : [set` Acomp i] = Acomp i.
+  by rewrite eqEsubset; split => // x/= ; rewrite inE.
+apply: (@le_trans _ _ (\sum_(k < n) oscillation f (if (k : nat) \in supp then
+Acomp k else set0))%R).
+  apply: lee_sum => /= i _.
+  rewrite -muE.
+  have := (measure_le_oscillation f [set` Acomp i]).
+  case: ifP => _.
+    by rewrite mksetK.
+  by move=> _; rewrite measure0 oscillation_ge0.
+apply: ltW.
+under eq_bigr => i _.
+  rewrite -(@RhullK _ (if _ then _ else _)).
+    by case: ifP => // _; rewrite inE//; apply: open_disjoint_itv_is_interval.
+  over.
+apply: (acfe n (fun i => Rhull (if _ then _ else _))); split.
+- move=> i iltn; split.
+    apply/set0P.
+  (* ! *)
+  admit.
+- case: ifP => _; rewrite RhullK ?inE//.
+    exact: open_disjoint_itv_is_interval.
+  (* ! *)
+  admit.
+*)
 Admitted.
 
 End BZ_converse.
