@@ -1,6 +1,6 @@
 (* mathcomp analysis (c) 2017 Inria and AIST. License: CeCILL-C.              *)
 From HB Require Import structures.
-From mathcomp Require Import all_ssreflect ssralg ssrint ssrnum matrix.
+From mathcomp Require Import boot order ssralg ssrint ssrnum matrix.
 From mathcomp Require Import interval rat.
 From mathcomp Require Import mathcomp_extra boolp reals ereal nsatz_realtype.
 From mathcomp Require Import classical_sets signed_measure functions topology.
@@ -75,8 +75,6 @@ HB.instance Definition _ :=
 
 End Rcomplex_normed_module.
 
-HB.about Rcomplex.
-
 Lemma pseudo_metric_ball_norm {R : realType} : ball = ball_ (fun x : Rcomplex R => `| x | : R).
 Proof.
 apply/funext => x.
@@ -92,14 +90,6 @@ HB.about Rcomplex.
 HB.instance Definition _ {R : realType} := (*PseudoMetricNormedZmod_Lmodule_isNormedModule.Build <- pbm *)
 MetricNormedZmod_ConvexTvs_isNormedModule.Build
   _ R (Rcomplex R) (@RnormrZ R).
-
-Section check.
-Variable R : realType.
-Check Rcomplex R : metricNormedZmodType _ R.
-Check Rcomplex R : convexTvsType _ R.
-Check Rcomplex R : normedModType _ R.
-
-End check.
 
 
 Lemma eq_cseries (R : realType) (f g : (Rcomplex R)^nat) (P : pred nat) m :
@@ -119,13 +109,6 @@ Definition complex_pseries {R : realFieldType} f (x : Rcomplex R) :=
 
 Definition exp {R : realType} (x : Rcomplex R) : Rcomplex R :=
   lim (series (complex_exp_coeff x) @ \oo).
-
-Lemma R_completeSource (R : realType) (F : set_system (Rcomplex R)) :
-  ProperFilter F -> cauchy F -> cvg F.
-Proof.
-Admitted.
-
-HB.instance Definition _ (R : realType) := Uniform_isComplete.Build _ (Rcomplex R) (@R_completeSource R).
 
 Lemma normc_ge0 {R : realType} (x : Rcomplex R) : 0 <= normc x.
 Proof.
