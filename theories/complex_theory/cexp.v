@@ -4,93 +4,55 @@ From mathcomp Require Import boot order ssralg ssrint ssrnum matrix.
 From mathcomp Require Import interval rat.
 From mathcomp Require Import mathcomp_extra boolp reals ereal nsatz_realtype.
 From mathcomp Require Import classical_sets signed_measure functions topology.
+Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 From mathcomp Require Import normedtype landau sequences derive realfun.
-From mathcomp Require Import sequences exp complex.
+From mathcomp Require Import sequences exp trigo complex complex_structure.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
-Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldNormedType.Exports.
-Import ComplexField Normc.
+Import HBRcomplex.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 Local Open Scope complex_scope.
 
-(*HB.instance Definition _ (R : rcfType) := NormedModule.copy R[i] R[i]^o.
-HB.instance Definition _ (R : rcfType) := UniformZmodule.copy R[i] R[i]^o.
+Lemma Re_real (R : rcfType) (x : R) : Re x%:C = x.
+Proof. by []. Qed.
 
-HB.instance Definition _ (R : rcfType) := UniformZmodule.copy (Rcomplex R) R[i].
-HB.instance Definition _ (R : rcfType) := Pointed.copy (Rcomplex R) R[i].*)
+Lemma lim_cvg_fmap d (T : ptopologicalType d) d' (T' : ptopologicalType d')
+  (f : T -> T') (F : set_system T) : hausdorff_space T' -> ProperFilter F ->
+  {for lim F, continuous f} -> cvg F -> lim (f x@[x --> F]) = f (lim F).
+Proof. move=> hsT' FF contf cvgF ; apply: cvg_lim => // ; exact: cvg_fmap. Qed.
 
-(* TODO: move *)
-Lemma complexr_morph {R : realType} (k : nat) : k%:R = k%:R%:C :> R[i].
-Proof. by elim: k => // k ih; rewrite -!natr1 rmorphD/= -ih. Qed.
-
-Lemma normc_morph {R : realType} (r : R) : `|r%:C| = `|r|%:C.
-Proof. by rewrite [in LHS]/normr/= expr0n /= addr0 sqrtr_sqr. Qed.
-
-Lemma sumc_morph {R : realType} I (s : seq I) (f : I -> R) :
-  (\sum_(k <- s) (f k))%:C = \sum_(k <- s) (f k)%:C.
-Proof. by apply: big_morph => // ; exact: rmorphD. Qed.
-
-HB.about Rcomplex.
-
-Section Rcomplex_normed_module.
-Context (R : realType).
-
-Check Rcomplex R : lmodType R.
-
-Definition Rnorm (x : Rcomplex R) : R := `|x|.
-Let Rler_normD : forall x y, Rnorm (x + y) <= Rnorm x + Rnorm y.
+(* f does not need to be a homeomorphism. With the following conditions,
+   it is a homeomorphism near the point, which is enough. *)
+Lemma lim_fmap d (T : ptopologicalType d) d' (T' : ptopologicalType d')
+  (f : T -> T') g (F : set_system T) : hausdorff_space T' -> ProperFilter F ->
+  continuous f -> continuous g -> cancel f g -> f point = point ->
+  lim (f x@[x --> F]) = f (lim F).
 Proof.
-move=> /= x y.
-exact: ler_normD.
+move=> hsT' FF contf contg canfg fpoint ; rewrite {2}/lim/lim_in.
+case: xgetP => /= [x ->| dvgF].
+  apply: lim_cvg_fmap ; [by [] | exact: contf].
+rewrite fpoint ; apply: dvgP => cvgfF ; apply/(dvgF (lim F))/cvg_ex.
+exists (g (lim (f x @[x --> F]))).
+have {1}-> : F = g (f x)@[x --> F].
+  by congr (_ @[x --> F]) ; apply/funext=> x ; rewrite canfg.
+apply: cvg_comp ; first exact cvgfF.
+apply: cvg_fmap ; [exact: contg | by move=> x ; exact].
 Qed.
 
-Lemma RnormrZ : forall (l : R) (x : Rcomplex R), Rnorm (l *: x) = `|l| * Rnorm x.
+Arguments lim_fmap {_ _ _ _ _} _ {_}.
+
+Lemma limc_morph {R : realType} (F : set_system R) : ProperFilter F ->
+  lim ((x%:C : Rcomplex R)@[x --> F]) = (lim F)%:C :> Rcomplex R.
 Proof.
-move=> l x.
-rewrite /Rnorm/=.
-rewrite /Num.norm/=.
-transitivity (normc (l%:C * x)).
-  rewrite /GRing.scale/=.
-  rewrite /scalec/=.
-  case: x => x y/=.
-  by rewrite !(mul0r,subr0,addr0).
-rewrite normcM; congr (_ * _).
-rewrite /normc/= expr0n addr0.
-by rewrite sqrtr_sqr//.
+move=> FF ; apply: (lim_fmap (@Re R : Rcomplex R -> R^o)) => //.
+  exact: real_complex_continuous.
+exact: Re_continuous.
 Qed.
-Let Rnormr0_eq0 : forall x : Rcomplex R, Rnorm x = 0 -> x = 0.
-Proof.
-case => x y/=.
-rewrite /Rnorm.
-by move/normr0_eq0.
-Qed.
-
-HB.instance Definition _ :=
-  @Lmodule_isNormed.Build R (Rcomplex R) Rnorm Rler_normD RnormrZ Rnormr0_eq0.
-
-End Rcomplex_normed_module.
-
-Lemma pseudo_metric_ball_norm {R : realType} : ball = ball_ (fun x : Rcomplex R => `| x | : R).
-Proof.
-apply/funext => x.
-apply/funext => y.
-by apply/seteqP; split => z; rewrite /ball_/=.
-Qed.
-
-HB.instance Definition _ {R : realType} := NormedZmod_PseudoMetric_eq.Build _ R (Rcomplex R)
-  (@pseudo_metric_ball_norm R).
-
-HB.about Rcomplex.
-
-HB.instance Definition _ {R : realType} := (*PseudoMetricNormedZmod_Lmodule_isNormedModule.Build <- pbm *)
-MetricNormedZmod_ConvexTvs_isNormedModule.Build
-  _ R (Rcomplex R) (@RnormrZ R).
-
 
 Lemma eq_cseries (R : realType) (f g : (Rcomplex R)^nat) (P : pred nat) m :
   (forall i, P i -> f i = g i) ->
@@ -110,92 +72,126 @@ Definition complex_pseries {R : realFieldType} f (x : Rcomplex R) :=
 Definition exp {R : realType} (x : Rcomplex R) : Rcomplex R :=
   lim (series (complex_exp_coeff x) @ \oo).
 
-Lemma normc_ge0 {R : realType} (x : Rcomplex R) : 0 <= normc x.
-Proof.
-rewrite /normc/=.
-case: x => x y.
-exact: sqrtr_ge0.
-Qed.
-
-Lemma normc_pown {R : realType} (x : Rcomplex R) n : normc (x ^+ n) <= `|x| ^+ n.
-Proof.
-elim: n => //.
-  by rewrite !expr0 normc1.
-move=> n ih.
-rewrite !exprSr.
-by rewrite normcM ler_pM// ?normc_ge0.
-Qed.
-
-Lemma mulrnc {R : realType } (a b : R) k : a +i* b *+ k = (a *+ k) +i* (b *+ k).
-Proof.
-by elim: k => // k ih; apply/eqP; rewrite !mulrS eq_complex !ih !eqxx.
-Qed.
-
-Lemma normc_natmul {R : realType} (k : nat) : normc k%:R = k%:R :> R.
-Proof. by rewrite mulrnc /= mul0rn expr0n addr0 sqrtr_sqr normr_nat. Qed.
-
 Lemma is_cvg_series_complex_exp_coeff {R : realType} (x : Rcomplex R) : cvgn (series (complex_exp_coeff x)).
 Proof.
 apply: normed_cvg.
 (* TODO: simplify near_series_squeeze_is_cvgn? *)
-apply: (@near_series_squeeze_is_cvgn _ _ (exp_coeff `|x|)); last first.
-   by apply: is_cvg_series_exp_coeff.
-near=> n.
-rewrite /=.
-rewrite /complex_exp_coeff/= /exp_coeff/=.
-rewrite [leLHS]normcM.
-rewrite ler_pM//.
-  exact: normc_ge0.
-  exact: normc_ge0.
-  exact: normc_pown.
-  rewrite normcV.
-  by rewrite normc_natmul.
-near=> n.
-exact: exp_coeff_ge0.
-near=> n.
-by rewrite /=.
-Unshelve. all: by end_near. Qed.
-
-
+apply: (@near_series_squeeze_is_cvgn _ _ (exp_coeff `|x|)) ; first 3 last.
+- by apply: is_cvg_series_exp_coeff.
+- near=> n ; exact: normr_ge0.
+- near=> n ; exact: exp_coeff_ge0.
+near=> n ; rewrite /complex_exp_coeff/= /exp_coeff/=.
+by rewrite normcM normc_pown normcV normc_nat.
+Unshelve. all: by end_near.
+Qed.
 
 Lemma expE {R : realType} : exp =
   fun x : Rcomplex R => lim (complex_pseries (fun n => n`!%:R^-1) x @ \oo).
 Proof.
-apply/funext => x; rewrite /complex_pseries.
-rewrite /exp (_ : complex_exp_coeff _ = (fun i => i`!%:R^-1 * x ^+ i)) //.
-by apply/funext => n; rewrite mulrC.
+apply/funext => x ; congr (limn (series _)).
+by apply/funext => n /= ; rewrite mulrC.
 Qed.
-
-Lemma continuous_complex (R : realType) :
-   continuous (fun x : R => x%:C : Rcomplex R).
-Proof.
-move=> r/=.
-rewrite /continuous_at.
-apply/cvgrPdist_le => /= e e0.
-rewrite near_simpl.
-near=> t.
-rewrite -rmorphB/=.
-rewrite /Num.norm/=.
-rewrite expr0n addr0.
-rewrite sqrtr_sqr.
-near: t.
-by exists e => // x/=/ltW.
-Unshelve. all: by end_near. Qed.
 
 Lemma expC (R : realType) (x : R) : exp x%:C = (expR x)%:C :> (Rcomplex R).
 Proof.
-rewrite /exp /series /complex_exp_coeff/=.
-rewrite /expR /series /exp_coeff/=.
+rewrite /exp /expR /series /complex_exp_coeff /exp_coeff/=.
 transitivity (\big[+%R/0]_(0 <= k <oo) ((x ^+ k / k`!%:R)%:C : Rcomplex R)).
   apply: eq_cseries => k _.
-  rewrite rmorphM/= rmorphXn/= complexr_morph/= rmorphV//=.
+  rewrite rmorphM /= rmorphXn/= -natrc/= rmorphV//=.
   by rewrite unitfE/= pnatr_eq0 gt_eqF// ltEnat/= fact_gt0.
 under eq_fun do rewrite -sumc_morph.
 suff : (fun n => (\sum_(0 <= k < n) x ^+ k / k`!%:R)%:C) @ \oo -->
        ((\big[+%R/0]_(0 <= k <oo) (x ^+ k / k`!%:R))%:C : Rcomplex R).
-  move/(@cvg_lim _ (Rcomplex R)).
-  exact.
-apply: cvg_comp; last first.
-exact: continuous_complex.
-exact: is_cvg_series_exp_coeff.
+  exact: (@cvg_lim _ (Rcomplex R)).
+apply: (cvg_comp _ _ (is_cvg_series_exp_coeff _)).
+exact: real_complex_continuous.
 Qed.
+
+Lemma series_linear R (U V : lmodType R) s (f : {linear U -> V | s})
+  (u : U^nat) n : f (series u n) = [series f(u n)]_n n.
+Proof. exact: linear_sum. Qed.
+
+Lemma expri (R : rcfType) n : 'i ^+ n =
+  ((~~odd n)%:R * (-1) ^+ n./2) +i* ((odd n)%:R * (-1) ^+ n./2) :> R[i].
+Proof.
+have ind2 P : P 0 -> P 1 -> (forall n, P n -> P n.+2) -> P n.
+  move=> P0 P1 ih2 ; apply: ltn_ind => -[|[|{}n]] // ihg ; exact/ih2/ihg.
+pattern n ; apply: ind2 => /=.
+- by rewrite 2!expr0 mul0r mulr1.
+- by rewrite expr1 expr0 mul0r mulr1.
+by move=> {}n ih ; rewrite 2!negbK 3!exprS mulrA mulCii 2!mulN1r 2!mulrN ih.
+Qed.
+
+Lemma mulrc (R : rcfType) (x y : R) :
+  x%:C * y%:C = (x * y)%:C.
+Proof. by rewrite /*%R/= 2!mulr0 mul0r subr0 addr0. Qed.
+
+Lemma exprc (R : rcfType) (x : R) k :
+  x%:C ^+ k = (x ^+ k)%:C.
+Proof. by elim:k => // n ; rewrite 2!exprS -mulrc => ->. Qed.
+
+Lemma invrc (R : rcfType) (x : R) : x%:C^-1 = x^-1%:C.
+Proof.
+case: (@eqP _ x 0)=> [-> | /eqP] ; first by rewrite 2!invr0.
+rewrite -unitfE /GRing.inv/= mul0r oppr0 expr0n addr0 expr2 => ux.
+by rewrite invrM // mulrA divrr // div1r.
+Qed.
+
+Lemma divrc (R : rcfType) (x y : R) : x%:C / y%:C = (x / y)%:C.
+Proof. by rewrite invrc mulrc. Qed.
+
+Lemma expi_Re (R : realType) (t : R) : Re (exp ('i * t%:C)) = cos t.
+Proof.
+rewrite -[LHS]lim_cvg_fmap ; [by [] | exact: Re_continuous | |].
+  exact: is_cvg_series_complex_exp_coeff.
+rewrite cosE -fmap_comp ; congr (lim (_ @[x --> \oo])).
+apply/funext => n ; rewrite series_linear /= ; congr series.
+apply/funext => i ; rewrite /complex_exp_coeff/= exprMn expri.
+by rewrite exprc -natrc -mulrA divrc /= mulr0 subr0 (mulrC (t ^+ i)) mulrA.
+Qed.
+
+Lemma expi_Im (R : realType) (t : R) : Im (exp ('i * t%:C)) = sin t.
+Proof.
+rewrite -[LHS]lim_cvg_fmap ; [by [] | exact: Im_continuous | |].
+  exact: is_cvg_series_complex_exp_coeff.
+rewrite sinE -fmap_comp ; congr (lim (_ @[x --> \oo])).
+apply/funext => n ; rewrite series_linear /= ; congr series.
+apply/funext => i ; rewrite /complex_exp_coeff/= exprMn expri.
+rewrite exprc -natrc -mulrA divrc /= mulr0 add0r (mulrC (t ^+ i)) mulrA.
+case: (@idP (odd i)) => [/odd_halfK <- | _ /=] ; first by rewrite doubleK.
+by rewrite 6!mul0r.
+Qed.
+
+Lemma expiE (R : realType) (t : R) :
+  exp ('i * t%:C) = (cos t)%:C + 'i * (sin t)%:C.
+Proof. by rewrite [LHS]complexE expi_Re expi_Im. Qed.
+
+Lemma limMcl (R : realType) (x : Rcomplex R) F :
+  ProperFilter F -> lim (x * y @[y --> F]) = x * lim F.
+Proof.
+move=> FF ; case: (@eqP _ x 0) => [-> | /eqP].
+  by rewrite mul0r ; apply: lim_near_cst=> // ; near=> y ; rewrite mul0r.
+rewrite -unitfE => ux ; apply: (lim_fmap ( *%R x^-1)) ; first by [].
+- exact: mulcl_continuous.
+- exact: mulcl_continuous.
+- exact: mulKr.
+- exact: mulr0.
+Unshelve. by end_near.
+Qed.
+
+(* Preuve sans dérivée (de mémoire). Nécessite une forme de théorème de
+   Fubini, je ne sais plus quelle forme exactement.
+s_i e^x y^i / i! = s_i (s_j x^j y^i / i! j!)
+                 = s_((i,k) | i <= k) (s_k x^(k-i) y^i k! / i! (k-i)! k!) (où k = i + j)
+                 = s_k s_(i<=k) (x^(k-i) y^i k! / i! (k-i!)) / k!
+                 = s_k (x+y)^k / k! *)
+Lemma complex_exp_coeffD (R : realType) (x y : Rcomplex R) n :
+  complex_exp_coeff (x + y) n = (x + y)^n / n! = s_i ((n i) x^i y^n-i) / n! = y^n / n! s_i ((n i) (x/y)^i)
+  
+  ==> exp = s_i s_n 
+Lemma expcD (R : realType) (x y : Rcomplex R) : exp (x + y) = exp x * exp y.
+Proof.
+rewrite -limMcl -fmap_comp ; congr (limn _).
+rewrite/apply/funext => n. Search fmap "fmap".
+Qed.
+

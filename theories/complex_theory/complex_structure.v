@@ -1,11 +1,12 @@
 From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrfun ssrbool eqtype choice ssrnat.
-From mathcomp Require Import nmodule order orderedzmod fintype.
+From mathcomp Require Import seq bigop nmodule order orderedzmod fintype.
 From mathcomp Require Import rings_modules_and_algebras orderedring divalg.
 From mathcomp Require Import decfield numdomain numfield.
 Import Order.Theory GRing.Theory Num.Theory.
 From mathcomp Require Import matrix vector complex boolp classical_sets.
-From mathcomp Require Import topology reals normedtype.
+From mathcomp Require Import num_topology topology reals normedtype.
+Import numFieldTopology.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -14,6 +15,20 @@ Unset Printing Implicit Defensive.
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 Local Open Scope complex_scope.
+
+Lemma mulrnc {R : rcfType} (a b : R) k : a +i* b *+ k = (a *+ k) +i* (b *+ k).
+Proof.
+  by elim: k => // k ih; apply/eqP; rewrite !mulrS eq_complex !ih !eqxx.
+Qed.
+
+Lemma natrc {R : rcfType} (k : nat) : k%:R%:C = k%:R :> Rcomplex R.
+Proof. by rewrite mulrnc mul0rn. Qed.
+
+(* TODO: move *)
+
+Lemma sumc_morph {R : rcfType} I (s : seq I) (f : I -> R) :
+  (\sum_(k <- s) (f k))%:C = \sum_(k <- s) (f k)%:C.
+Proof. by apply: big_morph => // ; exact: rmorphD. Qed.
 
 Section Normc.
 Import Normc.
@@ -36,6 +51,11 @@ Proof. exact: normcN. Qed.
 Lemma normcM (x y : Rcomplex R) : `|x * y| = `|x| * `|y|.
 Proof. exact: normcM. Qed.
 
+Lemma normc_pown (x : Rcomplex R) n : `|x ^+ n| = `|x| ^+ n.
+Proof.
+by elim: n => [|n ih] ; [rewrite 2!expr0 normc1 | rewrite 2!exprSr normcM ih].
+Qed.
+
 Lemma normcV (x : Rcomplex R) : `|x^-1| = `|x|^-1.
 Proof. exact: normcV. Qed.
 
@@ -44,6 +64,9 @@ Proof. by case: x => x y /= ; rewrite /GRing.mul/= 2!mul0r subr0 addr0. Qed.
 
 Lemma normc_real (x : R) : `|x%:C : Rcomplex R| = `|x|.
 Proof. by rewrite /Num.norm/= expr0n addr0 sqrtr_sqr. Qed.
+
+Lemma normc_nat (k : nat) : `|k %:R : Rcomplex R| = k%:R.
+Proof. by rewrite -natrc normc_real normr_nat. Qed.
 
 Lemma normc_def (z : Rcomplex R) :
   `|z| = (Num.Def.sqrtr (Re z ^+ 2 + Im z ^+ 2)).
@@ -121,6 +144,9 @@ rewrite -sqrtr_sqr [leRHS]normc_def linearB ; apply: ler_wsqrtr.
 rewrite lerDl ; exact: sqr_ge0.
 Qed.
 
+Lemma Re_continuous : continuous (@Re R :> Rcomplex R -> R^o).
+Proof. exact/unif_continuous_continuous/Re_unif_continuous. Qed.
+
 Lemma Im_unif_continuous : unif_continuous (@Im R :> Rcomplex R -> R^o).
 Proof.
 apply/unif_continuousP => e pos_e ; exists e ; first by [].
@@ -128,6 +154,9 @@ case=> /= z1 z2 nearz1z2 ; apply: (le_lt_trans _ nearz1z2).
 rewrite -sqrtr_sqr [leRHS]normc_def (linearB (@Im R)) ; apply: ler_wsqrtr.
 rewrite lerDr ; exact: sqr_ge0.
 Qed.
+
+Lemma Im_continuous : continuous (@Im R :> Rcomplex R -> R^o).
+Proof. exact/unif_continuous_continuous/Im_unif_continuous. Qed.
 
 Lemma real_complex_linear F : linear (real_complex_def F : R^o -> Rcomplex R).
 Proof. by move=> l x y ; rewrite /+%R/= addr0 mulr0. Qed.
@@ -142,19 +171,22 @@ apply/unif_continuousP => e pos_e ; exists e ; first by [].
 by case=> x y nearxy ; rewrite -ball_normE /= -(linearB) normc_real.
 Qed.
 
-Lemma const_unif_continuous d (U : uniformType d) d' (V : uniformType d')
+Lemma real_complex_continuous : continuous (fun x : R^o => x%:C : Rcomplex R).
+Proof. exact/unif_continuous_continuous/real_complex_unif_continuous. Qed.
+
+Lemma cst_unif_continuous d (U : uniformType d) d' (V : uniformType d')
   (f : U -> V) (c : V) : (forall x, f x = c) -> unif_continuous f.
 Proof.
 move=> fc s /entourage_refl sdiag ; move: (@entourageT _ U) ; congr entourage.
 by apply/seteqP ; split=> -[x y _] //= ; rewrite /unstable.map_pair 2!fc.
 Qed.
 
-Arguments const_unif_continuous {_ _ _ _ _}.
+Arguments cst_unif_continuous {_ _ _ _ _}.
 
 Lemma mulcl_unif_continuous (l : Rcomplex R) : unif_continuous ( *%R l).
 Proof.
 case: (@eqP _ l 0) => [-> | /eqP neqx0].
-  by apply: const_unif_continuous=> x ; rewrite mul0r.
+  by apply: cst_unif_continuous=> x ; rewrite mul0r.
 apply/unif_continuousP => e pos_e ; exists (e / `|l|).
   by apply: mulr_gt0 ; last rewrite invr_gt0 normr_gt0 .
 case=> x y nearxy ; rewrite -[ball _ _ _]/(is_true (`|_| < _)) -mulrBr.
@@ -164,6 +196,9 @@ rewrite -(mulr1 e) -(@mulrV _ `|l|) ?unitfE ?normr_eq0 // -mulrCA.
 by apply: ltr_pM2lW ; rewrite // normr_gt0.
 Qed.
 
+Lemma mulcl_continuous (l : Rcomplex R) : continuous ( *%R l).
+Proof. exact/unif_continuous_continuous/mulcl_unif_continuous. Qed.
+
 (* Cannot use cvgMl as it talks about the numFieldType topology (on R[i]).
    We would need a result in a theory of normed algebras
    (which does not seem to exist). We do it by hand. *)
@@ -172,11 +207,8 @@ Lemma cvgMcl {T} (F : set_system T) : Filter F ->
   g x @[x --> F] --> b -> a * g x @[x --> F] --> a * b.
 Proof.
 move=> FF g a b /cvg_comp ; apply.
-apply: cvg_fmap ; last by move=> x ; exact.
-exact/unif_continuous_continuous/mulcl_unif_continuous.
+apply: (cvg_fmap (@mulcl_continuous _ _)) => x ; exact.
 Qed.
-
-HB.instance Definition _ := isPointed.Build R 0.
 
 Lemma R_completeSource (F : set_system (Rcomplex R)) :
   ProperFilter F -> cauchy F -> cvg F.
@@ -191,12 +223,11 @@ have -> : nbhs F = ((Re x)%:C + 'i * (Im x)%:C @[x --> F]).
   by apply/funext => s ; congr nbhs ; apply/funext => z /= ; rewrite -complexE.
 apply: cvgD.
   apply: cvg_comp ; first exact: cvg_Re_lRe.
-  apply: cvg_fmap ; last by move=> x ; exact.
-  exact/unif_continuous_continuous/real_complex_unif_continuous.
+  apply (cvg_fmap (@real_complex_continuous _)) => x ; exact.
 apply: cvgMcl ; apply: cvg_comp ; first exact: cvg_Im_lIm.
-apply: (cvg_fmap (x := lIm) (f := fun x => x%:C : Rcomplex R)) ; last first.
-  by move=> x ; exact.
-exact/unif_continuous_continuous/real_complex_unif_continuous.
+apply: (cvg_fmap (@real_complex_continuous _)) => x ; exact.
 Qed.
 
-HB.instance Definition _ (R : realType) := Uniform_isComplete.Build _ (Rcomplex R) (@R_completeSource R).
+HB.instance Definition _ := Uniform_isComplete.Build _ (Rcomplex R) (R_completeSource).
+End Rcomplex_complete.
+End HBRcomplex.
