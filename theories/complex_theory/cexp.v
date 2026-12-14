@@ -179,19 +179,59 @@ rewrite -unitfE => ux ; apply: (lim_fmap ( *%R x^-1)) ; first by [].
 Unshelve. by end_near.
 Qed.
 
-(* Preuve sans dérivée (de mémoire). Nécessite une forme de théorème de
+Lemma limMcr (R : realType) (x : Rcomplex R) F :
+  ProperFilter F -> lim (y * x @[y --> F]) = lim F * x.
+Proof.
+move=> FF ; rewrite mulrC -limMcl ; congr (lim (_@[x --> F])).
+apply/funext=> y ; exact: mulrC.
+Qed.
+
+Lemma series_shift (V : zmodType) i (u : V^nat) :
+series u = [sequence \sum_(0 <= k < n + i) u(k - i)%nat *+ (i <= k)]_n.
+Proof.
+rewrite/series ; apply/funext => n /= ; rewrite 2!big_mkord.
+elim: n => [|n ihn].
+  rewrite big_ord0 add0n ; elim: i => [|i ihi] ; first by rewrite big_ord0.
+  by rewrite big_ord_recl -ihi addr0 mulr0n.
+rewrite addSn 2!big_ord_recr/= -ihn ; congr +%R.
+by rewrite addnK leq_addl mulr1n.
+Qed.
+
+Lemma limn_shift d (T : ptopologicalType d) i (u : T^nat) :
+hausdorff_space T ->  limn [sequence u (n + i)]_n = limn [sequence u n]_n.
+Proof.
+move=> hsT ; rewrite {2}/lim/lim_in ; case:xgetP => [x _ cvgu | dvgu].
+  apply:cvg_lim => // ; apply: cvg_comp ; [exact: cvg_addnr | exact: cvgu].
+apply: dvgP => cvgui ; apply: dvgu ; apply: cvg_trans ; last exact: cvgui.
+rewrite /nbhs/= => s [N _ uNs] ; exists (N+i)%nat => // n /= bign [:lein].
+rewrite -(@subnK i n) ; first abstract: lein.
+  exact/(leq_trans _ bign)/leq_addl.
+by apply: uNs ; rewrite /= leq_subRL ; last rewrite addnC.
+Qed.
+
+Lemma cseries_lim_lift (R : realType) i (u : (Rcomplex R)^nat) :
+limn (series u) = limn [sequence \sum_(0 <= k < n) u(k - i)%nat *+ (i <= k)]_n.
+Proof. rewrite (series_shift i) ; exact: limn_shift. Qed.
+
+(* Lemma series_exchange (R : realType) (f : nat -> nat -> Rcomplex R) :
+  (forall i, cvg ([sequence \sum_(0 <= j < n) f i n]_n @ \oo)) ->
+  cvg ([sequence \sum_(0 <= i < n) \sum_(0 <= j < \oo) f i j]_n @ \oo) ->
+  \sum_(0 <= i < \oo) \sum_(0 <= j < \oo) f i j =
+  \sum_(0 <= j < \oo) \sum_(0 <= i < \oo) f i j.
+
+   Preuve sans dérivée (de mémoire). Nécessite une forme de théorème de
    Fubini, je ne sais plus quelle forme exactement.
 s_i e^x y^i / i! = s_i (s_j x^j y^i / i! j!)
                  = s_((i,k) | i <= k) (s_k x^(k-i) y^i k! / i! (k-i)! k!) (où k = i + j)
                  = s_k s_(i<=k) (x^(k-i) y^i k! / i! (k-i!)) / k!
-                 = s_k (x+y)^k / k! *)
-Lemma complex_exp_coeffD (R : realType) (x y : Rcomplex R) n :
-  complex_exp_coeff (x + y) n = (x + y)^n / n! = s_i ((n i) x^i y^n-i) / n! = y^n / n! s_i ((n i) (x/y)^i)
-  
-  ==> exp = s_i s_n 
+                 = s_k (x+y)^k / k!
 Lemma expcD (R : realType) (x y : Rcomplex R) : exp (x + y) = exp x * exp y.
 Proof.
-rewrite -limMcl -fmap_comp ; congr (limn _).
-rewrite/apply/funext => n. Search fmap "fmap".
-Qed.
+rewrite -limMcl -fmap_comp ; under near_eq_lim.
+  exists 0 => [//| n _ /=] ; rewrite [X in X * _](cseries_lim_lift n).
+  rewrite -limMcr -fmap_comp/=. /=.
+  
+  move=> ?.   ; congr (limn _).
+apply/funext => n/=. rewrite [X in X * _](cseries_lim_lift n).
+Qed. *)
 
