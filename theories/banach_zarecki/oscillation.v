@@ -5,10 +5,10 @@ From mathcomp Require Import interval_inference.
 From mathcomp Require Import boolp contra functions classical_sets.
 From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
 From mathcomp Require Import realfun. (*NB: for total_variation*)
-From mathcomp Require Import absolute_continuity. (*TODO: for closure_bigcup only*)
+From mathcomp Require Import absolute_continuity. (*TODO: for incl_itv_lb_nat only?*)
 From mathcomp Require Import sequences. (* NB: for <oo notation *)
 From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra merge_extra
-  variation_extra interval_seq.
+  variation_extra seq_of_itvs.
 
 (**md**************************************************************************)
 (* # Oscillation                                                              *)
@@ -495,14 +495,6 @@ apply: (@total_variation_nondecreasing _ _ (sup A) f).
 - rewrite !bound_itvE has_bound_inf_sup//; [exact: bounded_has_lbound|
                                             exact: bounded_has_ubound].
 - by apply: ub_le_sup => //; exact: bounded_has_ubound.
-(*
-rewrite Rbounded_setE/= => -[haslbA hasubA].
-apply: (@le_trans _ _ (oscillation f [set` Rhull A])).
-  apply: oscillation_sub.
-  exact: sub_Rhull.
-rewrite -oscillation_closure.
-rewrite compact_Rhull.
-  rewrite Rcompact_boundE; split => //.*)
 Qed.
 
 Lemma oscillation_ub (c d : R) (f : R -> R) (e : R) : (c < d)%R ->
@@ -647,8 +639,8 @@ apply: lime_le.
   apply: ereal_nondecreasing_series => // k _ _.
   by rewrite oscillation_ge0.
 near=> n.
-pose a_ := OrderedBounds.a_ A B b.
-pose b_ := OrderedBounds.b_ A B b.
+pose a_ := SeqOfItvs.a_ A B b.
+pose b_ := SeqOfItvs.b_ A B b.
 pose i_ i : set R := `](a_ n i), (b_ n i)[%classic.
 apply/lee_addgt0Pr => /= e e0.
 have ? : has_ubound (f @` `]a, b[).
@@ -665,16 +657,16 @@ have : forall i : 'I_n, exists xy, [/\ i_ i xy.1, i_ i xy.2, xy.1 < xy.2 &
     (`|f xy.1 - f xy.2|%:E > oscillation f (i_ i) - (e / n%:R)%:E)%E].
   move=> i.
   apply: oscillation_ub => //.
-  - exact/OrderedBounds.a_lt_b.
+  - exact/SeqOfItvs.a_lt_b.
   - apply: continuous_subspaceW cf.
-    rewrite /a_ OrderedBounds.anth /b_ OrderedBounds.bnth.
-    have [-> -> _] := ListOfBounds.nth_abiE A B b (ltn_ord i).
+    rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
+    have [-> -> _] := SeqOfItvs.nth_abiE A B b (ltn_ord i).
     apply: subset_neitv_oocc => //.
     exact: Iab.
   - rewrite divr_gt0//.
     by near: n; exact: nbhs_infty_gtr.
 move/choice => [xy Hxy].
-have [idx1 [idx_idx1 idx12K idx21K]] := OrderedBounds.idx_bij A B n.
+have [idx1 [idx_idx1 idx12K idx21K]] := SeqOfItvs.idx_bij A B n.
 rewrite big_mkord.
 rewrite (_ : (\sum_(i < n) oscillation f (I i) = \sum_(i < n) oscillation f (i_ i))).
   rewrite [LHS](reindex_onto idx1.1 idx1.2)//=.
@@ -682,11 +674,10 @@ rewrite (_ : (\sum_(i < n) oscillation f (I i) = \sum_(i < n) oscillation f (i_ 
   apply: eq_bigr => /= i _.
   rewrite idx12K eqxx.
   rewrite /i_ /I /=.
-  rewrite /a_ OrderedBounds.anth.
-  rewrite /b_ OrderedBounds.bnth.
-  rewrite (and3proj1 (ListOfBounds.nth_abiE A B _ _))//.
-  rewrite (and3proj2 (ListOfBounds.nth_abiE A B _ _))//.
-  rewrite -OrderedBounds.idxE.
+  rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
+  rewrite (and3proj1 (SeqOfItvs.nth_abiE A B _ _))//.
+  rewrite (and3proj2 (SeqOfItvs.nth_abiE A B _ _))//.
+  rewrite -SeqOfItvs.idx_nth.
   destruct i.
   by rewrite -idx_idx1.
 rewrite -leeBlDr//.
@@ -769,12 +760,12 @@ apply: variation_le_total_variation.
         have [+ _ _ _] := Hxy ord0.
         rewrite /i_/= in_itv/= => /andP[+ _].
         apply: le_lt_trans.
-        apply: (@incl_itv_lb_nat _ a (BRight b) n.+1 (fun i => (a_ n.+1 i, b_ n.+1 i)) _ _ ord0) => //.
-          by move=> ?; exact: OrderedBounds.a_lt_b.
+        apply: (@incl_itv_lb_nat _ a (BRight b) n.+1
+            (fun i => (a_ n.+1 i, b_ n.+1 i)) _ _ ord0) => //.
+          by move=> ?; exact: SeqOfItvs.a_lt_b.
         move=> j/= jn.
-        rewrite /a_ OrderedBounds.anth/=.
-        rewrite /b_ OrderedBounds.bnth/=.
-        have /= [-> -> _] := @ListOfBounds.nth_abiE R A B b n.+1 j jn.
+        rewrite /a_ SeqOfItvs.a_nth/= /b_ SeqOfItvs.b_nth/=.
+        have /= [-> -> _] := @SeqOfItvs.nth_abiE R A B b n.+1 j jn.
         exact: Iab.
       rewrite (nth_map ord0)//.
         by rewrite size_enum_ord//.
@@ -811,7 +802,7 @@ apply: variation_le_total_variation.
         rewrite -addn1 addnC.
         by rewrite -/(nat_of_bool true) -oddi1 -uphalf_half.
       rewrite (sup_itvcc (ltW ab))//.
-      apply: OrderedBounds.b_le_a => // j.
+      apply: SeqOfItvs.b_le_a => // j.
       apply: (@incl_itv_ub_nat R (BLeft a) b j.+1 (fun i => (A i, B i))) => //.
         by move=> k kn/=; exact: AB.
       by move=> k kn/=; exact: Iab.
@@ -850,10 +841,11 @@ apply: variation_le_total_variation.
   have [_ + _ _] := Hxy n1.
   rewrite /i_/= in_itv/= => /andP[_].
   move/lt_le_trans; apply.
-  rewrite /b_ OrderedBounds.bnth.
-  rewrite (and3proj2 (ListOfBounds.nth_abiE _ _ _ _))//.
-  rewrite -OrderedBounds.idxE.
-  apply: (@incl_itv_ub_nat R (BLeft a) b ((OrderedBounds.idx A B n.+1 n).+1) (fun i => (A i, B i))) => //.
+  rewrite /b_ SeqOfItvs.b_nth.
+  rewrite (and3proj2 (SeqOfItvs.nth_abiE _ _ _ _))//.
+  rewrite -SeqOfItvs.idx_nth.
+  apply: (@incl_itv_ub_nat R (BLeft a) b (SeqOfItvs.idx A B n.+1 n).+1
+       (fun i => (A i, B i))) => //.
     by move=> k kn/=; exact: AB.
   by move=> k kn/=; exact: Iab.
 by rewrite /s last_rcons.
@@ -930,74 +922,6 @@ rewrite maxEge; case: ifPn => _; apply: oscillation_sub.
   by apply: subset_itvl; rewrite bnd_simp.
 by apply: subset_itvr; rewrite bnd_simp.
 Qed.
-
-Lemma le_omega_max a f s t :
-  s != [::] ->
-  path <=%R a s ->
-  sorted <=%R t ->
-  subseq s t ->
-  (omega_max a t f <= omega_max a s f)%E.
-Proof.
-elim: t a s.
-  by move=> ? ?; rewrite omega_max_nil leNye.
-move=> ht t IHt a s s0.
-elim: s t s0 IHt => // hs s IHs t _ IHt /= /andP[ahs phss] phtt.
-case: ifPn.
-  move/eqP => hsht qst.
-  case: s IHs phss qst => [|h s IHs phss qst].
-(*
-    rewrite hsht.
-    rewrite /omega_max/=.
-    rewrite big_nat1/= big_nat_recl/=.
-    apply: bigmax_le.
-*)
-  admit.
-  rewrite /omega_max/=.
-  rewrite 2?big_nat_recl//= hsht.
-  rewrite le_max2 => //.
-  (* apply: IHt => //. *)
-    admit.
-  (* rewrite le_max; apply/orP. *)
-    admit.
-Abort.
-(*
-rewrite /=; case: ifPn => hshht /andP[ahs] phss.
-  move=> /andP[hhtht phtt] sub_stt.
-  apply: (@le_trans _ _ (omega_max a b f [:: ht & t])).
-    apply: omega_max_cons => //=.
-    rewrite hhtht andbT.
-    by have /eqP <- := hshht.
-  have := (IHs s).
-  have := @omega_max_cons a b f s hs.
-  have /eqP <- := hshht; rewrite ahs/=.
-  have := (IHs s).
-  by rewrite /= eqxx IH.
-
-rewrite /=; case: ifPn => [/eqP|] at0.
-  move: rat0; rewrite -{}at0 {t0} => raa.
-  rewrite [X in subseq _ X](_ : _ = merge r (a :: s) t1)//.
-  exact: (subseq_trans (subseq_cons _ _) (ih s IH)).
-rewrite [X in subseq _ X](_ : _ = merge r (a :: s) t1)//.
-exact: ih.
-
-  rewrite /=; case: ifPn => hsht phss.
-  move=> sub_stt.
-  have := @omega_max_cons a b f t ht.
-  have := (IHs s).
-  by rewrite /= eqxx IH.
-rewrite /=; case: ifPn => [/eqP|] at0.
-  move: rat0; rewrite -{}at0 {t0} => raa.
-  rewrite [X in subseq _ X](_ : _ = merge r (a :: s) t1)//.
-  exact: (subseq_trans (subseq_cons _ _) (ih s IH)).
-rewrite [X in subseq _ X](_ : _ = merge r (a :: s) t1)//.
-exact: ih.
-
-elim: t s.
-  by move => ? /negP.
-move=> x t' IHs s; move/IHs => IHs'.
-elim: s IHs' => //.
-Admitted.
-*)
 
 Import Order.Def.
 

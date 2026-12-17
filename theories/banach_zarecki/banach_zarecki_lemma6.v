@@ -8,10 +8,10 @@ From mathcomp Require Import reals topology normedtype ereal sequences derive.
 From mathcomp Require Import measure lebesgue_measure numfun realfun.
 From mathcomp Require Import measurable_realfun.
 From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra.
-From mathcomp Require Import absolute_continuity banach_zarecki_lemma2.
+From mathcomp Require Import absolute_continuity.
 From mathcomp Require Import banach_zarecki_lemma3 banach_zarecki_lemma5.
-From mathcomp Require Import banach_zarecki_lemma4 (* for contiguous intervals *).
-From mathcomp Require Import interval_seq contiguous mesh oscillation interleave
+From mathcomp Require Import banach_zarecki_lemma4.
+From mathcomp Require Import seq_of_itvs contiguous mesh oscillation interleave
   variation_extra diameter.
 
 (**md**************************************************************************)
@@ -115,25 +115,14 @@ have fin_alpha : alpha \is a fin_num.
     by rewrite set_itv1 lebesgue_measure_set1.
   rewrite lebesgue_measure_itv ifT ?lte_fin//=.
   by rewrite -EFinB ltry.
-pose a_ := OrderedBounds.a_ A_ B_ d.
-pose b_ := OrderedBounds.b_ A_ B_ d.
-pose idx := OrderedBounds.idx A_ B_.
+pose a_ := SeqOfItvs.a_ A_ B_ d.
+pose b_ := SeqOfItvs.b_ A_ B_ d.
+pose idx := SeqOfItvs.idx A_ B_.
 have lbZa : lbound Z a by move=> r /Zab /itvP ->.
 have ubZb : ubound Z b by move=> r /Zab /itvP ->.
-pose cd_ := OrderedBounds.cd_ A_ B_ c d.
-pose seq_c := OrderedBounds.seq_c A_ B_ c d.
-pose seq_d := OrderedBounds.seq_d A_ B_ c d.
-pose c_ := OrderedBounds.c_ A_ B_ c d.
-pose d_ := OrderedBounds.d_ A_ B_ c d.
-(* for non-increasingness of lambda
-have cdS_split n j : exists k, [/\ (k < n.+1)%N,
-  c_ n.+1 k \in `[B_ (idx n k), (A_ (idx n k.+1))],
-  d_ n.+1 k \in `[B_ (idx n k), (A_ (idx n k.+1))] &
-  cd_ n.+1 = take k (cd_ n) ++
-   [:: (B_ n.+1, A_ n.+1)] ++
-   drop k (cd_ n)].
-  admit.
-*)
+pose list_d := SeqOfItvs.list_d A_ B_ c d.
+pose c_ := SeqOfItvs.c_ A_ B_ c d.
+pose d_ := SeqOfItvs.d_ A_ B_ c d.
 pose lambda n := diam_max [seq `[c_ n i, d_ n i]%classic | i <- iota 0 n.+1].
 have lambda_fin n : lambda n \is a fin_num.
   rewrite ge0_fin_numE; first exact: diam_max_ge0.
@@ -151,8 +140,7 @@ have lambda0 : (fine \o lambda) @ \oo --> 0%R.
   apply (@squeeze_cvge _ _ _ R (cst 0) _
     (fun n => \sum_(i < n.+1) mu `[c_ n i, d_ n i])) => //.
   - near=> n; apply/andP; split; first exact: lambda_ge0.
-      rewrite /lambda /diam_max big_tuple.
-      apply: bigmax_le.
+      rewrite /lambda /diam_max big_tuple bigmax_le//.
       exact: leNye.
     move=> /= i _.
     rewrite tnth_map (tnth_nth 0) nth_iota// add0n.
@@ -183,12 +171,11 @@ have lambda0 : (fine \o lambda) @ \oo --> 0%R.
         rewrite eqEsubset; split => // x/=.
         apply/not_implyP; apply.
         move=> [i/= iltn1].
-        rewrite /a_ OrderedBounds.anth /b_ OrderedBounds.bnth.
-        have [-> -> idxltn1] := ListOfBounds.nth_abiE A_ B_ d iltn1.
-        rewrite -!OrderedBounds.idxE => xAB.
+        rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
+        have [-> -> idxltn1] := SeqOfItvs.nth_abiE A_ B_ d iltn1.
+        rewrite -!SeqOfItvs.idx_nth => xAB.
         exists (idx n.+1 i) => //=.
-          rewrite /idx (OrderedBounds.idxE A_ B_ d).
-          by rewrite (leq_trans idxltn1)//.
+          by rewrite /idx (SeqOfItvs.idx_nth A_ B_ d) (leq_trans idxltn1).
         by rewrite contiguous_ooitv.
       rewrite setU0.
       apply: setDidl.
@@ -214,15 +201,14 @@ have lambda0 : (fine \o lambda) @ \oo --> 0%R.
       rewrite !in_itv/= => /andP[_ +] /andP[+ _].
       move/[swap]/le_trans => H /H {H}.
       apply/negP; rewrite -ltNge.
-      rewrite /d_ OrderedBounds.daE /c_ OrderedBounds.cbE.
+      rewrite /d_ SeqOfItvs.daE /c_ SeqOfItvs.cbE.
       case: j jltn2 ij => //=j.
       rewrite !ltnS => jn ij.
       apply: (@le_lt_trans _ _ (a_ n.+1 j)).
-        rewrite le_sorted_leq_nth// ?ListOfBounds.sorted_seq_a// inE size_tuple//.
-        by rewrite (leq_ltn_trans ij).
-      rewrite /a_ OrderedBounds.anth /b_ OrderedBounds.bnth.
+        by rewrite -/a_ SeqOfItvs.a_nondecreasing// (leq_ltn_trans ij).
+      rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
       have : (j < n.+1)%N by rewrite ltnS.
-      move=> /(@ListOfBounds.nth_abiE R A_ B_ d n.+1 j)[-> -> _].
+      move=> /(@SeqOfItvs.nth_abiE R A_ B_ d n.+1 j)[-> -> _].
       exact: contiguous_itvs1_lt_contiguous_itvs2.
     exact: bigsetU_measurable.
   have <- : mu (\bigcap_n ([set` Rhull Z] `\` (contiguous_itvs Z (h1 n)))) = 0%:E.
@@ -307,8 +293,8 @@ have lambda_gt0 n : 0 < fine (lambda n).
   by rewrite EFinB sube_gt0 lte_fin.
 pose unif_part n i : _.-tuple _ :=
   locked uniform_partition (d_ n i) (c_ n i.+1) (fine (lambda n)).
-pose xs' n := interleave [seq (unif_part n i : seq _) | i <- iota 0 n]
-                         (reshape (nseq n 1) (behead (seq_d n))).
+pose xs' n := interleave [seq (unif_part n i : list _) | i <- iota 0 n]
+                         (reshape (nseq n 1) (behead (list_d n))).
 pose xs n := d_ n 0 :: flatten (xs' n).
 have pcdxs n : itv_partition c d (xs n).
   case: n.
@@ -317,12 +303,12 @@ have pcdxs n : itv_partition c d (xs n).
     rewrite /itv_partition; split.
       rewrite /= andbT.
       by apply: (le_lt_trans (ContItvs.inf_le_c _ _ _ _ _ _ )) => //; exact: ContItvs.cltd.
-    by rewrite /d_ OrderedBounds.daE OrderedBounds.a_default.
+    by rewrite /d_ SeqOfItvs.daE SeqOfItvs.a_default.
   split.
     apply/(pathP d); case.
       move=> _.
       rewrite (_ : c = c_ n.+1 0).
-        by rewrite /c_ OrderedBounds.cbE.
+        by rewrite /c_ SeqOfItvs.cbE.
       exact: ContItvs.cltd.
     move=> i.
     rewrite ltnS -/(size _).
@@ -377,11 +363,10 @@ have pcdxs n : itv_partition c d (xs n).
       rewrite nth_behead.
       rewrite nth_map_iota.
         by rewrite ltn_div2.
-      rewrite (_ : nth d (seq_d n.+1) i./2.+1 = d_ n.+1 i./2.+1)//.
+      rewrite (_ : nth d (list_d n.+1) i./2.+1 = d_ n.+1 i./2.+1)//.
       rewrite (_ : i.+1./2 = i./2.+1).
         by rewrite -uphalfE uphalf_half oddi add1n.
       rewrite [ltLHS]/=.
-
       case: n in21.
         rewrite double0 ltnS leqn0 => /eqP i0.
         by move: oddi; rewrite i0.
@@ -446,12 +431,12 @@ have pcdxs n : itv_partition c d (xs n).
   rewrite -nth_last nth_behead prednK.
     by rewrite size_behead size_tuple.
   rewrite size_behead size_tuple/=.
-  rewrite (_ : nth d (seq_d n.+1) n.+1 = d_ n.+1 n.+1)//.
-  rewrite /d_ OrderedBounds.daE.
-  by rewrite OrderedBounds.a_default.
+  rewrite (_ : nth d (list_d n.+1) n.+1 = d_ n.+1 n.+1)//.
+  rewrite /d_ SeqOfItvs.daE.
+  by rewrite SeqOfItvs.a_default.
 have eq_size_lp_nseq n : size [seq (uniform_partition (d_ n i) (c_ n i.+1)
              (fine (lambda n)) : seq _) | i <- iota 0 n] =
-       size (reshape (nseq (size (behead (seq_d n))) 1%N) (behead (seq_d n))).
+       size (reshape (nseq (size (behead (list_d n))) 1%N) (behead (list_d n))).
   by rewrite size_map size_iota size_reshape size_nseq size_behead size_tuple.
 have allNnil_xs n : all (fun s : seq R => s != [::]) (xs' n).
   rewrite (eq_all_r (mem_interleave _))//.
@@ -480,8 +465,8 @@ have allcd_xs n : all (fun x : R => c <= x <= d) (xs n).
       move: xlp.
       rewrite /unif_part -lock.
       move/(@lb_uniform_partition _ (d_ n i) (c_ n i.+1))/ltW; apply.
-        rewrite /c_ /d_ OrderedBounds.cbE OrderedBounds.daE/=.
-        apply: OrderedBounds.a_lt_b => // j.
+        rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE/=.
+        apply: SeqOfItvs.a_lt_b => // j.
         exact: contiguous_itvs1_lt_contiguous_itvs2.
       exact: lambda_gt0.
     rewrite (@le_trans _ _ (c_ n i.+1))//; last exact: ContItvs.c_le_sup.
@@ -494,11 +479,11 @@ have allcd_xs n : all (fun x : R => c <= x <= d) (xs n).
   rewrite mem_seq1 => /eqP ->{x}.
   move/mem_behead : rdn.
   move/(nthP d) => -[i id <-{r}].
-  rewrite (_ : nth _ _ _ = OrderedBounds.d_ A_ B_ c d n i)//.
+  rewrite (_ : nth _ _ _ = SeqOfItvs.d_ A_ B_ c d n i)//.
   by rewrite ContItvs.inf_le_d//= ContItvs.d_le_sup.
 have mesh_xs n : mesh c (xs n) <= fine (lambda n).
   rewrite /xs mesh_cons.
-  rewrite (_ : c = c_ n 0); first by rewrite /c_ OrderedBounds.cbE eqxx.
+  rewrite (_ : c = c_ n 0); first by rewrite /c_ SeqOfItvs.cbE eqxx.
   rewrite /maxr; case : ifP => _; last first.
     rewrite /lambda -lee_fin fineK.
       rewrite diam_defaultE//.
@@ -520,9 +505,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
       move=> /(nthP d)[l lsz] <-{i}.
       apply/andP; split.
         rewrite (@le_trans _ _ (d_ n k))//.
-          rewrite /d_ !OrderedBounds.daE -/(a_ _).
-          apply/le_sorted_leq_nth => //; [|by rewrite inE/= size_tuple (leq_trans _ kn)..].
-          exact: ListOfBounds.sorted_seq_a.
+          rewrite /d_ !SeqOfItvs.daE -/a_ SeqOfItvs.a_nondecreasing//.
+          by rewrite (leq_trans _ kn).
         rewrite -[leRHS]/(nth d (d_ n k :: unif_part n k) l.+1).
         apply: itv_partition_nth_ge_with_def => //.
         rewrite /unif_part -lock.
@@ -538,13 +522,14 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
     move=> /(nthP d)[l].
     rewrite size_behead size_tuple => /= ln <-{k} ->{j}.
     rewrite mem_seq1 => /eqP ->{i}.
-    rewrite -[X in _ <= X <= _]/(nth d [tuple of (thead (seq_d n) :: behead (seq_d n))] l.+1).
+    rewrite -[X in _ <= X <= _]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] l.+1).
     rewrite -tuple_eta.
     apply/andP; split.
+      rewrite -[leRHS]/(d_ _ _ ).
       apply/le_sorted_leq_nth => //=; [|by rewrite inE size_tuple..].
       exact: ContItvs.sorted_d.
     rewrite -[leLHS]/(d_ _ _).
-    by rewrite /d_ OrderedBounds.daE ContItvs.a_le_sup.
+    by rewrite /d_ SeqOfItvs.daE ContItvs.a_le_sup.
   - apply/(@le_sorted_flatten _ _ d).
     + (* all (fun s : seq R => s != [::]) (xs' n) *)
       apply/allP => z.
@@ -582,7 +567,7 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
         rewrite nth_map_iota.
           by rewrite ltn_uphalf_double.
         rewrite [leLHS]/=.
-        rewrite -[leLHS]/(nth d [tuple of (thead (seq_d n) :: behead (seq_d n))] i./2.+1).
+        rewrite -[leLHS]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] i./2.+1).
         rewrite -tuple_eta -[leLHS]/(d_ n i./2.+1).
         have := uphalf_half i.
         rewrite oddi add1n => <-.
@@ -602,7 +587,7 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
       rewrite nth_map_iota.
         by rewrite ltn_half_double (ltnW ni).
       rewrite [leRHS]/=.
-      rewrite -[leRHS]/(nth d [tuple of (thead (seq_d n) :: behead (seq_d n))] (uphalf i).+1).
+      rewrite -[leRHS]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] (uphalf i).+1).
       rewrite -tuple_eta -[leRHS]/(d_ n (uphalf i).+1).
       rewrite /unif_part -lock.
       rewrite last_uniform_partition//.
@@ -642,7 +627,7 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
   case: ifPn => [eveni|oddi].
     rewrite (nth_map [::])//.
       by rewrite size_xs' ltnW.
-    rewrite [X in nseq X](_ : _ = size (behead (seq_d n))).
+    rewrite [X in nseq X](_ : _ = size (behead (list_d n))).
       by rewrite size_behead size_tuple.
     rewrite reshape_nseq1//.
     rewrite (nth_map d).
@@ -658,7 +643,7 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
     rewrite last_uniform_partition.
       by rewrite ContItvs.dltc// ltn_half_double ltnW.
       by rewrite lambda_gt0.
-    rewrite -[nth _ _ _]/(nth d [tuple of (thead (seq_d n) :: behead (seq_d n))] i.+1./2.+1).
+    rewrite -[nth _ _ _]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] i.+1./2.+1).
     rewrite -tuple_eta.
     rewrite -[nth _ _ _]/(d_ n (uphalf i).+1).
     rewrite uphalf_half (negPf eveni) add0n.
@@ -685,14 +670,14 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
   rewrite (nth_map d).
     by rewrite size_behead size_tuple ltn_half_double ltnW.
   rewrite /=.
-  rewrite -[nth _ _ _]/(nth d [tuple of (thead (seq_d n) :: behead (seq_d n))] i./2.+1).
+  rewrite -[nth _ _ _]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] i./2.+1).
   rewrite -tuple_eta.
   rewrite -[nth _ _ _]/(d_ n (i./2).+1).
   rewrite uphalf_half oddi add1n.
   (* *)
   rewrite ltW//.
   rewrite /unif_part -lock.
-  rewrite uniform_partition_mesh.
+  rewrite uniform_partition_mesh//.
   rewrite ContItvs.dltc//=.
   rewrite -ltn_half_double in i1ltn2.
   rewrite (leq_trans _ i1ltn2)//.
@@ -700,8 +685,6 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
   rewrite ltn_half_double.
   have := odd_double_half i.+1.
   by rewrite oddS oddi add0n => ->.
-  exact: lambda_gt0.
-  done.
 pose S_ n : R := variation c d f (xs n).
 (* (2) *)
 pose V_ n : \bar R := \sum_(i < n.+1) `|f (d_ n i) - f (c_ n i)|%:E +
@@ -726,7 +709,7 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
   rewrite /xs.
   rewrite variation_recl big_ord_recl EFinD -addeA.
   apply: leeD.
-    by rewrite /= /c_ OrderedBounds.cbE/=.
+    by rewrite /= /c_ SeqOfItvs.cbE/=.
   rewrite variation_flatten_interleave_split//.
     rewrite all_cat; apply/andP; split => //.
       apply/(all_nthP [::]) => i.
@@ -748,24 +731,23 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
     rewrite nth_map_iota => //.
       rewrite /unif_part -lock last_uniform_partition//.
         by rewrite ContItvs.dltc/=.
-      by rewrite /c_ OrderedBounds.cbE.
+      by rewrite /c_ SeqOfItvs.cbE.
     rewrite (_ : (nth d [seq last d s | s <- [seq [:: x] |
-                                  x <- behead (seq_d n)]] i) = a_ n i.+1).
+                                  x <- behead (list_d n)]] i) = a_ n i.+1).
       rewrite (nth_map [::]).
         by rewrite size_map size_behead size_tuple.
       rewrite (nth_map d)/=.
         by rewrite size_behead size_tuple.
       rewrite nth_behead.
-      rewrite /seq_d.
-      by rewrite -/(OrderedBounds.d_ _ _ _ _ n i.+1) OrderedBounds.daE.
+      by rewrite -/(SeqOfItvs.d_ _ _ _ _ _ _) SeqOfItvs.daE.
     rewrite (nth_map d).
       by rewrite size_behead size_tuple.
     rewrite /bump/= add1n.
-    rewrite /c_ /d_ OrderedBounds.cbE OrderedBounds.daE/=.
+    rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE/=.
     rewrite /variation/=.
     rewrite big_nat1//=.
     rewrite nth_behead.
-    by rewrite /seq_d -/(OrderedBounds.d_ _ _ _ _ n i.+1) OrderedBounds.daE.
+    by rewrite -/(SeqOfItvs.d_ _ _ _ _ _ _) SeqOfItvs.daE.
   rewrite -sumEFin; apply: lee_sum => /= i _.
   rewrite (_ : nth d [seq last d s | s <- [seq (unif_part n i0 : seq _) | i0 <- iota 0 n]] i =
                b_ n i).
@@ -775,37 +757,37 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
     rewrite /unif_part -lock.
     rewrite last_uniform_partition//.
       by rewrite ContItvs.dltc/=.
-    by rewrite /c_ OrderedBounds.cbE.
+    by rewrite /c_ SeqOfItvs.cbE.
   case: i; case => //.
     rewrite /= => n0.
     rewrite nth_map_iota//.
     rewrite /unif_part -lock.
-    rewrite /c_ /d_ OrderedBounds.cbE OrderedBounds.daE/=.
+    rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE/=.
     have A_lt_B k : A_ k < B_ k by exact: contiguous_itvs1_lt_contiguous_itvs2.
-    have [] := itv_uniform_partition (OrderedBounds.a_lt_b d A_lt_B n0) (lambda_gt0 n).
+    have [] := itv_uniform_partition (SeqOfItvs.a_lt_b d A_lt_B n0) (lambda_gt0 n).
     move=> /path_ltW pl llb.
     apply: variation_le_total_variation => //.
     by rewrite (eqP llb).
   move=> i/= i1ltn.
   rewrite (_ : (nth d [seq last d s | s <- [seq [:: x] |
-                              x <- behead (seq_d n)]] i) = a_ n i.+1).
+                              x <- behead (list_d n)]] i) = a_ n i.+1).
     rewrite (nth_map [::]).
       by rewrite size_map size_behead size_tuple ltnW.
     rewrite (nth_map d)/=.
       by rewrite size_behead size_tuple ltnW.
     rewrite nth_behead/=.
-    by rewrite /seq_d -/(OrderedBounds.d_ _ _ _ _ n i.+1) OrderedBounds.daE.
+    by rewrite -/(SeqOfItvs.d_ _ _ _ _ _ _) SeqOfItvs.daE.
   have A_lt_B k : A_ k < B_ k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
-  have[] := (itv_uniform_partition (OrderedBounds.a_lt_b d A_lt_B i1ltn) (lambda_gt0 n)).
+  have[] := itv_uniform_partition (SeqOfItvs.a_lt_b d A_lt_B i1ltn) (lambda_gt0 n).
   move=> /path_ltW pl llb.
   apply: variation_le_total_variation.
     rewrite nth_map_iota//.
     rewrite /unif_part -lock.
-    by rewrite /c_ /d_ OrderedBounds.cbE OrderedBounds.daE.
+    by rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE.
   rewrite nth_map_iota//.
   rewrite /unif_part -lock.
-  rewrite /c_ /d_ OrderedBounds.cbE OrderedBounds.daE//.
+  rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE//.
   by rewrite (eqP llb).
 set Vcd : \bar R := total_variation c d f.
 
@@ -818,8 +800,7 @@ move/choice => [u /choice[v c'_uv]].
 have : forall n, exists u' v', d' n = rcons u' v' :> seq _.
   move=> n; have : (0 < size (d' n))%N by rewrite size_tuple.
   case: d' => -[//|u' v'/= _ _].
-  exists (belast u' v').
-  exists (last u' v').
+  exists (belast u' v'), (last u' v').
   by rewrite lastI.
 move/choice => [u' /choice[v' d'_uv]].
 have sz_u' n : size (u' n) = n.
@@ -841,7 +822,7 @@ have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
       rewrite all_cat; apply/andP; split.
         apply/allP => z zc'.
         rewrite (@le_lt_trans _ _ (c_ n 0))//.
-          by rewrite /c_ OrderedBounds.cbE eqxx.
+          by rewrite /c_ SeqOfItvs.cbE eqxx.
         move/(nthP d) : zc' => -[i].
         rewrite sz_u' => ni <-{z}.
         rewrite [ltRHS](_ : _ = nth d (rcons (u' n) (v' n)) i).
@@ -862,7 +843,7 @@ have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
         by rewrite ContItvs.cltd// ltnW.
       apply/allP => z zvn.
       rewrite (@le_lt_trans _ _ (c_ n 0))//.
-        by rewrite /c_ OrderedBounds.cbE eqxx.
+        by rewrite /c_ SeqOfItvs.cbE eqxx.
       rewrite (@lt_le_trans _ _ (d_ n 0))//.
         by rewrite ContItvs.cltd.
       move/(nthP d) : zvn => -[i].
@@ -872,22 +853,16 @@ have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
       rewrite (nth_map 0) ?size_tuple//.
       have {}ni : (i.+1 < n.+1)%N by [].
       rewrite (nth_ord_enum _ (Ordinal ni))//.
-      rewrite /d_ OrderedBounds.daE -/(a_ _ _).
-      rewrite /c_ OrderedBounds.cbE/= -/(b_ _ _).
-      rewrite (@le_trans _ _ (b_ n 0)).
-        rewrite OrderedBounds.a_le_b//.
+      rewrite /d_ SeqOfItvs.daE -/a_.
+      rewrite /c_ SeqOfItvs.cbE/= -/b_.
+      rewrite (@le_trans _ _ (b_ n 0))//.
+        rewrite SeqOfItvs.a_le_b//.
         by move=> i0; exact: contiguous_itvs1_lt_contiguous_itvs2.
-      apply/le_sorted_leq_nth.
-      apply: OrderedBounds.sorted_seq_b => //.
+      rewrite SeqOfItvs.b_nondecreasing//.
         by move=> ?; exact: contiguous_itvs1_lt_contiguous_itvs2.
       exact: ContItvs.trivIsetAB.
-      rewrite inE/= size_tuple.
       rewrite ltnS in ni.
       by rewrite (leq_trans _ ni).
-      rewrite inE/= size_tuple.
-      by rewrite ltnS in ni.
-      exact: leq0n.
-      done.
     apply/lt_sorted_interleaveP; rewrite ?sz_v ?sz_u'//.
     split.
       move=> i d0 ni.
@@ -918,7 +893,7 @@ have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
   rewrite last_interleave.
     by rewrite sz_v sz_u'.
   rewrite /c_.
-  rewrite OrderedBounds.cbE.
+  rewrite SeqOfItvs.cbE.
   case: ifPn => [/eqP n0|n0].
     have /eqP -> : v n == [::].
       rewrite -size_eq0.
@@ -933,14 +908,14 @@ have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
   rewrite -nth_last size_tuple.
   rewrite (nth_map 0) ?size_tuple//.
   rewrite (nth_ord_enum _ (Ordinal (ltnSn n)))//=.
-  by rewrite /c_ OrderedBounds.cbE (negPf n0)//.
+  by rewrite /c_ SeqOfItvs.cbE (negPf n0)//.
 (*
  * c = c0, d0, c1, d1, ... cn, dn = d
 *)
 
 have nthcc_ n (i : 'I_n) : nth d (c :: v n) i = c_ n i.
   have [->|i0] := eqVneq (i : nat) 0.
-    by rewrite /c_ OrderedBounds.cbE.
+    by rewrite /c_ SeqOfItvs.cbE.
   transitivity ((c' n)`_i).
     rewrite c'_uv.
     rewrite -(@prednK i)/= ?lt0n//.
@@ -975,7 +950,7 @@ have nthu'd_ n (i : 'I_n) : nth d (u' n) i = d_ n i.
 have V_tv n : (V_ n <= Vcd)%E.
   rewrite /V_ /Vcd.
   rewrite (@total_variationD _ _ _ (c_ n n)).
-  - by rewrite /c_ OrderedBounds.cbE; case: ifPn => // n0; exact: ContItvs.inf_le_b.
+  - by rewrite /c_ SeqOfItvs.cbE; case: ifPn => // n0; exact: ContItvs.inf_le_b.
   - exact: ContItvs.c_le_sup.
   rewrite (@total_variation_interleave_split _ _ _ f ((u' n)) (v n) d d)//.
     by apply ContItvs.inf_le_c.
@@ -994,9 +969,9 @@ have V_tv n : (V_ n <= Vcd)%E.
     - by rewrite bound_itvE ContItvs.c_le_sup.
     - by rewrite ContItvs.d_le_sup.
   rewrite size_v'v lee_sum// => i _.
-  rewrite nthdd_ /d_ OrderedBounds.daE -/a_.
+  rewrite nthdd_ /d_ SeqOfItvs.daE -/a_.
   rewrite nthvc_.
-  by rewrite /c_ OrderedBounds.cbE/=.
+  by rewrite /c_ SeqOfItvs.cbE/=.
 have cdbvf : bounded_variation c d f.
   apply: (bounded_variationl (ltW cd) db).
   apply: bounded_variationr ac _ bvf.
@@ -1035,7 +1010,7 @@ have eq3 : \forall n \near \oo, (Vcd - alpha / 2 < V_ n)%E.
         exact: sume_ge0.
       apply: sume_ge0 => ? _.
       apply: total_variation_ge0.
-      apply: OrderedBounds.a_le_b.
+      apply: SeqOfItvs.a_le_b.
       move=> i; exact: contiguous_itvs1_lt_contiguous_itvs2.
     exact: (le_lt_trans (V_tv n)).
   have al2fin : (alpha / 2)%E \is a fin_num.
@@ -1127,9 +1102,9 @@ have eq4 n : total_variation c d f =
       exact: lem2.
       by [].
   - apply: eq_bigr => i _.
-    rewrite /d_ OrderedBounds.daE -/a_.
-    by rewrite /c_ OrderedBounds.cbE/= -/b_.
-  - rewrite /d_ OrderedBounds.daE OrderedBounds.a_default//.
+    rewrite /d_ SeqOfItvs.daE -/a_.
+    by rewrite /c_ SeqOfItvs.cbE/= -/b_.
+  - rewrite /d_ SeqOfItvs.daE SeqOfItvs.a_default//.
     rewrite fineK//.
     apply/bounded_variationP; first exact: ContItvs.c_le_sup.
     apply: bounded_variationS cdbvf => //.
@@ -1138,10 +1113,10 @@ have eq4 n : total_variation c d f =
 have absubcd n i : (i < n)%N ->  `[a_ n i, b_ n i] `<=` `[c, d].
   move=> iltn.
   rewrite -[in X in X `<=` _]setU_1itvob ?bnd_simp//.
-    apply: OrderedBounds.a_le_b => k.
+    apply: SeqOfItvs.a_le_b => k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   rewrite -[in X in X `<=` _]setU_itvob1 ?bnd_simp//.
-    apply: OrderedBounds.a_lt_b => // k.
+    apply: SeqOfItvs.a_lt_b => // k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   rewrite 2!subUset; split.
     by rewrite sub1set inE/= in_itv/= ContItvs.inf_le_a//= ContItvs.a_le_sup.
@@ -1162,7 +1137,7 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
   destruct n => //.
   rewrite -(inord_val (Ordinal _))/= !inordK//.
   apply/bounded_variationP.
-    apply: OrderedBounds.a_le_b => ?.
+    apply: SeqOfItvs.a_le_b => ?.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply: (@bounded_variationr _ c).
   - (* generalize incl_itv_lb? *)
@@ -1174,9 +1149,9 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
     have [bc|cb] := leP (b_ n.+1 i) c.
       exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
         rewrite in_itv/= !midf_le -/(a_ n.+1 i)//.
-          apply: OrderedBounds.a_le_b => k.
+          apply: SeqOfItvs.a_le_b => k.
           exact: contiguous_itvs1_lt_contiguous_itvs2.
-        rewrite OrderedBounds.a_le_b// => k.
+        rewrite SeqOfItvs.a_le_b// => k.
         exact: contiguous_itvs1_lt_contiguous_itvs2.
       apply/negP; rewrite in_itv/= negb_and -ltNge; apply/orP; left.
       rewrite -/c (@splitr _ c).
@@ -1184,11 +1159,11 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
       by rewrite ltr_leD ?ltr_pM2r ?ler_pM2r.
     exists ((a_ n.+1 i + c) / 2) => /=; split; rewrite in_itv/=.
       rewrite !midf_le// ?ltW// (@splitr _ (b_ n.+1 i)) mulrDl ltrD ?ltr_pM2r//.
-      apply: OrderedBounds.a_lt_b => // k.
+      apply: SeqOfItvs.a_lt_b => // k.
       exact: contiguous_itvs1_lt_contiguous_itvs2.
     apply/negP; rewrite negb_and -ltNge; apply/orP; left.
     by rewrite -/c midf_lt.
-  - apply: OrderedBounds.a_le_b => k.
+  - apply: SeqOfItvs.a_le_b => k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply: bounded_variationl cdbvf.
   rewrite leNgt; apply/negP => Bc.
@@ -1196,12 +1171,12 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
   move/disj_setPCl/disj_set2P.
   apply/eqP/set0P.
   exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
-    rewrite in_itv/= !midf_le// OrderedBounds.a_le_b// => k;
+    rewrite in_itv/= !midf_le// SeqOfItvs.a_le_b// => k;
       exact: contiguous_itvs1_lt_contiguous_itvs2.
     apply/negP; rewrite in_itv/= negb_and -ltNge; apply/orP; left.
     rewrite -/c (@splitr _ c) mulrDl ltrD ?ltr_pM2r//.
     rewrite (le_lt_trans _ Bc)//.
-    apply: OrderedBounds.a_le_b => k.
+    apply: SeqOfItvs.a_le_b => k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   (* generalize incl_itv_ub? *)
   (* a < b -> `]a, b[ `<=` `[c, d] -> b < d *)
@@ -1211,7 +1186,7 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
   apply/eqP/set0P.
   have [ad|da] := leP d (a_ n.+1 i).
     exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
-      by rewrite in_itv/= !midf_le// OrderedBounds.a_le_b// => k;
+      by rewrite in_itv/= !midf_le// SeqOfItvs.a_le_b// => k;
         exact: contiguous_itvs1_lt_contiguous_itvs2.
     apply/negP; rewrite in_itv/= negb_and -!ltNge; apply/orP; right.
     rewrite (@splitr _ d).
@@ -1219,7 +1194,7 @@ have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
     by rewrite ler_ltD ?ltr_pM2r ?ler_pM2r.
   exists ((d + b_ n.+1 i) / 2) => /=; split; rewrite in_itv/=.
     rewrite !midf_le// ?ltW// (@splitr _ (a_ n.+1 i)) mulrDl ltrD ?ltr_pM2r//.
-    rewrite OrderedBounds.a_lt_b// => k.
+    rewrite SeqOfItvs.a_lt_b// => k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply/negP; rewrite negb_and -!ltNge; apply/orP; right.
   by rewrite midf_lt.
@@ -1257,7 +1232,7 @@ have alphaH n : (alpha <= \sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E)%E.
       - rewrite in_itv/=; apply/andP; split.
           by rewrite (le_trans ac)// ContItvs.inf_le_d.
         rewrite (le_trans _ db)//.
-        by rewrite /d_ OrderedBounds.daE -/(a_ _) ContItvs.a_le_sup.
+        by rewrite /d_ SeqOfItvs.daE -/(a_ _) ContItvs.a_le_sup.
       - exact: ContItvs.c_le_d.
     rewrite le_eqVlt => /predU1P[->|Hcd].
       by rewrite subrr lebesgue_measure_itv/= ltxx.
@@ -1334,30 +1309,30 @@ have cf_cd n i : {within `[c_ n i, d_ n i], continuous f}.
   apply: continuous_subspaceW cf.
   apply: subset_itv; rewrite bnd_simp.
     apply: (le_trans ac).
-    rewrite /c_ OrderedBounds.cbE; case: i => //= i.
-    apply: (@le_trans _ _ (OrderedBounds.a_ A_ B_ d n i)).
+    rewrite /c_ SeqOfItvs.cbE; case: i => //= i.
+    apply: (@le_trans _ _ (SeqOfItvs.a_ A_ B_ d n i)).
       exact: ContItvs.inf_le_a.
-    apply: OrderedBounds.a_le_b => // i0.
+    apply: SeqOfItvs.a_le_b => // i0.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply: (le_trans _ db).
-  rewrite /d_ OrderedBounds.daE.
-  apply: (@le_trans _ _ (OrderedBounds.b_ A_ B_ d n i)).
-    apply: OrderedBounds.a_le_b => // i0.
+  rewrite /d_ SeqOfItvs.daE.
+  apply: (@le_trans _ _ (SeqOfItvs.b_ A_ B_ d n i)).
+    apply: SeqOfItvs.a_le_b => // i0.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   exact: ContItvs.b_le_sup.
 have itvfcd n (i : 'I_ n.+1) : is_interval (f @` `[c_ n i, d_ n i]).
   apply: (is_interval_image_cc cf).
   apply: subset_itv => //; rewrite bnd_simp.
     apply: (le_trans ac).
-    rewrite [leRHS]OrderedBounds.cbE; case: i; case => //= i _.
-    apply: (@le_trans _ _ (OrderedBounds.a_ A_ B_ d n i)).
+    rewrite [leRHS]SeqOfItvs.cbE; case: i; case => //= i _.
+    apply: (@le_trans _ _ (SeqOfItvs.a_ A_ B_ d n i)).
       exact: ContItvs.inf_le_a.
-    apply: OrderedBounds.a_le_b => // i0.
+    apply: SeqOfItvs.a_le_b => // i0.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply: le_trans db.
-  rewrite /d_ OrderedBounds.daE.
-  apply: (@le_trans _ _ (OrderedBounds.b_ A_ B_ d n i)).
-    apply: OrderedBounds.a_le_b => // i0.
+  rewrite /d_ SeqOfItvs.daE.
+  apply: (@le_trans _ _ (SeqOfItvs.b_ A_ B_ d n i)).
+    apply: SeqOfItvs.a_le_b => // i0.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   exact: ContItvs.b_le_sup.
 have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
@@ -1400,31 +1375,24 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
         rewrite ltnNge; apply/negP => ji.
         have djci : d_ n j <= c_ n i.
           rewrite /d_ /c_.
-          rewrite OrderedBounds.cbE OrderedBounds.daE.
+          rewrite SeqOfItvs.cbE SeqOfItvs.daE.
           have [i0|i0] := eqVneq i 0.
             subst i.
             rewrite leqn0 in ji.
             by rewrite (eqP ji) eqxx in ij.
           rewrite [in leRHS]ifF.
             by apply/negbTE.
-          rewrite /OrderedBounds.a_ /OrderedBounds.b_.
+          rewrite /SeqOfItvs.a_ /SeqOfItvs.b_.
           apply: (@le_trans _ _ (b_ n j)).
-            apply: OrderedBounds.a_le_b => //= j0.
+            apply: SeqOfItvs.a_le_b => //= j0.
             by apply: contiguous_itvs1_lt_contiguous_itvs2.
-          rewrite /b_.
-          rewrite /OrderedBounds.b_.
           rewrite leq_eqVlt eq_sym (negPf ij) /= in ji.
-          apply/sorted_leq_nth => //.
-          - exact: le_trans.
-          - apply: OrderedBounds.sorted_seq_b => //.
-              by move=> j0; exact: contiguous_itvs1_lt_contiguous_itvs2.
-            exact: ContItvs.trivIsetAB.
-            rewrite inE size_tuple.
-            by rewrite (leq_trans ji)// -ltnS.
-            rewrite inE size_tuple.
-            by rewrite prednK// ?lt0n// -ltnS.
-          - rewrite -subn1 leq_subCr ?lt0n// 1?ltnW//.
-            by rewrite subn_eq0 -ltnNge.
+          rewrite -/SeqOfItvs.b_ -/b_ SeqOfItvs.b_nondecreasing//.
+            by move=> j0; exact: contiguous_itvs1_lt_contiguous_itvs2.
+          exact: ContItvs.trivIsetAB.
+          by rewrite (leq_trans ji)// -ltnS.
+          by rewrite prednK// ?lt0n// -ltnS.
+          by rewrite -subn1 leq_subCr ?lt0n// 1?ltnW// subn_eq0 -ltnNge.
         have cidj : c_ n i <= d_ n j.
           move: cdx cdjz; rewrite !in_itv/= => /andP[cix xdi] /andP[cjz zdj].
           by rewrite (le_trans cix)// (le_trans xz)//.
@@ -1440,18 +1408,16 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
       have [l ilj [H1 H2]] : exists2 l, (i <= l < j)%N & (d_ n i <= a_ n l <= b_ n l /\ b_ n l <= c_ n j).
         exists i; first by rewrite leqnn ij.
         split.
-          rewrite /d_ OrderedBounds.daE lexx/=.
-          apply: OrderedBounds.a_le_b => // i0.
+          rewrite /d_ SeqOfItvs.daE lexx/=.
+          apply: SeqOfItvs.a_le_b => // i0.
           exact: contiguous_itvs1_lt_contiguous_itvs2.
-        rewrite /c_ OrderedBounds.cbE ifF.
+        rewrite /c_ SeqOfItvs.cbE ifF.
           by apply/negbTE; rewrite -lt0n (leq_trans _ ij).
-        apply/sorted_leq_nth => //.
-        exact: le_trans.
-        apply: OrderedBounds.sorted_seq_b => //.
+        rewrite -/SeqOfItvs.b_ -/b_ SeqOfItvs.b_nondecreasing//.
           by move=> ?; exact: contiguous_itvs1_lt_contiguous_itvs2.
         exact: ContItvs.trivIsetAB.
-        by rewrite !inE size_tuple (ltn_leq_trans ij).
-        by rewrite !inE size_tuple prednK// (leq_ltn_trans _ ij).
+        by rewrite (ltn_leq_trans ij).
+        by rewrite prednK// (leq_ltn_trans _ ij).
         by rewrite -ltnS prednK (leq_ltn_trans _ ij).
       have xzk : `[x, z]%classic `<=` contiguous_itvs Z (h1 k).
         move=> t/= txz.
@@ -1460,7 +1426,7 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
       have : `]a_ n l, b_ n l[ `<` contiguous_itvs Z (h1 k).
         apply: (proper_subset_trans _ xzk).
         apply/proper_itvoo_cc.
-        apply: OrderedBounds.a_lt_b.
+        apply: SeqOfItvs.a_lt_b.
           by move=> ?; exact: contiguous_itvs1_lt_contiguous_itvs2.
         by move/andP : ilj => [_ /ltn_leq_trans]; apply; rewrite -ltnS.
         split.
@@ -1470,12 +1436,11 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
         rewrite (@le_trans _ _ (c_ n j)); last by move/andP : H1 => [].
         by [].
         by rewrite (itvP cdjz).
-      rewrite /a_ OrderedBounds.anth.
-      rewrite /b_ OrderedBounds.bnth.
+      rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
       have ln : (l < n)%N.
         move : ilj => /andP[_ /ltn_leq_trans]; apply.
         by rewrite -ltnS.
-      have [-> -> ?] := ListOfBounds.nth_abiE A_ B_ d ln.
+      have [-> -> ?] := SeqOfItvs.nth_abiE A_ B_ d ln.
       rewrite /A_ /B_/=.
       rewrite -contiguous_ooitv//.
       apply: contiguous_itvs_not_nested.
@@ -1484,22 +1449,20 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
       rewrite ltnNge; apply/negP => ji.
       have dicj : d_ n i <= c_ n j.
         rewrite /d_ /c_.
-        rewrite OrderedBounds.cbE OrderedBounds.daE.
+        rewrite SeqOfItvs.cbE SeqOfItvs.daE.
         have [j0|j0] := eqVneq j 0.
           subst j.
           rewrite leqn0 in ji.
           by rewrite (eqP ji) eqxx in ij.
         apply: (@le_trans _ _ (a_ n j.-1)); last first.
-          apply: OrderedBounds.a_le_b => //=.
+          apply: SeqOfItvs.a_le_b => //=.
           by move=> i0; apply: contiguous_itvs1_lt_contiguous_itvs2.
         rewrite -/a_.
         rewrite leq_eqVlt (negbTE ij)/= in ji.
-        apply/sorted_leq_nth => //.
-        - exact: le_trans.
-        - exact: ListOfBounds.sorted_seq_a.
-          by rewrite inE size_tuple (ltn_leq_trans ji).
-          by rewrite inE size_tuple prednK// ?lt0n// -ltnS.
-          by rewrite -ltnS prednK// lt0n.
+        rewrite SeqOfItvs.a_nondecreasing//.
+        - by rewrite (leq_trans ji).
+        - by rewrite prednK ?lt0n// -ltnS.
+        by rewrite -ltnS prednK// lt0n.
       have cjdi : c_ n j <= d_ n i.
         move: cdx cdjz; rewrite !in_itv/= => /andP[cix xdi] /andP[cjz zdj].
         by rewrite (le_trans cjz)// (le_trans (ltW zx)).
@@ -1517,18 +1480,16 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
       exists j; first by rewrite leqnn ij.
       split.
         apply/andP; split.
-          by rewrite /d_ OrderedBounds.daE.
-          apply: OrderedBounds.a_le_b => // i0.
+          by rewrite /d_ SeqOfItvs.daE.
+          apply: SeqOfItvs.a_le_b => // i0.
         exact: contiguous_itvs1_lt_contiguous_itvs2.
-      rewrite /c_ OrderedBounds.cbE ifF.
+      rewrite /c_ SeqOfItvs.cbE ifF.
         by apply/negbTE; rewrite -lt0n (leq_trans _ ij).
-      apply/sorted_leq_nth => //.
-      exact: le_trans.
-      apply: OrderedBounds.sorted_seq_b => //.
-      by move=> i0; exact: contiguous_itvs1_lt_contiguous_itvs2.
+      rewrite -/b_ SeqOfItvs.b_nondecreasing//.
+        by move=> i0; exact: contiguous_itvs1_lt_contiguous_itvs2.
       exact: ContItvs.trivIsetAB.
-      by rewrite !inE !size_tuple (ltn_leq_trans ij)// -ltnS.
-      by rewrite !inE !size_tuple prednK// ?(leq_ltn_trans _ ij)// -ltnS.
+      by rewrite (ltn_leq_trans ij)// -ltnS.
+      by rewrite prednK// ?(leq_ltn_trans _ ij)// -ltnS.
       by rewrite -ltnS prednK// (leq_ltn_trans _ ij).
     have xzk : `[z, x]%classic `<=` contiguous_itvs Z (h1 k).
       move=> t/= txz.
@@ -1537,7 +1498,7 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
     have : `]a_ n l, b_ n l[ `<` contiguous_itvs Z (h1 k).
       apply: (proper_subset_trans _ xzk).
       apply/proper_itvoo_cc.
-      apply: OrderedBounds.a_lt_b.
+      apply: SeqOfItvs.a_lt_b.
         by move=> ?; exact: contiguous_itvs1_lt_contiguous_itvs2.
       by move/andP : ilj => [_ /ltn_leq_trans]; apply; rewrite -ltnS.
       split.
@@ -1547,12 +1508,11 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
       rewrite (@le_trans _ _ (c_ n i)); last by move/andP : H1 => [].
       by [].
       by rewrite (itvP cdx).
-    rewrite /a_ OrderedBounds.anth.
-    rewrite /b_ OrderedBounds.bnth.
+    rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
     have ln : (l < n)%N.
       move : ilj => /andP[_ /ltn_leq_trans]; apply.
       by rewrite -ltnS.
-    have [-> -> ?] := ListOfBounds.nth_abiE A_ B_ d ln.
+    have [-> -> ?] := SeqOfItvs.nth_abiE A_ B_ d ln.
     rewrite /A_ /B_/=.
     rewrite -contiguous_ooitv//.
     apply: contiguous_itvs_not_nested.

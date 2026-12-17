@@ -140,7 +140,7 @@ banach_zarecki/absolute_continuity.v
 banach_zarecki/not_used.v
 banach_zarecki/bz_mathcomp_extra.v
 banach_zarecki/bz_analysis_extra.v
-banach_zarecki/interval_seq.v
+banach_zarecki/seq_of_itvs.v
 banach_zarecki/contiguous.v
 banach_zarecki/mesh.v
 banach_zarecki/lebesgue_measure_extra.v
