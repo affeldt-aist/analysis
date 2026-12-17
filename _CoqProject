@@ -163,7 +163,7 @@ theories/banach_zarecki/absolute_continuity.v
 theories/banach_zarecki/not_used.v
 theories/banach_zarecki/bz_mathcomp_extra.v
 theories/banach_zarecki/bz_analysis_extra.v
-theories/banach_zarecki/interval_seq.v
+theories/banach_zarecki/seq_of_itvs.v
 theories/banach_zarecki/contiguous.v
 theories/banach_zarecki/mesh.v
 theories/banach_zarecki/lebesgue_measure_extra.v
