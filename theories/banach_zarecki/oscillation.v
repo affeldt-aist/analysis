@@ -613,7 +613,7 @@ Lemma sum_oscillation_le_total_variation {R : realType} (a b : R) (f : R -> R)
     (A B : R^nat) :
   (a <= b) ->
   {within `[a, b], continuous f} ->
-  (forall i0, A i0 < B i0) ->
+  (forall j, A j < B j) ->
   let I i := `]A i, B i[%classic in
   trivIset [set: nat] I ->
   (forall n, I n `<=` `[a, b]) ->
@@ -641,18 +641,16 @@ apply: lime_le.
 near=> n.
 pose a_ := SeqOfItvs.a_ A B b.
 pose b_ := SeqOfItvs.b_ A B b.
-pose i_ i : set R := `](a_ n i), (b_ n i)[%classic.
+pose i_ i := `](a_ n i), (b_ n i)[%classic.
 apply/lee_addgt0Pr => /= e e0.
 have ? : has_ubound (f @` `]a, b[).
   have [M Mcd Mmax] := EVT_max (ltW ab) cf.
   exists (f M) => _/= [r Ar <-].
-  apply: Mmax.
-  exact: subset_itv_oo_cc Ar.
+  by apply/Mmax; exact: subset_itv_oo_cc Ar.
 have ? : has_lbound (f @` `]a, b[).
   have [m mcd mmin] := EVT_min (ltW ab) cf.
   exists (f m) => _/= [r Ar <-].
-  apply: mmin.
-  exact: subset_itv_oo_cc Ar.
+  by apply: mmin; exact: subset_itv_oo_cc Ar.
 have : forall i : 'I_n, exists xy, [/\ i_ i xy.1, i_ i xy.2, xy.1 < xy.2 &
     (`|f xy.1 - f xy.2|%:E > oscillation f (i_ i) - (e / n%:R)%:E)%E].
   move=> i.
@@ -668,36 +666,26 @@ have : forall i : 'I_n, exists xy, [/\ i_ i xy.1, i_ i xy.2, xy.1 < xy.2 &
 move/choice => [xy Hxy].
 have [idx1 [idx_idx1 idx12K idx21K]] := SeqOfItvs.idx_bij A B n.
 rewrite big_mkord.
-rewrite (_ : (\sum_(i < n) oscillation f (I i) = \sum_(i < n) oscillation f (i_ i))).
-  rewrite [LHS](reindex_onto idx1.1 idx1.2)//=.
-  rewrite big_mkcond/=.
-  apply: eq_bigr => /= i _.
-  rewrite idx12K eqxx.
-  rewrite /i_ /I /=.
-  rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
+rewrite (_ : \sum_(i < n) oscillation f (I i) =
+             \sum_(i < n) oscillation f (i_ i)).
+  rewrite [LHS](reindex_onto idx1.1 idx1.2)//= big_mkcond/=; apply: eq_bigr => /= i _.
+  rewrite idx12K eqxx /i_ /I /= /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
   rewrite (and3proj1 (SeqOfItvs.nth_abiE A B _ _))//.
   rewrite (and3proj2 (SeqOfItvs.nth_abiE A B _ _))//.
   rewrite -SeqOfItvs.idx_nth.
-  destruct i.
+  case: i => i hi.
   by rewrite -idx_idx1.
 rewrite -leeBlDr//.
 rewrite (@le_trans _ _ (\sum_(i < n) `|f (xy i).1 - f (xy i).2|%:E))//.
-  rewrite [leLHS](_ : _ =
-      (\sum_(i < n) (oscillation f (i_ i) - (e / n%:R)%:E)))%E.
+  rewrite [leLHS](_ : _ = \sum_(i < n) (oscillation f (i_ i) - (e / n%:R)%:E))%E.
     rewrite big_split/=; congr (_ + _).
     rewrite sumEFin.
     under eq_bigr do rewrite -mulNr.
-    rewrite -big_distrl/=.
-    rewrite big_const_ord/=.
-    rewrite iter_addr_0.
-    rewrite mulrnAl.
-    rewrite -mulr_natr.
-    rewrite -mulrA mulVf ?mulr1//.
-    rewrite gt_eqF//.
+    rewrite -big_distrl/= big_const_ord/= iter_addr_0 mulrnAl -mulr_natr -mulrA.
+    rewrite mulVf ?mulr1// gt_eqF//.
     by near: n; exact: nbhs_infty_gtr.
   apply: lee_sum => /= k _.
-  have [_ _ /= ?] := Hxy k.
-  by move/ltW.
+  by have [_ _ /= ? /ltW] := Hxy k.
 destruct n.
   by rewrite big_ord0 total_variation_ge0// ltW.
 have ltn_div2 j : (j < n.+1.*2)%N -> (j./2 < n.+1)%N.
@@ -707,56 +695,40 @@ pose s0 (i : 'I_n.+1.*2) : R :=
   if ~~ odd i then (xy i').1 else (xy i').2.
 pose s := rcons [tuple s0 x | x < n.+1.*2] b.
 rewrite (@le_trans _ _ (variation a b f s)%:E)//.
-  rewrite /variation/=.
-  rewrite big_mkord size_rcons size_map/= size_enum_ord.
-  rewrite [in leRHS]big_ord_recl/=.
-  rewrite sumEFin lee_fin.
-  rewrite ler_wpDl//.
-  rewrite -[leRHS](big_mkord xpredT (fun i => `|f (nth b s i.+1) - f (nth b s i)|)).
-  rewrite [in leRHS](bigID [pred n | ~~ odd n] xpredT)//=.
-  rewrite ler_wpDr//.
-    by rewrite sumr_ge0//.
+  rewrite /variation/= [in leRHS]big_mkord size_rcons size_map/= size_enum_ord.
+  rewrite [in leRHS]big_ord_recl/= sumEFin lee_fin ler_wpDl//.
+  rewrite -[leRHS](big_mkord xpredT
+    (fun i => `|f (nth b s i.+1) - f (nth b s i)|)).
+  rewrite [in leRHS](bigID [pred n | ~~ odd n] xpredT)//= ler_wpDr//.
+    by rewrite sumr_ge0.
   rewrite le_eqVlt; apply/orP; left; apply/eqP.
-  transitivity (
-      \sum_(0 <= i < n.+1) `|f (nth b s i.*2.+1) - f (nth b s i.*2)| ); last first.
+  transitivity
+      (\sum_(0 <= i < n.+1) `|f (nth b s i.*2.+1) - f (nth b s i.*2)|); last first.
     by rewrite (bigop_mul2_even _ (fun i => `|f (nth b s i.+1) - f (nth b s i)|)).
-  rewrite big_mkord.
-  apply: eq_bigr => i _.
+  rewrite big_mkord; apply: eq_bigr => i _.
   rewrite /s.
   have H1 : (i.*2.+1 < n.+1.*2)%N.
-    rewrite doubleS ltnS.
-    rewrite ltnS.
-    by rewrite leq_double -ltnS.
+    by rewrite doubleS ltnS ltnS leq_double -ltnS.
   rewrite !nth_rcons/= size_map size_enum_ord H1.
-  have H2 : (i.*2 < n.+1.*2)%N.
-    by rewrite ltn_double.
-  rewrite H2.
-  rewrite (nth_map (Ordinal H1))/=.
+  have H2 : (i.*2 < n.+1.*2)%N by rewrite ltn_double.
+  rewrite H2 (nth_map (Ordinal H1))/=.
     by rewrite (size_enum_ord n.+1.*2).
-  rewrite (nth_ord_enum _ (Ordinal H1)).
-  rewrite (nth_map (Ordinal H2))/=.
+  rewrite (nth_ord_enum _ (Ordinal H1)) (nth_map (Ordinal H2))/=.
     by rewrite size_enum_ord.
-  rewrite (nth_ord_enum _ (Ordinal H2)).
-  rewrite distrC.
-  congr (`| f _ - f _ |).
-    rewrite /s0 /= negbK.
-    rewrite odd_double/=.
-    congr ((xy _).2).
+  rewrite (nth_ord_enum _ (Ordinal H2)) distrC; congr (`| f _ - f _ |).
+    rewrite /s0 /= negbK odd_double/=; congr ((xy _).2).
     apply/val_inj => /=.
     by rewrite uphalf_double.
-  rewrite /s0 /= odd_double/=.
-  congr ((xy _).1).
+  rewrite /s0 /= odd_double/=; congr ((xy _).1).
   apply/val_inj => /=.
-  by rewrite (half_bit_double _ false)//.
+  by rewrite (half_bit_double _ false).
 apply: variation_le_total_variation.
   apply: path_ltW.
-  rewrite /s.
-  rewrite rcons_path; apply/andP; split.
+  rewrite /s rcons_path; apply/andP; split.
     apply/(pathP b) => i.
     rewrite size_tuple => ni.
     have [i0|i0] := eqVneq i 0.
-      rewrite i0/=.
-      rewrite (@lt_le_trans _ _ (xy ord0).1)//.
+      rewrite i0/= (@lt_le_trans _ _ (xy ord0).1)//.
         have [+ _ _ _] := Hxy ord0.
         rewrite /i_/= in_itv/= => /andP[+ _].
         apply: le_lt_trans.
@@ -768,14 +740,13 @@ apply: variation_le_total_variation.
         have /= [-> -> _] := @SeqOfItvs.nth_abiE R A B b n.+1 j jn.
         exact: Iab.
       rewrite (nth_map ord0)//.
-        by rewrite size_enum_ord//.
-      rewrite /s0/=.
-      rewrite (@nth_ord_enum n.+1.*2 ord0 ord0)//=.
+        by rewrite size_enum_ord.
+      rewrite /s0/= (@nth_ord_enum n.+1.*2 ord0 ord0)//=.
       rewrite (_ : Ordinal _ = ord0)//.
       exact/val_inj.
     rewrite (nth_map ord0) ?size_tuple//=.
     rewrite (nth_ord_enum ord0 (Ordinal ni))/=.
-   rewrite nth_cons lt0n i0.
+    rewrite nth_cons lt0n i0.
     rewrite (nth_map ord0).
       rewrite (@leq_trans i)//.
         by rewrite prednK// lt0n.
@@ -822,17 +793,15 @@ apply: variation_le_total_variation.
       rewrite -nth_last /s0.
       rewrite size_map size_enum_ord.
       rewrite ifF.
-        by rewrite /= odd_double /=.
+        by rewrite /= odd_double.
       rewrite (nth_map ord0) ?size_tuple ?predn1K//.
-      have tmp : (n.+1.*2.-1 < n.+1.*2)%N.
-        by rewrite prednK//.
+      have tmp : (n.+1.*2.-1 < n.+1.*2)%N by rewrite prednK.
       rewrite (nth_ord_enum ord0 (Ordinal tmp))//.
       rewrite [~~ _]/= odd_double.
       congr (xy _).2.
       apply/val_inj => /=.
       by rewrite uphalf_half odd_double add0n.
-    rewrite /s0.
-    rewrite ifF.
+    rewrite /s0 ifF.
       by rewrite /= odd_double.
     rewrite (_ : Ordinal _ = n1)//.
     apply/val_inj => //=.
