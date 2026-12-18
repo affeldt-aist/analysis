@@ -164,7 +164,7 @@ have lambda0 : (fine \o lambda) @ \oo --> 0%R.
     transitivity (mu (\bigcup_(i < n.+2) `[c_ n.+1 i, d_ n.+1 i]%classic)).
       congr mu.
       rewrite -setD_bigcupr; first by exists 0.
-      rewrite (ContItvs.hullZ_abcd lbZ ubZ h1 n.+1 cd cZ Z_nonempty)//.
+      rewrite (ContItvs.hull_abcd lbZ ubZ h1 n.+1 cd cZ Z_nonempty)//.
       rewrite setDUD.
       have -> : \bigcup_(i < n.+1) `]a_ n.+1 i, b_ n.+1 i[%classic
         `\` \bigcup_(i < n.+1) contiguous_itvs Z (h1 i) = set0.
@@ -242,7 +242,7 @@ have lambda_gt0 n : 0 < fine (lambda n).
   have cdab i : (i < n.+1)%N -> `[c_ n i, d_ n i]%classic `<=` `[a, b]%classic.
     move=> in1.
     apply: (@subset_trans _ [set` Rhull Z]).
-      by rewrite (ContItvs.hullZ_abcd _ _ h1 n)//; move=> x xcdi; left; exists i.
+      by rewrite (ContItvs.hull_abcd _ _ h1 n)//; move=> x xcdi; left; exists i.
     rewrite -(@RhullK _ `[a, b]%classic).
       by rewrite inE; exact: interval_is_interval.
     exact: le_Rhull.
@@ -1340,7 +1340,7 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
     `](A_ (n + i0)%N), B_ (n + i0)%N[%classic.
   move=> x/= cdx.
   have : [set` Rhull Z] x.
-    rewrite (ContItvs.hullZ_abcd lbZ ubZ h1 n cd cZ Z_nonempty); left.
+    rewrite (ContItvs.hull_abcd lbZ ubZ h1 n cd cZ Z_nonempty); left.
     by exists i => /=.
   rewrite -(setUIDK [set` Rhull Z] Z).
   rewrite setIidr -/(cplt_hull Z); first exact: sub_Rhull.
@@ -1365,7 +1365,7 @@ have Zsub_cover n (i : 'I_ n.+1) : `[c_ n i, d_ n i]%classic `<=`
 (* lemma *)
     move=> z /[dup] ABkz.
     rewrite /A_ /B_ -contiguous_ooitv// => kz.
-    have [j jn2 cdjz/=] := ContItvs.citvScd_tmp lbZ ubZ cZ Z_nonempty kz nk.
+    have [j jn2 cdjz/=] := ContItvs.citv_mem_smaller_cocitv lbZ ubZ cZ Z_nonempty kz nk.
     rewrite -/(c_ _ _) -/(d_ _ _) in cdjz.
     suff -> : i = j :> nat by [].
     apply/not_notP => /eqP ij.
@@ -1588,10 +1588,9 @@ have ineq7 n : ((\sum_(i < n.+1) `|f (d_ n i) - f (c_ n i)|)%:E <=
     have [+ _ _] := @bij _ _ _ _ h1.
     exact.
   move=> [z jz].
-  have [k [kn1 jk]] := ContItvs.citvScd lbZ ubZ h1 cZ Z_nonempty nj.
+  have [k [kn1 jk]] := ContItvs.citv_subset_smaller_cocitv lbZ ubZ h1 cZ Z_nonempty nj.
   rewrite (bigD1_ord (Ordinal kn1))/=.
-    apply/asboolP.
-    apply: subset_neitv_oocc => //.
+    apply/asboolP/subset_neitv_oocc => //.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   rewrite big1; last by rewrite adde0.
   move=> i /asboolP ji.

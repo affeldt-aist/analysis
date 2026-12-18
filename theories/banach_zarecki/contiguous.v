@@ -18,6 +18,10 @@ From mathcomp Require Import seq_of_itvs.
 (* : They are the intervals $]a_i,b_i[$ such that                             *)
 (* : $\mathrm{hull}(A) \backslash A$ = \bigcup_i ]a_i,b_i[                    *)
 (*                                                                            *)
+(* `contiguous_itvs_support A`                                                *)
+(* : the set of indices of non-empty contiguous intervals in                  *)
+(* : `contiguous_itvs A`                                                      *)
+(*                                                                            *)
 (******************************************************************************)
 
 Set Implicit Arguments.
@@ -1759,7 +1763,7 @@ exists (SeqOfItvs.idx A B n i) => //.
 by rewrite contiguous_ooitv.
 Qed.
 
-Lemma citvScd_tmp n x : compact Z -> Z !=set0 ->
+Lemma citv_mem_smaller_cocitv n x : compact Z -> Z !=set0 ->
   contiguous_itvs Z (h1 n) x ->
   forall m, (m <= n)%N ->
   exists2 p, (p < m.+1)%N & x \in `[c_ m p, d_ m p].
@@ -1891,7 +1895,7 @@ apply/eqP/set0P; exists x; split => //.
 by rewrite contiguous_ooitv//= in_itv/= Apx xBp.
 Qed.
 
-Lemma hullZ_abcd n : c < d -> compact Z -> Z !=set0 ->
+Lemma hull_abcd n : c < d -> compact Z -> Z !=set0 ->
   [set` Rhull Z] =
   \bigcup_(i < n.+1) `[c_ n i, d_ n i]%classic `|`
   \bigcup_(i < n) `]a_ n i, b_ n i[%classic.
@@ -1948,7 +1952,7 @@ apply/seteqP; split => [r|r].
         by apply; rewrite !inE.
       by rewrite mem_iota add0n leq0n/= -ltnNge ltnS.
     rewrite ih1hi in Zir.
-    have [k kn2 rcd] := citvScd_tmp cZ Z_nonempty Zir nhi.
+    have [k kn2 rcd] := citv_mem_smaller_cocitv cZ Z_nonempty Zir nhi.
     by exists k.
   + move=> Zr.
     left.
@@ -2064,7 +2068,7 @@ rewrite SeqOfItvs.b_nondecreasing//.
 - by rewrite -ltnS prednK// (leq_ltn_trans _ ij).
 Qed.
 
-Lemma citvScd k : compact Z -> Z !=set0 ->
+Lemma citv_subset_smaller_cocitv k : compact Z -> Z !=set0 ->
   forall n, (n <= k)%N ->
   exists p, (p < n.+1)%N /\
     `]A k, B k[%classic `<=` `[c_ n p, d_ n p].
@@ -2072,12 +2076,12 @@ Proof.
 move=> cZ Z_nonempty n nk.
 have [x kx] : contiguous_itvs Z (h1 k) !=set0.
   by have[+ _ _] := @bij _ _ _ _ h1; apply.
-have [i in1 cdix/=] := citvScd_tmp cZ Z_nonempty kx nk.
+have [i in1 cdix/=] := citv_mem_smaller_cocitv cZ Z_nonempty kx nk.
 exists i; split => //.
 (* lemma *)
 move=> z /[dup] ABkz.
 rewrite /A /B -contiguous_ooitv// => kz.
-have [j jn2 cdjz/=] := citvScd_tmp cZ Z_nonempty kz nk.
+have [j jn2 cdjz/=] := citv_mem_smaller_cocitv cZ Z_nonempty kz nk.
 rewrite -/(c_ _ _) -/(d_ _ _) in cdjz.
 suff -> : i = j :> nat by [].
 apply/not_notP => /eqP ij.
