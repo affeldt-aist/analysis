@@ -389,12 +389,11 @@ Qed.
 
 Notation mu := (@lebesgue_measure R).
 
-Lemma measure_image_nondecreasing_fun (G : (set R)^nat) :
+Lemma measure_image_Gdelta_bigcap (G : (set R)^nat) :
   {within `[a, b], continuous f} ->
   (forall k, G k `<=` `]a, b[) ->
   (forall k, open (G k)) ->
-  let Z := \bigcap_k (G k) in
-  mu (f @` Z) = mu (\bigcap_k f @` G k).
+  mu (f @` (\bigcap_k (G k))) = mu (\bigcap_k f @` G k).
 Proof.
 have ndF' : {in `[a, b]%classic &, {homo f : n m / n <= m}}.
   move=> x y.
@@ -406,7 +405,6 @@ have Gab' : forall k, G k `<=` `[a, b].
   apply: (@subset_trans _ `]a, b[%classic) => //.
   exact: subset_itv_oo_cc.
 have [HSl HSr] := ene1 homof Gab'.
-move=> Z.
 apply/eqP; rewrite eq_le; apply/andP; split.
   apply: le_outer_measure.
   apply: (subset_trans HSr).

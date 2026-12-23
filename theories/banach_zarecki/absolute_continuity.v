@@ -1447,7 +1447,13 @@ Section lebesgue_measurable.
 Import MeasurableR.
 Context {R : realType}.
 
-Let mue := ((@wlength R idfun)^*)%mu.
+(* {outer_measure set ocitv_type R -> \bar R} ? *)
+(* and not be parsed to (set R -> \bar R) *)
+(* when mue : {outer_measure set (ocitv_type R) -> \bar R},
+ * mue cannot be rewrited by outer_measureT.  *)
+(* caused by instance of measure_extension? *)
+Fail Let mue := (@lebesgue_measure R) : {outer_measure set R -> \bar R}.
+Let mue := (wlength (@idfun R))^*%mu : set R -> \bar R.
 
 Definition lebesgue_measurability (E : set R) :=
   forall eps : R, 0 < eps -> exists U, [/\ open U,
@@ -1511,7 +1517,7 @@ pose Uoo_trunc := \bigcap_(i < k.+1) (U_ i).
 exists Uoo_trunc; split.
 - exact: bigcap_open.
 - exact: sub_bigcap.
-- rewrite (_ : mue = lebesgue_measure)//.
+- rewrite [X in (X _ <= _)%E](_ : _ = lebesgue_measure)//.
   rewrite measureD//=.
     apply: bigcap_measurable.
       by exists 0%N.
@@ -1546,7 +1552,7 @@ Unshelve. all: by end_near. Qed.
 (* Theorem 1.36 in https://heil.math.gatech.edu/6337/spring11/section1.3.pdf *)
 (* TODO: derive lebesgue_measurability from Gdelta *)
 Lemma clebesgue_Gdelta_approximation (E : set R) :
-  exists H : set _,
+  exists H : set R,
   [/\ Gdelta H, E `<=` H,
   mue E = mue H & lebesgue_measurability H].
 Proof.
@@ -1619,15 +1625,15 @@ Lemma lebesgue_measure_Gdelta_approx (Z : set R) :
     mue Z = mue (\bigcap_k U k)].
 Proof.
 move=> Zoo.
-pose delta k := 2^-1 ^+ k :> R.
-have delta_gt0 k : 0 < delta k by rewrite exprn_gt0.
+pose delta_ k := 2^-1 ^+ k :> R.
+have delta_gt0 k : 0 < delta_ k by rewrite exprn_gt0.
 pose Us : set (set R) := [set U | open U /\ Z `<=` U].
 have mUfin : ereal_inf [set mue U | U in Us] \is a fin_num.
   by rewrite -lebesgue_regularity_outer_inf ge0_fin_numE.
 have := fun k => (@exists2P _ _ _).1
   (@lb_ereal_inf_adherent _ [set mue U | U in Us] _ (delta_gt0 k) mUfin).
 move/(@choice _ _ (fun k x => [set mue U | U in Us] x /\
-     (x < ereal_inf [set mue U | U in Us] + (delta k)%:E)%E)).
+     (x < ereal_inf [set mue U | U in Us] + (delta_ k)%:E)%E)).
 move=> [e_] /all_and2[/= + einf].
 under [X in X -> _]eq_forall do rewrite exists2E.
 move=> /choice[U_].
@@ -1684,25 +1690,28 @@ exists V_; split.
     exact: (HU k).
   rewrite -VE.
   apply: esym.
-  have /cvg_lim VIV :=
-    @nonincreasing_cvg_measure _ _ _ lebesgue_measure V_ V0oo mV mIV niV.
+  have mueE : (@lebesgue_measure R) = mue by [].
+  have /cvg_lim VIV := (@cvg_measure_bigcap _ _ _ lebesgue_measure V_ mV V0oo).
   rewrite -[LHS]VIV//.
   apply: cvg_lim => //.
-  apply: (@squeeze_cvge _ _ _ _ (cst (mue Z)) _ (fun n => mue Z + (delta n)%:E)%E).
+  rewrite -cvg_shiftS.
+  apply: (@squeeze_cvge _ _ _ _ (cst (mue Z)) _ (fun n => mue Z + (delta_ n)%:E)%E).
   - apply: nearW => n/=; apply/andP; split.
       apply: le_outer_measure.
       move=> x Zx k/= _.
+      rewrite /V_/= => i _.
       exact: ZU.
     apply: (@le_trans _ _ (mue (U_ n))).
       rewrite le_outer_measure//.
+      apply: (@subset_trans _ (V_ n)).
+        by apply: bigcap_inf => /=.
       by apply: bigcap_inf => /=.
-    have mueE : mue = lebesgue_measure by [].
-    by rewrite mUe [X in X Z]mueE lebesgue_regularity_outer_inf ltW.
+    by rewrite mUe -[X in X Z]mueE lebesgue_regularity_outer_inf ltW.
   - exact: cvg_cst.
-  - rewrite -(adde0 (mue Z)).
+  - rewrite -{2}(adde0 (mue Z)).
     apply: cvgeD.
     + exact: fin_num_adde_defl.
-    + by rewrite addr0; apply: cvg_cst.
+    + exact: cvg_cst.
     + by apply: cvg_EFin; [exact: nearW|exact: cvg_half].
 Qed.
 

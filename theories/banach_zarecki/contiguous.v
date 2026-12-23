@@ -406,6 +406,7 @@ rewrite !(nth_map 0) ?size_iota//; first exact: ltnW.
 by rewrite !nth_iota//; last exact: ltnW.
 Qed.
 
+(* TODO: move *)
 Lemma set1_not_open (x : R) : ~ open [set x].
 Proof. by rewrite openE/= interior_set1 => /(_ x); exact. Qed.
 

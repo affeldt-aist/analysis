@@ -1,8 +1,9 @@
 From HB Require Import structures.
-From mathcomp Require Import boot order ssralg ssrnum interval.
+From mathcomp Require Import boot order ssralg ssrnum.
+From mathcomp Require Import cardinality fsbigop interval.
 From mathcomp Require Import interval_inference.
-From mathcomp Require Import boolp contra classical_sets.
-From mathcomp Require Import reals ereal topology normedtype numfun derive.
+From mathcomp Require Import boolp contra functions classical_sets.
+From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
 From mathcomp Require Import realfun. (*NB: for total_variation*)
 From mathcomp Require Import absolute_continuity. (*TODO: for closure_bigcup only*)
 From mathcomp Require Import sequences. (* NB: for <oo notation *)
@@ -618,14 +619,28 @@ End oscillation_lemmas.
 
 Lemma sum_oscillation_le_total_variation {R : realType} (a b : R) (f : R -> R)
     (A B : R^nat) :
-  a < b ->
+  (a <= b) ->
   {within `[a, b], continuous f} ->
-  (forall i0 : nat, A i0 < B i0) ->
+  (forall i0, A i0 < B i0) ->
   let I i := `]A i, B i[%classic in
   trivIset [set: nat] I ->
   (forall n, I n `<=` `[a, b]) ->
   (\sum_(i <oo) oscillation f (I i) <= total_variation a b f)%E.
 Proof.
+rewrite le_eqVlt => /predU1P[->|].
+  move=> _ _ I _.
+  rewrite set_itvE => Ia.
+  rewrite total_variationxx.
+    apply: lime_le.
+    apply: ereal_nondecreasing_is_cvgn.
+    apply: ereal_nondecreasing_series => n _ _.
+    exact: oscillation_ge0.
+  apply: nearW => n.
+  apply: sume_le0 => i _.
+  rewrite le_eqVlt; apply/predU1P; left.
+  have/subset_set1[->|->] := Ia i.
+    by rewrite oscillation0.
+  by rewrite oscillation_set1.
 move=> ab cf AB I tI Iab.
 apply: lime_le.
   apply: ereal_nondecreasing_is_cvgn => m n mn.
@@ -843,6 +858,7 @@ apply: variation_le_total_variation.
   by move=> k kn/=; exact: Iab.
 by rewrite /s last_rcons.
 Unshelve. all: end_near. Qed.
+
 
 Section omega_max.
 Context {R : realType}.

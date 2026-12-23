@@ -507,7 +507,7 @@ have muFG0 : mu (\bigcap_k [set f x | x in G_ k]) = 0.
     rewrite open_subsetE.
       exact: interval_open.
     by rewrite interior_itv.
-  have := @measure_image_nondecreasing_fun R a b F ab nndf G_ cf Gab Gopen.
+  have := @measure_image_Gdelta_bigcap R a b F ab nndf G_ cf Gab Gopen.
   by rewrite /= -/A mfA0.
 have mfG_ n : lebesgue_display.-measurable (f @` G_ n).
   rewrite image_G; apply: bigcup_measurable => k /= nk.

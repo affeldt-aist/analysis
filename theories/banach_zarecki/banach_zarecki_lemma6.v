@@ -1683,7 +1683,7 @@ have eq9 : (\sum_(n <= j <oo) oscillation f `[A_ j, B_ j] @[n --> \oo] --> 0)%E.
       apply/(continuous_subspaceW _ cf)/subset_neitv_oocc => //.
         exact: contiguous_itvs1_lt_contiguous_itvs2.
       by move=> x /A_B_cd; apply: subset_itv; rewrite bnd_simp//.
-    apply: (sum_oscillation_le_total_variation cd cdcf) => //.
+    apply: (sum_oscillation_le_total_variation (ltW cd) cdcf) => //.
     - by move=> i0; exact: contiguous_itvs1_lt_contiguous_itvs2.
     - rewrite /A_ /B_ [X in _ _ X](_: _ = (contiguous_itvs Z) \o h1).
         by apply/funext => i; rewrite -contiguous_ooitv.

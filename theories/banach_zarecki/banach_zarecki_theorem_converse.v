@@ -310,7 +310,7 @@ suff: mu (f @` Z1) = 0.
 have H1 : mu (H @` Z1) = mu (\bigcap_i (H @` (G i))) /\
        mu (\bigcap_i (H @` (G i))) = 0.
   split.
-    have := @measure_image_nondecreasing_fun R a b H ab _ G.
+    have := @measure_image_Gdelta_bigcap R a b H ab _ G.
     (* mismatch Z1 should be an intersection of G's... *)
     admit.
 
@@ -840,7 +840,7 @@ Lemma abs_cont_oscillation (f : R -> R) :
   abs_cont a b f ->
   (forall e : {posnum R}, exists d : {posnum R},
    forall (n : nat) (I : nat -> interval R),
-  [/\ forall i : nat, (i < n)%N -> neitv (I i) /\ [set` I i] `<=` `[a, b],
+  [/\ forall i : nat, (i < n)%N -> [set` I i] `<=` `[a, b],
      trivIset `I_n (fun i => [set` I i]) &
      (\sum_(k < n)
     (ereal_of_itv_bound (I k).2 - ereal_of_itv_bound (I k).1) < d%:num%:E)%E] ->
@@ -848,40 +848,52 @@ Lemma abs_cont_oscillation (f : R -> R) :
 Proof.
 move=> acf e.
 have [d acfe] := acf e.
-exists d => n I [neIAIab trivIsetI Id].
+exists d => n I [Iab trivIsetI Id].
+wlog neI : I  Iab trivIsetI Id / (forall i, (i < n)%N -> neitv (I i)).
+  move=> H.
+  set supp := [set i | (i < n)%N /\ neitv (I i)].
+  have : (supp #<= `I_n)%card.
+    by apply: subset_card_le => i [].
+  admit.
+(*
 under eq_bigr => /= i _.
   rewrite -oscillation_closure.
     apply: (@continuous_subspaceW _ _ _ `[a, b]).
       rewrite (closure_id `[a, b]).1; first exact: itv_closed.
       apply: closureS.
-      by have[] := neIAIab i.
+      exact: (Iab i).
     exact: abs_cont_continuous.
-  rewrite /oscillation ifF.
+  rewrite /oscillation; case: ifP.
+    move/eqP/closure_eq0.
+    move/(Iab i).
     apply/negP; move/eqP.
     move/closure_eq0.
     move/eqP.
     apply/negP.
-    by have[] := neIAIab i.
+    exact: (Iab i).
   over.
+*)
 have : forall i : 'I_n, exists x : R, [/\ x \in closure [set` I i] &
                       ereal_sup ((EFin \o f) @` [set` I i]) = (f x)%:E].
   move=> i.
-  have/neIAIab[neIi Iab] : (i < n)%N by [].
+  have iltn : (i < n)%N by [].
   have : bounded_set [set` I i].
     rewrite /=.
-    apply: (boundedS _ _ _ _ id Iab).
+    apply: (boundedS _ _ _ _ id (Iab i iltn)).
     apply: compact_bounded.
     exact: segment_compact.
-  move/(bounded_itv_closure_itv neIi) => [l [r [lr clr]]].
+  move/(bounded_itv_closure_itv (neI i iltn)) => [l [r [lr clr]]].
   have []/= := @compact_EVT_max _ _ f (closure [set` I i]).
   - apply/set0P/negP.
     move/eqP => /closure_eq0.
-    by move/eqP; apply/negP.
+    move/eqP; apply/negP.
+    exact: neI.
   - rewrite clr.
     exact: segment_compact.
   - have : closure [set` I i] `<=` `[a, b].
       rewrite (closure_id `[a, b]%classic).1; first exact: itv_closed.
-      exact: closureS.
+      apply: closureS.
+      exact: Iab.
     move/(@continuous_subspaceW _ _ _ _ f); apply.
     exact: abs_cont_continuous.
   move=> xM xMIi maxxM.
@@ -935,8 +947,8 @@ move/cvge_to_ge; apply.
 near=> e.
 have e0 : 0 < e by [].
 have [d /= acfe] := abs_cont_oscillation acf (PosNum e0).
-have d0 : 0 < d%:num by [].
-have [A' [oA' ZA' A'Zd]] := outer_measure_open_le Z d0.
+have d20 : 0 < 2 * d%:num by [].
+have [A' [oA' ZA' A'Z2d]] := outer_measure_open_le Z d20.
 set A := A' `&` `]a, b[%classic.
 have oA : open A by exact: openI.
 have AZ : Z `\` [set a; b] `<=` A.
@@ -964,10 +976,25 @@ apply: (@le_trans _ _ (mu (f @` (Z `\` [set a; b])))).
 apply: (@le_trans _ _ (mu (f @` A))).
   apply: le_outer_measure.
   exact: image_subset.
-set Acomp := (open_disjoint_itv oA).
+set Acomp := fun i => (open_disjoint_itv oA i `&` `]a, b[).
 set supp := [set i | Acomp i != set0].
-
-
+have [|] := pselect (finite_set supp).
+  move/finite_setP => [n]; rewrite card_eq_sym => /card_set_bijP => -[/= idx].
+  move=> /[dup]idx_bij [idx_fun idx_inj idx_surj].
+  apply/ltW/(@le_lt_trans _ _ (\sum_(k < n) oscillation f (Acomp (idx k)))%E).
+    admit.
+  under eq_bigr.
+    move=> i _.
+    rewrite -(@RhullK _ (Acomp (idx i))).
+      rewrite inE.
+      rewrite /Acomp.
+      have/is_intervalP -> := (@open_disjoint_itv_is_interval _ _ oA (idx i)).
+      have/is_intervalP -> := @interval_is_interval _ `]a, b[ .
+      rewrite -set_itvI.
+      exact: interval_is_interval.
+     over.
+  apply: (acfe n (fun i => Rhull (Acomp (idx i)))).
+    admit.
 (* apply: (acfe _ (fun i => (Rhull (Acomp i)))) *)
 (*
 have suppE : A = \bigcup_(i in supp) Acomp i.
