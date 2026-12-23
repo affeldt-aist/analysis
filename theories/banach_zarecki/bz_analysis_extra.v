@@ -2,7 +2,8 @@ From mathcomp Require Import boot order algebra finmap.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
-From mathcomp Require Import filter reals ereal topology normedtype numfun.
+From mathcomp Require Import filter reals ereal topology normedtype numfun
+  borel_hierarchy.
 From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
@@ -145,9 +146,7 @@ Proof.
 rewrite eqEsubset; split => A/=.
   by move=> /[dup]/bounded_has_lbound ? /bounded_has_ubound ?; split.
 move=> [[l Al] [u Au]].
-exists (maxr `|u| `|l|); split => //.
-  by rewrite num_real.
-move=> x ulx z Az/=.
+exists (maxr `|u| `|l|); split => // x ulx z Az/=.
 apply/ltW.
 apply: (le_lt_trans _ ulx).
 rewrite ler_norml; apply/andP; split.
@@ -161,7 +160,7 @@ rewrite ler_norml; apply/andP; split.
 Qed.
 
 Lemma Rcompact_boundE :
-  @compact R = [set A | [/\ closed A, has_ubound A & has_lbound A]].
+  @compact _ R = [set A | [/\ closed A, has_ubound A & has_lbound A]].
 Proof.
 rewrite eqEsubset.
 split.
@@ -205,17 +204,6 @@ case: s => [h|r0 r1 h].
   by rewrite andbT => /(h i) -[?].
 apply: le_bigmax_seq2 => //.
 by exists r0; rewrite ?mem_head ?leNye.
-Qed.
-
-(* TODO: to appear in MCA 1.19.0 *)
-Lemma itv_partition_nth_ge_with_def {d} {T : porderType d} (def a b : T) s m :
-  (m < (size s).+1)%N ->
-  itv_partition a b s -> (a <= nth def (a :: s) m)%O.
-Proof.
-elim: m s a b def => [s a b ? _//|n ih [//|h t] a b def].
-rewrite ltnS => nh [/= /andP[ah ht] lb].
-rewrite (le_trans (ltW ah))//.
-exact: (ih _ _ b).
 Qed.
 
 Lemma subset_setCS {R} (X A B : set R) : A `<=` X -> B `<=` X ->
@@ -327,7 +315,6 @@ Qed.
 
 End continuous_interval.
 
-
 Section cplt_hull.
 Context {R : realType}.
 Implicit Type (A : set R).
@@ -374,22 +361,12 @@ Qed.
 Lemma cplt_hull_complement A : cplt_hull A `<=` ~` A.
 Proof. rewrite /cplt_hull; exact: subDsetr. Qed.
 
-(* unused *)
+(* TODO: unused *)
 Lemma cplt_hull_sup A : has_ubound A -> ~ (cplt_hull A) (sup A).
 Proof.
 move=> ubA; rewrite /cplt_hull/= in_itv/= andC -implypN => Asup.
 by move/asboolPn: (Asup); move/asboolP: (ubA) => -> -> /=; rewrite ltxx andbF.
 Qed.
-
-(* notable property of cplt_hull *)
-(*
-Lemma rray_has_ubound_cplt_hull A :
-  A \in (nbhs +oo) -> has_ubound (cplt_hull A).
-Proof.
-rewrite inE.
-move=> [b [_ Hb]].
-Abort.
-*)
 
 Lemma cplt_hull_lt_sup A :
   has_ubound A -> cplt_hull A `<=` [set x | x < sup A].
@@ -400,7 +377,7 @@ have [/asboolP/= ?|//] := boolP `[< A (sup A)>];
 by rewrite le_eqVlt => /predU1P[|//] => ?; subst.
 Qed.
 
-(* unused *)
+(* TODO: unused *)
 Lemma cplt_hull_inf A :
   has_lbound A -> ~ (cplt_hull A) (inf A).
 Proof.
@@ -566,19 +543,6 @@ Qed.
 
 (* TODO: PR ここから *)
 
-Section closure_neitv_ereal.
-Context {R : realFieldType}.
-Implicit Types a b : \bar R.
-Local Open Scope ereal_scope.
-
-(* PR #1848 *)
-Lemma closure_eneitv_oo a b : a < b ->
-  closure `]a, b[%classic = `[a, b]%classic.
-Proof.
-Abort.
-
-End closure_neitv_ereal.
-
 Section closure_neitv_real.
 Context {R : realType}.
 Implicit Type a b : R.
@@ -594,90 +558,58 @@ apply: subset_trans.
 by rewrite closure_itvoo.
 Qed.
 
-(* PR#1848 *)
+#[deprecated(note="use `itv_closureE` instead")]
 Lemma closure_neitv_oc a b : a < b ->
   closure `]a, b]%classic = `[a, b]%classic.
 Proof.
 move=> ab.
-rewrite eqEsubset; split.
-  rewrite (closure_id `[a, b]%classic).1.
-    rewrite -closure_itvoo//.
-    exact: closed_closure.
-  exact/closureS/subset_itv_oc_cc.
-rewrite -closure_itvoo//.
-exact/closureS/subset_itv_oo_oc.
+by rewrite itv_closureE// neitvE.
 Qed.
 
-(* PR#1848 *)
+#[deprecated(note="use `itv_closureE` instead")]
 Lemma closure_neitv_co a b : a < b ->
   closure `[a, b[%classic = `[a, b]%classic.
 Proof.
 move=> ab.
-rewrite eqEsubset; split.
-  rewrite (closure_id `[a, b]%classic).1.
-    rewrite -closure_itvoo//.
-    exact: closed_closure.
-  by apply: closureS; exact: subset_itv_co_cc.
-rewrite -closure_itvoo//.
-by apply: closureS; exact: subset_itv_oo_co.
+by rewrite itv_closureE// neitvE.
 Qed.
 
-(* PR#1848 *)
+#[deprecated(note="use `itv_closureE` instead?")]
 Lemma closure_neitv_cc a b : a < b ->
   closure `[a, b]%classic = `[a, b]%classic.
 Proof.
-symmetry; apply/closure_id; rewrite -closure_itvoo//.
-exact: closed_closure.
+move=> ab; rewrite itv_closureE//.
+by rewrite neitvE/= bnd_simp ltW.
 Qed.
 
-(* PR#1848 *)
+#[deprecated(note="use `itv_closureE` instead?")]
 Lemma closure_neitv_bnd a b (x y : bool) : a < b ->
   closure [set` (Interval (BSide x a) (BSide y b))] = `[a, b]%classic.
 Proof.
 move=> ab.
-case: x; case: y.
-- exact: closure_neitv_co.
-- exact: closure_neitv_cc.
-- exact: closure_itvoo.
-- exact: closure_neitv_oc.
+rewrite itv_closureE//= neitvE/=.
+by case: x; case: y => //; rewrite bnd_simp// ltW.
 Qed.
 
-(* PR#1848 *)
+Import EndlessDense EndlessDenseTopology.
+
+#[deprecated(note="use `rinfty_itv_closureE` instead?")]
 Lemma closure_neitv_rray (a : R) :
   closure `]a, +oo[%classic = `[a, +oo[%classic.
 Proof.
-set x := a + 1.
-have -> : (`]a, +oo[ = `]a, x[ `|` `[x, +oo[)%classic.
-  by apply: itv_bndbnd_setU => //; rewrite bnd_simp ltrDl.
-rewrite closureU -((closure_id _).1 (@rray_closed _ _ _)).
-rewrite closure_itvoo; first by rewrite ltrDl.
-rewrite -(setUitv1 true) ?bnd_simp; first by rewrite lerDl.
-rewrite -setUA [[set x] `|` _]setUidr.
-  by rewrite -set_itv1; apply: subset_itvl.
-apply/esym.
-by apply: itv_bndbnd_setU => //; rewrite bnd_simp lerDl.
+rewrite rinfty_itv_closureE//=.
+  exact: numDomain_is_endless.
+exact: numField_is_dense.
 Qed.
 
-(* PR#1848 *)
+#[deprecated(note="use `linfty_itv_closureE` instead?")]
 Lemma closure_neitv_lray (a : R) :
   closure `]-oo, a[%classic = `]-oo, a]%classic.
 Proof.
-set x := a - 1.
-have -> : (`]-oo, a[ = `]-oo, x] `|` `]x, a[)%classic.
-  by apply: itv_bndbnd_setU => //; rewrite bnd_simp gtrBl.
-rewrite closureU -((closure_id _).1 (@lray_closed _ _ _)).
-rewrite closure_itvoo; first by rewrite gtrBl.
-rewrite -(setU1itv false) ?bnd_simp//; first by rewrite gerBl.
-rewrite setUA [_ `|` [set x]]setUidl.
-  by rewrite -set_itv1; apply: subset_itvr.
-apply/esym.
-by apply: itv_bndbnd_setU => //; rewrite bnd_simp gerBl.
+rewrite linfty_itv_closureE//.
+  exact: numDomain_is_endless.
+exact: numField_is_dense.
 Qed.
-
-(*
-Lemma closure_neitv (i : interval R) :
-  closure [set` i] = (* ? *)
-*)
 
 End closure_neitv_real.
 
@@ -721,3 +653,33 @@ Qed.
 
 End closure_bigcup.
 End closure_bigcup.
+
+(* TODO: not used *)
+Lemma GdeltaIr {d} {T : topologicalType d} (U S : set T) : open U ->
+  Gdelta S -> Gdelta (U `&` S).
+Proof.
+move=> oU [V_ oV {S}->]; exists (fun n => if n == 0 then U else V_ n.-1).
+- by case.
+- by rewrite [RHS](bigcap_splitn 1)/= big_ord1.
+Qed.
+
+(* TODO: not used *)
+Lemma GdeltaIl {d} {T : topologicalType d} (U S : set T) : open U ->
+  Gdelta S -> Gdelta (S `&` U).
+Proof. by move=> oU GS; rewrite setIC; exact: GdeltaIr. Qed.
+
+Lemma isolatedP {d} {T : topologicalType d} (A : set T) (x : T) :
+ isolated A x ->
+  x \in A /\ exists2 V, open_nbhs x V & V `&` A = [set x].
+Proof.
+move=> [zA [V xV VAx]].
+split => //.
+move: xV; rewrite nbhsE/= => -[B [oB Bx] BV].
+exists B => //.
+  by split => //; exact: open_mem_nbhs.
+apply/seteqP; split => [z [Bz Az]|].
+  by rewrite -VAx; split => //; exact: BV.
+move=> z/= ?; subst z.
+by move/seteqP : VAx => [_ /(_ x erefl)[Vx Ax]].
+Qed.
+

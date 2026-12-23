@@ -8,6 +8,17 @@ From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals topology normedtype ereal sequences.
 From mathcomp Require Import bz_mathcomp_extra.
 
+(**md**************************************************************************)
+(* # Diameter                                                                 *)
+(*                                                                            *)
+(* `diam A`                                                                   *)
+(* : $0$ if `A` is empty and $\sup\{ (x, y)\in X\times mid |x - y| \}$ o.w.   *)
+(*                                                                            *)
+(* `diam_max`                                                                 *)
+(* : TODO                                                                     *)
+(*                                                                            *)
+(******************************************************************************)
+
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -33,7 +44,7 @@ Lemma diam_ge0 (A : set R) : (0 <= diam A)%E.
 Proof.
 rewrite /diam; case: ifPn => //.
 move/set0P => [x Ax].
-apply: le_ereal_sup_tmp.
+apply: le_ereal_sup.
 by exists 0 => //; exists (x, x) => /=; rewrite ?subrr ?normr0//.
 Qed.
 
@@ -83,7 +94,7 @@ apply/eqP; rewrite eq_le; apply/andP; split.
     by rewrite ler0_norm ?subr_le0// opprB lerB// ltW.
   by rewrite gtr0_norm ?subr_gt0// lerB// ltW.
 apply/lee_addgt0Pr => /=e e0.
-rewrite -leeBlDr//; apply: le_ereal_sup_tmp.
+rewrite -leeBlDr//; apply: le_ereal_sup.
 pose d : R := (Num.min e (y - x)) / 2.
 pose a := y.
 pose b := x + d.
@@ -116,7 +127,7 @@ apply/eqP; rewrite eq_le; apply/andP; split.
   by rewrite gtr0_norm ?subr_gt0// lerB// ltW.
 apply/lee_addgt0Pr => /=e e0.
 rewrite -leeBlDr//.
-apply: le_ereal_sup_tmp.
+apply: le_ereal_sup.
 pose d : R := (Num.min e (y - x)) / 2.
 pose a := x.
 pose b := y - d.
@@ -152,7 +163,7 @@ apply/eqP; rewrite eq_le; apply/andP; split.
   by rewrite gtr0_norm ?subr_gt0// lerB// ltW.
 apply/lee_addgt0Pr => /=e e0.
 rewrite -leeBlDr//.
-apply: le_ereal_sup_tmp.
+apply: le_ereal_sup.
 pose d : R := (Num.min e (y - x)) / 4.
 pose a := x + d.
 pose b := y - d.

@@ -13,9 +13,15 @@ From mathcomp Require Import measurable_realfun.
 From mathcomp Require Import realfun exp derive.
 From mathcomp Require Import absolute_continuity bz_mathcomp_extra.
 
+(**md**************************************************************************)
+(* # Extensions to the theory of `merge`                                      *)
+(*                                                                            *)
+(******************************************************************************)
+
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldNormedType.Exports.
 
@@ -215,14 +221,14 @@ Qed.
 
 End lt_merge_lemmas.
 
-Section itv_partition_order.
+Section merge_order.
 Context {d} {T : orderType d}.
 Implicit Types (a b x : T) (s : seq T).
 
 Lemma lt_merge_min s x : all (<%O x) s -> merge <%O s [:: x] = x :: s.
 Proof.
 case: s => // s0 s1 /= /andP[xs0 xs1].
-by rewrite ltNge (ltW xs0)/=.
+by rewrite ltNge (ltW xs0).
 Qed.
 
 Lemma merge1_max r s x : all (r ^~ x) s -> merge r s [:: x] = rcons s x.
@@ -237,10 +243,9 @@ move/negP.
 by have/andP[] := s0s1.
 Qed.
 
-End itv_partition_order.
+End merge_order.
 
 Section merge_lemmas_orderType.
-
 Context {d} {T : orderType d}.
 Implicit Types (a b : T) (s t : seq T).
 

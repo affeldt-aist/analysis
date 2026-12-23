@@ -11,12 +11,13 @@ From mathcomp Require Import numfun.
 From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
+(* # Mesh theory                                                              *)
 (*                                                                            *)
 (* `mesh a b s`                                                               *)
 (* : the mesh of the subdivision of the interval $[a, b]$, i.e., the max      *)
 (* : of $|p_{i+1} - p_i|$ where $p$ is the list representing the subdivision  *)
 (*                                                                            *)
-(* `uniform_partition a b d`                                                  *)
+(* `uniform_subdivision a b d`                                                *)
 (* : $a + \frac{b - a}{d}, \ldots, a + \frac{(n-1)(b-a)}{d}, b$               *)
 (*                                                                            *)
 (******************************************************************************)
@@ -157,78 +158,26 @@ apply: set_last_default.
 by case: s s0 abs last_s Hsorted2 sorted_s ls_hs'.
 Qed.
 
-Lemma mesh_merge1_le a s x :
-  a <= x ->
-  mesh a (merge <=%R s [:: x]) <= mesh a s.
-Proof.
-move=> ax.
-set n := find (> x) (a :: s).
-rewrite /mesh.
-rewrite size_merge size_cat/= addn1.
-(*
-
-rewrite (@big_cat_nat {nonneg R} 0%:nng (@maxr {nonneg R})).
- (fun n0 => `|nth b (merge <=%R s [:: x]) n0 - nth b (a :: merge <=%R s [:: x]) n0|%:nng)).
-(bigmaxr_morph (size s).+1
-  (fun i => (nth b (a :: merge <=%R s [:: x]) i - _))).
-move=> ps /eqP sb.
-have [xs|xs] := boolP (x \in s).
-  (* rewrite itv_partition_max_merge_subseq. *)
-  admit.
-apply: subseq_itv_partition_max.
-have itv_partition_max_merge :
-*)
-Abort.
-
-Lemma mesh_merge1' a b l s x :
-  path <=%R a s -> last a s == b ->
-  mesh a s <= l ->
-  mesh a (merge <=%R s [:: x]) <= l.
-Proof.
-elim: s => //.
-  move=> ? /=.
-  rewrite /mesh/=.
-  rewrite big_nat_recl// big_nil/=.
-rewrite /mesh /=.
-Abort.
-
-Lemma mesh_merge a l s t :
-  mesh a s <= l ->
-  mesh a (merge <=%R s t) <= l.
-Proof.
-Abort.
-
-Lemma mesh_mem_filter (a b c d : R) (s : seq R) :
-  a <= c -> d <= b ->
-  mesh c [seq x <- s | x \in `[c, d]] <= mesh a s.
-Proof.
-Abort.
-
-Lemma mesh_filter (a : R) (s : seq R) (P : pred R) :
-  mesh a [seq x <- s | P x] <= mesh a s.
-Proof.
-Abort.
-
 End mesh_lemmas.
 
-Section uniform_partition.
+Section uniform_subdivision.
 Context {R : realType} (a b l : R).
 
 Let nb := (truncn ((b - a) / l)).+1.
 
 Let f i := a + (b - a) * i.+1%:R / nb%:R.
 
-Definition uniform_partition := [tuple f i | i < nb].
+Definition uniform_subdivision := [tuple f i | i < nb].
 
-Local Notation up := uniform_partition.
+Local Notation up := uniform_subdivision.
 
 Let nb_gt0 : (0 < nb)%N. Proof. by []. Qed.
 
-Lemma size_uniform_partition_gt0 : a < b -> 0 < l ->
+Lemma uniform_subdivision_gt0 : a < b -> 0 < l ->
   (0 < size up)%N.
 Proof. by move=> ab l0; rewrite size_tuple nb_gt0. Qed.
 
-Lemma uniform_partition_mesh : a < b -> 0 < l -> mesh a up < l.
+Lemma uniform_subdivision_mesh : a < b -> 0 < l -> mesh a up < l.
 Proof.
 move=> ab l0.
 rewrite /mesh.
@@ -266,7 +215,7 @@ move=> n; rewrite andbT => /andP[-> ]/leq_trans; apply.
 by rewrite size_tuple.
 Qed.
 
-Lemma last_uniform_partition (d : R) : a < b -> 0 < l -> last d up = b.
+Lemma last_uniform_subdivision (d : R) : a < b -> 0 < l -> last d up = b.
 Proof.
 move=> ab l0.
 rewrite (last_nth b).
@@ -277,7 +226,7 @@ rewrite /f.
 by rewrite -mulrA divff// mulr1 addrCA subrr addr0.
 Qed.
 
-Lemma path_uniform_partition : a < b -> 0 < l -> path <%R a up.
+Lemma path_uniform_subdivision : a < b -> 0 < l -> path <%R a up.
 Proof.
 move=> ab l0.
 rewrite lt_path_pairwise.
@@ -295,30 +244,30 @@ rewrite /f ltrD2l ltr_pM2r ?invr_gt0// ltr_pM2l//.
 by rewrite ltr_nat ltnS.
 Qed.
 
-Lemma sorted_uniform_partition : a < b -> 0 < l -> sorted <%R up.
+Lemma sorted_uniform_subdivision : a < b -> 0 < l -> sorted <%R up.
 Proof.
-by move=> ab l0; exact: path_sorted (path_uniform_partition ab l0).
+by move=> ab l0; exact: path_sorted (path_uniform_subdivision ab l0).
 Qed.
 
-Lemma lb_uniform_partition : a < b -> 0 < l ->
-  forall x : R, x \in uniform_partition -> a < x.
+Lemma lb_uniform_subdivision : a < b -> 0 < l ->
+  forall x : R, x \in up -> a < x.
 Proof.
 move=> ab l0 /= x slp.
-by have/lt_path_min/allP := path_uniform_partition ab l0; apply.
+by have/lt_path_min/allP := path_uniform_subdivision ab l0; apply.
 Qed.
 
-Lemma head_uniform_partition d : a < b -> 0 < l -> a < head d up.
+Lemma head_uniform_subdivision d : a < b -> 0 < l -> a < head d up.
 Proof.
-move=> ab l0; apply: lb_uniform_partition => //.
+move=> ab l0; apply: lb_uniform_subdivision => //.
 rewrite -nth0; apply/mem_nth.
-by rewrite size_uniform_partition_gt0.
+by rewrite uniform_subdivision_gt0.
 Qed.
 
-Lemma itv_uniform_partition : a < b -> 0 < l -> itv_partition a b up.
+Lemma subdivision_uniform_subdivision : a < b -> 0 < l -> subdivision a b up.
 Proof.
 move=> ab l0.
-split; last by rewrite last_uniform_partition.
-exact: path_uniform_partition.
+split; last by rewrite last_uniform_subdivision.
+exact: path_uniform_subdivision.
 Qed.
 
-End uniform_partition.
+End uniform_subdivision.

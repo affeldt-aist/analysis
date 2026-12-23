@@ -8,10 +8,9 @@ From mathcomp Require Import boolp contra classical_sets functions.
 From mathcomp Require Import cardinality fsbigop interval set_interval.
 From mathcomp Require Import reals ereal topology normedtype sequences.
 From mathcomp Require Import real_interval esum measure.
-From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import realfun exp derive borel_hierarchy.
-From mathcomp Require Import absolute_continuity.
+From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun
+  measurable_realfun realfun exp derive borel_hierarchy.
+From mathcomp Require Import bz_analysis_extra absolute_continuity.
 
 Import MeasurableR.
 
@@ -148,12 +147,12 @@ Proof.
 split; first by move=> A [[a b]] _/= <-; exact: itv_open.
 move=> r V; rewrite nbhsE/= => -[U [oU /mem_set Ur] UV].
 have [a [b [_ [rB BU]]]] := open_subball_rat oU Ur.
-exists (@ball _ R (ratr a) (ratr b)) => /=; last exact: subset_trans UV.
+exists (@ball _ _ R (ratr a) (ratr b)) => /=; last exact: subset_trans UV.
 split; last exact/set_mem.
 by exists (a - b, a + b)%R => //=; rewrite ball_itv raddfB/= raddfD.
 Qed.
 
-Lemma Rsecond_countable : @second_countable R.
+Lemma Rsecond_countable : @second_countable _ R.
 Proof. by exists oobasis; [exact: oobasis_countable|exact: oobasis_basis]. Qed.
 
 Definition rat_itv (U : set R) := [set pq : (rat * rat)%type |
@@ -264,7 +263,7 @@ have isoK : isolated K = set0.
       by case: xU.
     move/negP : xG; apply.
     apply/mem_set/UG.
-    by case: xU.
+    by case: xU => _; exact: nbhs_singleton.
   have : 0 < mu (K `&` U).
     rewrite /K.
     rewrite setDE.

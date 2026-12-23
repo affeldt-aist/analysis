@@ -9,8 +9,8 @@ From mathcomp Require Import cardinality fsbigop interval set_interval.
 From mathcomp Require Import reals ereal topology normedtype sequences.
 From mathcomp Require Import real_interval esum measure.
 From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import realfun exp derive borel_hierarchy bz_mathcomp_extra.
+From mathcomp Require Import measurable_realfun borel_hierarchy.
+From mathcomp Require Import realfun exp derive bz_mathcomp_extra.
 
 (**md**************************************************************************)
 (* # Absolute Continuity                                                      *)
@@ -198,7 +198,7 @@ rewrite le_eqVlt => /predU1P[ar rb|ar].
 rewrite le_eqVlt => /predU1P[rb|rb].
   by rewrite in_itv/= rb lexx/= ndf// ?in_itv//= lexx ?andbT.
 apply: continuous_nondecreasing_image_itvoo => //.
-  by move=> x y xab yab; apply: ndf => //; apply: subset_itv_oo_cc.
+  by move=> x y xab yab; apply: ndf => //; exact: subset_itv_oo_cc.
 by exists r => //=; rewrite in_itv/= ar.
 Qed.
 
@@ -429,41 +429,13 @@ apply: set_bij_surj.
 exact: continuous_increasing_set_bij.
 Qed.
 
-Lemma GdeltaIr {T : topologicalType} (U S : set T) : open U ->
-  Gdelta S -> Gdelta (U `&` S).
-Proof.
-move=> oU [V_ oV {S}->]; exists (fun n => if n == 0 then U else V_ n.-1).
-- by case.
-- by rewrite [RHS](bigcap_splitn 1)/= big_ord1.
-Qed.
-
-Lemma GdeltaIl {T : topologicalType} (U S : set T) : open U ->
-  Gdelta S -> Gdelta (S `&` U).
-Proof. by move=> oU GS; rewrite setIC; exact: GdeltaIr. Qed.
-
-Lemma isolatedP {T : topologicalType} (A : set T) (x : T) :
- isolated A x ->
-  x \in A /\ exists2 V, open_nbhs x V & V `&` A = [set x].
-Proof.
-move=> [zA [V xV VAx]].
-split => //.
-move: xV; rewrite nbhsE/= => -[B xB BV].
-exists B => //.
-apply/seteqP; split => [z [Bz Az]|].
-  by rewrite -VAx; split => //; exact: BV.
-move=> z/= ?; subst z.
-move/seteqP : VAx => [_ /(_ x erefl)[Vx Ax]].
-split => //.
-by case: xB.
-Qed.
-
 (* TODO unused *)
 Section locally_finite.
-Context {T : topologicalType}.
+Context {d} {T : topologicalType d}.
 
 (* https://proofwiki.org/wiki/Definition:Locally_Finite_Set_of_Subsets *)
 Definition restr_sets (F : set (set T)) (U : set T) :=
-     [set A | F A /\ A `&` U !=set0].
+  [set A | F A /\ A `&` U !=set0].
 
 Definition locally_finite :=
   [set F : (set (set T)) | forall x : T, exists U : set T, nbhs x U /\
@@ -575,7 +547,7 @@ Proof. by move/open_coverTP=> [_ +]. Qed.
 (* https://proofwiki.org/wiki/Characterization_of_Open_Set_by_Open_Cover *)
 Lemma open_open_coverT_subspace (F : set (set T)) E :
   open_coverT F ->
-  open E <-> (forall U, F U -> (@open (subspace U) E)).
+  open E <-> (forall U, F U -> (@open _ (subspace U) E)).
 Proof.
 move=> ocF.
 split.
@@ -584,7 +556,7 @@ split.
   rewrite -open_setIS//.
   exact: openI => //.
 - move=> oF.
-  have {}oF : forall U : set T, F U -> (@open T (E `&` U)).
+  have {}oF : forall U : set T, F U -> (@open _ T (E `&` U)).
     move=> U FU.
     rewrite open_setIS//; first last.
       exact: oF.
@@ -599,7 +571,7 @@ Qed.
 (* https://proofwiki.org/wiki/Characterization_of_Closed_Set_by_Open_Cover *)
 Lemma closed_open_coverT_subspace (F : set (set T)) E :
   open_coverT F ->
-  closed E <-> (forall U, F U -> (@closed (subspace U) E)).
+  closed E <-> (forall U, F U -> (@closed _ (subspace U) E)).
 Proof.
 move=> ocF; split=> [cE|cEU].
 - move=> U FU.
@@ -636,7 +608,7 @@ Arguments open : clear implicits.
 Arguments closed : clear implicits.
 
 Lemma closed_subspaceTI (A U: set T) :
-closed (subspace A) U = closed (subspace A) (A `&` U).
+closed _ (subspace A) U = closed _ (subspace A) (A `&` U).
 Proof.
 apply: propext.
 split=> cAU.
@@ -661,8 +633,8 @@ Qed.
      Union_of_Closed_Locally_Finite_Set_of_Subsets_is_Closed *)
 Lemma closed_locally_finite_bigcup_closed (F : set (set T)) :
   locally_finite F ->
-  (forall A : set T, F A -> closed T A) ->
-  closed T (\bigcup_(A in F) A).
+  (forall A : set T, F A -> closed _ T A) ->
+  closed _ T (\bigcup_(A in F) A).
 Proof.
 move=> lF clF.
 set UU := open_disj_set F.
@@ -671,9 +643,8 @@ have cover_UU : open_coverT UU.
   split; first by move=> + [].
   move=> x.
   have [A [+ finFA]] := lF x.
-  rewrite nbhsE/= => -[U].
-  rewrite open_nbhsE => -[oU Ux] UA.
-  exists U; split => //; last by move/nbhs_singleton : Ux.
+  rewrite nbhsE/= => -[U [oU Ux]] UA.
+  exists U; split => //.
   split => //.
   apply: sub_finite_set finFA.
   move=> X; rewrite /restr_sets/= => -[FX XU0]; split=> //.
@@ -1170,7 +1141,7 @@ have <- : inf [set g x | x in [set` Interval (BLeft a) b]] = fine l.
       + exists (g (a + 1)%R), (a + 1)%R => //=.
 (*        by rewrite in_itv/= andbT ltrDl.*) admit.
   rewrite fineK//; apply/eqP; rewrite eq_le; apply/andP; split; last first.
-    apply: ereal_inf_le_tmp => _ /= [_ [m _] <-] <-.
+    apply: ereal_inf_le => _ /= [_ [m _] <-] <-.
     rewrite /g; case: ifPn => [/andP[am mx]|].
       rewrite fineK// ?f_fin_num//; first by rewrite axA// am ltW.
       exists m => //=.
@@ -1182,7 +1153,7 @@ have <- : inf [set g x | x in [set` Interval (BLeft a) b]] = fine l.
     exists x => /=.
 (*      by rewrite in_itv/= -[X in _ && X]/(BLeft x < b)%O ax xb.*) admit.
     by rewrite fineK// f_fin_num ?inE.
-  apply: le_ereal_inf_tmp=> /= y [m] /=.
+  apply: le_ereal_inf=> /= y [m] /=.
   rewrite in_itv/= -[X in _ && X]/(BLeft m < b)%O => /andP[am mb] <-{y}.
   have [mx|xm] := ltP m x.
     apply: ereal_inf_lbound => /=; exists (fine (f m)); last first.
@@ -1263,7 +1234,7 @@ Qed.
 Lemma wlength_idfun_le {R : realType} : forall A, R.-ocitv.-measurable A ->
   ((@wlength R idfun) A <= ((wlength idfun)^*)%mu A)%E.
 Proof.
-move=> A mA; apply: le_ereal_inf_tmp => /= _ [F [mF AF] <-].
+move=> A mA; apply: le_ereal_inf => /= _ [F [mF AF] <-].
 by apply: (wlength_sigma_subadditive idfun mF mA AF).
 Qed.
 
@@ -1322,8 +1293,8 @@ Lemma lebesgue_regularity_outer_inf (E : set R) :
   mu E = ereal_inf [set mu U | U in [set U | open U /\ E `<=` U]].
 Proof.
 apply/eqP; rewrite eq_le; apply/andP; split.
-- apply: le_ereal_inf_tmp => /= r /= [A [oA EA] <-{r}].
-  apply: ereal_inf_le_tmp => _ /= [] S_ AS_ <-; exists S_ => //.
+- apply: le_ereal_inf => /= r /= [A [oA EA] <-{r}].
+  apply: ereal_inf_le => _ /= [] S_ AS_ <-; exists S_ => //.
   move: AS_ => [mS_ AS_].
   by split; [exact: mS_|exact: (subset_trans EA)].
 - apply/lee_addgt0Pr => /= e e0.
@@ -1557,7 +1528,9 @@ Lemma clebesgue_Gdelta_approximation (E : set R) :
   mue E = mue H & lebesgue_measurability H].
 Proof.
 have [Eoo|] := eqVneq (mue E) +oo%E.
-  exists setT; split => //; first exact: open_Gdelta openT.
+  exists setT; split => //.
+    apply: open_Gdelta.
+    exact: openT.
   rewrite Eoo /mue outer_measureT; split => //.
   rewrite /lebesgue_measurability => e e0 /=.
   exists setT; split => //.
@@ -1764,7 +1737,7 @@ have UEcvg0 : mue (U_ i `\` E) @[i --> \oo] --> 0%E.
   - apply: nearW => n.
     by rewrite leU_ outer_measure_ge0.
    exact: cvg_cst.
-  - rewrite (@cvg_shiftS (\bar R) (fun n => (2 ^- n)%:E)).
+  - rewrite (@cvg_shiftS _ (\bar R) (fun n => (2 ^- n)%:E)).
     apply: cvg_EFin; first by apply: nearW.
     rewrite /comp.
     under eq_cvg do rewrite -exprVn.
@@ -1940,27 +1913,6 @@ Qed.
 
 End lusinN_lebesgue_measure.
 
-(* cannot make instance for now and maybe useless *)
-(* Section total_variation_is_cumulative. *)
-(* Variable (R : realType) (a b : R) (f : R -> R). *)
-(* Variable (ab : a < b). *)
-(* Variable (bvf : bounded_variation a b f). *)
-(* Let TV := (fine \o total_variation a ^~ f). *)
-
-(* Let TV_nd : {in `[a, b]&, {homo TV : x y / x <= y}}. *)
-(* Proof. *)
-(* by apply: TV_nondecreasing. *)
-(* Qed. *)
-
-(* Let TV_rc : {in `[a, b], right_continuous f}. *)
-(* Proof. *)
-(* move=>  *)
-(* apply: total_variation_right_continuous. *)
-
-(* HB.instance Definition _ := isCumulative.Build R TV TV_nd TV_rc. *)
-
-(* End total_variation_is_cumulative. *)
-
 (* TODO: not used *)
 Lemma discontinuityP1 {R : realType} (f : R -> R) (r : R) :
   discontinuity f r -> ~ {for r, continuous f}.
@@ -1979,71 +1931,3 @@ have H2 : f r = b.
   exact: (cvg_unique _ fr' fb).
 by move: lr; rewrite -flr -frr eqxx.
 Qed.
-
-Lemma discontinuityP2 {R : realType} (f : R -> R) (a b : R) :
-  {in `]a, b[ &, nondecreasing_fun f} ->
-  forall r, r \in `]a, b[ ->
-  ~ {for r, continuous f} ->
-  discontinuity f r.
-Proof.
-move=> ndf r /[dup]rab.
-rewrite in_itv/= => /andP[ar rb] ncfr.
-have cvgl : cvg (f x @[x --> r^'-]).
-  apply: nondecreasing_at_left_is_cvgr; near=> z.
-    apply: (itv_sub_in2 _ ndf).
-    apply: subset_itvW.
-    near: z.
-      exact: nbhs_left_ge.
-    by rewrite ltW.
-  exists (f r) => _ [x xzr <-].
-  apply: ndf => //.
-    apply: subset_itvW xzr.
-    near: z.
-      exact: nbhs_left_ge.
-    by rewrite ltW.
-  by move: xzr; rewrite /= in_itv/= => /andP[_ /ltW].
-have cvgr : cvg (f x @[x --> r^'+]).
-  admit.
-split => //.
-apply/negP => /eqP limrl.
-apply: ncfr.
-apply/left_right_continuousP.
-split. (* f r = lim ... by squeeze *)
-  admit.
-admit.
-Abort.
-
-(* Section image_interval_contnuous. *)
-(* Context {R : realType}. *)
-(* Variables (a b : R). *)
-(* Variable F : R -> R. *)
-(* Hypothesis ndF : {in `[a, b] &, nondecreasing_fun F}. *)
-(* Hypothesis cF : {within `[a, b], continuous F}. *)
-
-(* Lemma image_interval_continuous : exists s : nat -> set R, *)
-(*   (forall i, is_interval (s i)) /\ *)
-(*   F @` `]a, b[ = \bigcup_i (s i). *)
-(* Proof. *)
-(* (* nondecreasing_continuous_image_itvoo *) *)
-
-(* End image_interval_contnuous. *)
-
-(* Section image_interval. *)
-(* Context {R : realType}. *)
-(* Variables (a b : R). *)
-(* Variable F : R -> R. *)
-(* Hypothesis ndF : {in `[a, b] &, nondecreasing_fun F}. *)
-
-(* Lemma image_interval : exists s : nat -> set R, *)
-(*   (forall i, is_interval (s i)) /\ *)
-(*   F @` `]a, b[ = \bigcup_i (s i). *)
-(* Proof. *)
-(* (* split at discontinuities *) *)
-(* pose Z := discontinuity F. *)
-(* have := discontinuties_countable ndF. *)
-(* move/countable_bijP => [N]. *)
-(* move/card_set_bijP => /= [invindex bijinvindex]. *)
-(* pose index := 'pinv_(fun => b) [set x | x \in `]a, b[ /\ discontinuity F x] invindex. *)
-(* Abort. *)
-
-(* End image_interval. *)

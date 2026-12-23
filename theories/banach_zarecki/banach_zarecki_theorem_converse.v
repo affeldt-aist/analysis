@@ -12,7 +12,6 @@ From mathcomp Require Import bz_analysis_extra.
 From mathcomp Require Import absolute_continuity variation_extra.
 From mathcomp Require Import banach_zarecki_lemma2.
 From mathcomp Require Import banach_zarecki_lemma3 banach_zarecki_lemma5.
-From mathcomp Require Import banach_zarecki_lemma4 (* for contiguous intervals *).
 From mathcomp Require Import mesh oscillation contiguous.
 
 Set Implicit Arguments.
@@ -137,7 +136,7 @@ rewrite le_eqVlt => /predU1P[->|ba].
   exact: bounded_variationxx.
 exists (variation a b f [:: a]).
 move=> /= r [s].
-move/itv_partition_le.
+move/subdivision_le.
 by rewrite leNgt ba.
 Qed.
 
@@ -184,7 +183,7 @@ split.
     rewrite -{3}(addr0 a).
     apply: cvgD => //.
     rewrite -(mulr0 (b - a)).
-    apply: cvgMl_tmp.
+    apply: cvgMl.
     apply: cvgryV.
     rewrite cvg_shiftS.
     exact: cvgr_idn.
@@ -207,7 +206,7 @@ split.
   apply: cvgD => //.
   rewrite -oppr0; apply: cvgN.
   rewrite -(mulr0 (x - a)).
-  apply: cvgMl_tmp.
+  apply: cvgMl.
   apply: cvgryV.
   rewrite cvg_shiftS.
   exact: cvgr_idn.
@@ -555,9 +554,9 @@ move/compact_EVT_min => /=[].
 - exact: segment_compact.
 move=> xm xmab xmmin.
 have[d/= acf1] := acf (PosNum (@ltr01 R)).
-pose J := uniform_partition a b d%:num.
+pose J := uniform_subdivision a b d%:num.
 rewrite (@total_variation_sum _ _ _ f J).
-  exact: itv_uniform_partition.
+  exact: subdivision_uniform_subdivision.
 apply: lte_sum_pinfty; case; case.
   rewrite /= => _ _.
   rewrite (nth_map 0) ?size_enum_ord//.
@@ -577,12 +576,10 @@ apply: lte_sum_pinfty; case; case.
       have [/pathP + _] := ps.
       exact.
     apply: subset_itv; rewrite bnd_simp.
-      apply: (itv_partition_nth_ge _ _ ps).
+      apply: (subdivision_nth_ge _ _ ps).
       exact: (ltn_trans ilts).
-    apply: (le_trans (itv_partition_le_ub _ ps _)) => //.
-    rewrite -lerBrDl.
-    apply: ler_piMr.
-      by rewrite subr_ge0.
+    apply: (le_trans (subdivision_ge_nth _ ps _)) => //.
+    rewrite -lerBrDl ler_piMr ?subr_ge0//.
     rewrite invf_le1 => //.
     by rewrite (_: 1 = 1%:R)// ler_nat.
   - rewrite /=.
@@ -592,9 +589,7 @@ apply: lte_sum_pinfty; case; case.
              (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R)))
       paths).
   have : (0 < size s)%N.
-    apply: (itv_partitionNnil _ ps).
-    rewrite ltrDl.
-    by rewrite divr_gt0 ?subr_gt0.
+    by rewrite (subdivisionNnil _ ps)// ltrDl divr_gt0 ?subr_gt0.
   set ss := size s.
   have : ss = size s by [].
   case: ss => // ss ss_size _.
@@ -649,22 +644,19 @@ rewrite/=; split.
     exact.
   + apply: subset_itv; rewrite bnd_simp.
       by rewrite /= lerDl !mulr_ge0// subr_ge0.
-    apply: (le_trans (itv_partition_le_ub _ ps s0)).
-    rewrite -lerBrDl -mulrA.
-    apply: ler_piMr.
-      by rewrite subr_ge0.
+    apply: (le_trans (subdivision_ge_nth _ ps s0)).
+    rewrite -lerBrDl -mulrA ler_piMr ?subr_ge0//.
     by rewrite ler_pdivrMr// mul1r ler_nat.
   + move: paths.
     move/pathP.
     exact.
   + apply: subset_itv; rewrite bnd_simp/=.
       apply: ltW.
-      apply: (le_lt_trans _ (itv_partition_gt_lb _ ps i)).
+      apply: (le_lt_trans _ (subdivision_lt_nth _ ps i)).
         by rewrite lerDl !mulr_ge0// subr_ge0.
       by rewrite ltrD2l ltr_pM2r// ltr_pM2l ?subr_gt0// ltr_nat.
-    apply: (le_trans (itv_partition_le_ub _ ps ilts)).
-    rewrite -lerBrDl -mulrA; apply: ler_piMr.
-      by rewrite subr_ge0.
+    apply: (le_trans (subdivision_ge_nth _ ps ilts)).
+    rewrite -lerBrDl -mulrA ler_piMr ?subr_ge0//.
     by rewrite ler_pdivrMr// mul1r ler_nat.
 - have [/path_ltW paths _] := ps.
   exact: (@le_path_trivIset_itvoo _ _ _
@@ -672,9 +664,8 @@ rewrite/=; split.
              (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)))
       paths).
 have : (0 < size s)%N.
-  apply: (itv_partitionNnil _ ps).
-  rewrite ltrD2l.
-  rewrite ltr_pM2r.
+  apply: (subdivisionNnil _ ps).
+  rewrite ltrD2l ltr_pM2r.
     by rewrite invr_gt0 (_ : 0 = 0%:R)// ltr_nat.
   rewrite ltr_pM2l ?subr_gt0//.
   by rewrite ltr_nat.
@@ -879,11 +870,11 @@ have : forall i : 'I_n, exists x : R, [/\ x \in closure [set` I i] &
   have iltn : (i < n)%N by [].
   have : bounded_set [set` I i].
     rewrite /=.
-    apply: (boundedS _ _ _ _ id (Iab i iltn)).
+    apply: (boundedS _ _ _ _ _ id (Iab i iltn)).
     apply: compact_bounded.
     exact: segment_compact.
   move/(bounded_itv_closure_itv (neI i iltn)) => [l [r [lr clr]]].
-  have []/= := @compact_EVT_max _ _ f (closure [set` I i]).
+  have []/= := @compact_EVT_max _ _ _ f (closure [set` I i]).
   - apply/set0P/negP.
     move/eqP => /closure_eq0.
     move/eqP; apply/negP.
@@ -894,7 +885,7 @@ have : forall i : 'I_n, exists x : R, [/\ x \in closure [set` I i] &
       rewrite (closure_id `[a, b]%classic).1; first exact: itv_closed.
       apply: closureS.
       exact: Iab.
-    move/(@continuous_subspaceW _ _ _ _ f); apply.
+    move/(@continuous_subspaceW _ _ _ _ _ _ f); apply.
     exact: abs_cont_continuous.
   move=> xM xMIi maxxM.
   exists xM; split => //.

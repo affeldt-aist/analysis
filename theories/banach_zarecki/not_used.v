@@ -548,10 +548,10 @@ split.
   apply: Up.
   by apply: open_nbhs_nbhs.
 move=> /= H V.
-rewrite nbhsE/= => -[A pA AV].
-have [y [yp Uy Ay]] := H _ pA.
+rewrite nbhsE/= => -[A Ap AV].
+have := H A; rewrite open_nbhs_mem => /(_ Ap)[y [yp Uy Ay]].
 exists y; split => //.
-by apply: AV.
+exact: AV.
 Qed.
 
 (* https://math.stackexchange.com/questions/1925764/limit-point-of-the-set-of-limit-points-is-in-the-set-of-limit-points *)
@@ -588,7 +588,7 @@ have [z UVZz] : exists z, ((U `&` V) `&` Z) z.
   have : nbhs y (U `&` V).
     apply: filterI => //.
     apply: open_nbhs_nbhs.
-    split => //.
+    rewrite open_nbhs_mem; split.
       by case: pU.
     by case: UVy.
   move=> /[swap] /[apply] -[z [zy Zz UVz]].
@@ -597,7 +597,7 @@ have zp : z != p.
   have zV : V z by case: UVZz => -[].
   by apply/eqP => ?; subst z.
 exists z; split => //.
-by case: UVZz.
+  by case: UVZz.
 by case: UVZz => -[].
 Qed.
 
@@ -675,7 +675,7 @@ exists z_; split.
   rewrite ltrD//.
     by rewrite ltr_pM2l// lt_neqAle eq_sym t0/=.
   by rewrite ltr_pM2l// onem_gt0// lt_neqAle t1/=.
-- by apply: cvgD; exact: cvgMl_tmp.
+- by apply: cvgD; exact: cvgMl.
 Qed.
 
 Lemma convex_is_inverval {R : realType} (A : set R) : convex_set A -> is_interval A.

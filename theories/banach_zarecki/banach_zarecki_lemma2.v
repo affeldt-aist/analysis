@@ -26,9 +26,7 @@ Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 
 Section ene2.
-Context {R : realType}.
-Variable a b : R.
-Variable f : R -> R.
+Context {R : realType} (a b : R) (f : R -> R).
 
 Let homof : {homo f : x / `[a, b]%classic x >-> [set: R] x}.
 Proof. by []. Qed.
@@ -187,7 +185,7 @@ Qed.
 End ene2i.
 
 Section image_interval_continuous.
-Variables (x y : R).
+Context (x y : R).
 Hypothesis (xy : x < y). (* (xy : x <= y) ? *)
 Hypothesis (xyab : `]x, y[ `<=` `]a, b[).
 Hypothesis cfxy : {within `[x, y], continuous f}.
@@ -215,7 +213,9 @@ Qed.
 End image_interval_continuous.
 
 Section ene2iicontinuous.
+
 Import MeasurableR.
+
 Lemma measurable_image_ooitv_nondecreasing_fun (x y : R) :
   x < y -> `]x, y[ `<=` `]a, b[ ->
   {within `[x, y] , continuous f} ->
@@ -301,7 +301,7 @@ have : exists l r, [/\ a <= l, l <= r, r <= b & bigcup_ointsub Z (index n) = `]l
     exact: ge_sup.
   rewrite {1}(_:bigcup_ointsub _ _ = interior (bigcup_ointsub Z (index n))).
     rewrite eqEsubset; split.
-      have := @openE R.
+      have := @openE _ R.
       rewrite eqEsubset => -[+ _].
       apply.
       exact: open_bigcup_ointsub.
@@ -410,33 +410,31 @@ apply/eqP; rewrite eq_le; apply/andP; split.
   apply: (subset_trans HSr).
   apply: subset_bigcap => /= i _.
   exact: image_subset.
-rewrite [leLHS](_:_= mu (\bigcap_i [set f x | x in G i] `\` preimages_gt1 f)).
+rewrite [leLHS](_ : _ = mu (\bigcap_i [set f x | x in G i] `\` preimages_gt1 f)).
   rewrite measureD /=.
-        apply: bigcap_measurable => // k _.
-        exact: measurable_image_open_nondecreasing_fun.
-      exact: is_borel_preimages_gt1_nondecreasing_fun => //.
-    apply: (@le_lt_trans _ _ (mu (f @` G 0%N))).
+  - apply: bigcap_measurable => // k _.
+    exact: measurable_image_open_nondecreasing_fun.
+  - exact: is_borel_preimages_gt1_nondecreasing_fun.
+  - apply: (@le_lt_trans _ _ (mu (f @` G 0%N))).
       apply: le_outer_measure.
       exact: (@bigcap_inf _ _ _ setT).
     apply: (@le_lt_trans _ _ (mu (f @` `]a, b[))).
       apply: le_outer_measure.
       apply: image_subset.
       exact: Gab.
-    rewrite integral_continuous_nondecreasing_itv //.
-        exact: ltW.
-      move: ndf.
+    rewrite integral_continuous_nondecreasing_itv//.
+    + exact: ltW.
+    + move: ndf.
       apply: itv_sub_in2.
       exact: subset_itv_oo_cc.
-    by rewrite -EFinB ltey.
-  rewrite [X in (_ - X)%E](_:_ = 0) ?sube0//.
-  apply/eqP; rewrite eq_le; apply/andP; split.
+    + by rewrite -EFinB ltey.
+  - rewrite [X in (_ - X)%E](_ : _ = 0) ?sube0//.
+    apply/eqP; rewrite eq_le outer_measure_ge0 andbT.
     rewrite [leRHS](_:_ = mu (preimages_gt1 f)).
       apply: esym.
       rewrite countable_lebesgue_measure0//.
       exact: is_countable_preimages_gt1_nondecreasing_fun.
-    apply: le_outer_measure.
-    exact: subIsetr.
-  exact: outer_measure_ge0.
+    by rewrite le_outer_measure.
 exact: le_outer_measure.
 Qed.
 

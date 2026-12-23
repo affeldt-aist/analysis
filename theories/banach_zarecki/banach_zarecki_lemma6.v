@@ -64,7 +64,7 @@ have [Z [Zab cZ isoZ0 Z0 HZ]] : exists Z : set R,
   by exists Z.
 move: (cZ); rewrite Rcompact_boundE => -[clZ ubZ lbZ].
 have cHZ : compact (H @` Z).
-  apply: (@continuous_compact _ _ H Z); last exact: cZ.
+  apply: (@continuous_compact _ _ _ _ H Z); last exact: cZ.
   exact: (continuous_subspaceW Zab).
 pose c : R := inf Z.
 pose d : R := sup Z.
@@ -291,16 +291,21 @@ have lambda_gt0 n : 0 < fine (lambda n).
   apply: lt_le_trans.
   rewrite diam_itv// ?ContItvs.c_le_d//.
   by rewrite EFinB sube_gt0 lte_fin.
-pose unif_part n i : _.-tuple _ :=
-  locked uniform_partition (d_ n i) (c_ n i.+1) (fine (lambda n)).
-pose xs' n := interleave [seq (unif_part n i : list _) | i <- iota 0 n]
+pose unif_subdiv n i : _.-tuple _ :=
+  locked uniform_subdivision (d_ n i) (c_ n i.+1) (fine (lambda n)).
+have sorted_unif_subdiv n i : (i < n.+1)%N -> sorted <%R (unif_subdiv n.+1 i).
+  move=> ni.
+  rewrite /unif_subdiv -lock.
+  apply: sorted_uniform_subdivision => //.
+  exact: ContItvs.dltc.
+pose xs' n := interleave [seq (unif_subdiv n i : list _) | i <- iota 0 n]
                          (reshape (nseq n 1) (behead (list_d n))).
 pose xs n := d_ n 0 :: flatten (xs' n).
-have pcdxs n : itv_partition c d (xs n).
+have pcdxs n : subdivision c d (xs n).
   case: n.
     rewrite /xs.
     rewrite (_ : flatten _ = [::])//.
-    rewrite /itv_partition; split.
+    rewrite /subdivision; split.
       rewrite /= andbT.
       by apply: (le_lt_trans (ContItvs.inf_le_c _ _ _ _ _ _ )) => //; exact: ContItvs.cltd.
     by rewrite /d_ SeqOfItvs.daE SeqOfItvs.a_default.
@@ -322,11 +327,9 @@ have pcdxs n : itv_partition c d (xs n).
       rewrite nth0_flatten_interleave.
       - by rewrite -size_eq0 size_tuple.
       - by rewrite size_map size_iota size_reshape size_nseq.
-      rewrite /unif_part -lock.
+      rewrite /unif_subdiv -lock.
       rewrite nth_map_tuple//.
-      rewrite ltrDl.
-      rewrite mulr_gt0//.
-      by rewrite mulr1 subr_gt0 ContItvs.dltc.
+      by rewrite ltrDl mulr_gt0// mulr1 subr_gt0 ContItvs.dltc.
     apply/sortedP.
     apply: (@lt_sorted_flatten _ _ d) => //.
     - rewrite (eq_all_r (mem_interleave _))//.
@@ -342,9 +345,7 @@ have pcdxs n : itv_partition c d (xs n).
       rewrite all_cat; apply/andP; split.
         apply/allP => _ /mapP[i + ->].
         rewrite mem_iota => /andP[]; rewrite add0n => _ iltn1.
-        rewrite /unif_part -lock.
-        apply: sorted_uniform_partition => //.
-        exact: ContItvs.dltc.
+        exact: sorted_unif_subdiv.
       rewrite reshape_nseq1 ?size_behead ?size_tuple//.
       by apply/allP => _ /mapP[i + ->].
     apply/(sortedP [::]) => i i1xs'.
@@ -382,21 +383,21 @@ have pcdxs n : itv_partition c d (xs n).
           move: oddi; rewrite in22.
           by rewrite !oddS negbK odd_double.
         move=> ->.
-        rewrite [unif_part]lock/= uphalf_double -lock.
-        rewrite /unif_part -lock.
-        apply: head_uniform_partition => //.
+        rewrite [unif_subdiv]lock/= uphalf_double -lock.
+        rewrite /unif_subdiv -lock.
+        apply: head_uniform_subdivision => //.
         by rewrite ContItvs.dltc.
       move=> i2n.
       have ? : (i./2.+2.-1 < n.+2)%N.
         rewrite succnK ltnS ltn_half_double.
         exact: (ltn_trans i2n).
-      apply: (@lb_uniform_partition _ _ (c_ n.+2 i./2.+2) (fine (lambda n.+2))).
+      apply: (@lb_uniform_subdivision _ _ (c_ n.+2 i./2.+2) (fine (lambda n.+2))).
       - exact: ContItvs.dltc.
       - by rewrite lambda_gt0.
       rewrite -nth0.
-      rewrite /unif_part -lock.
+      rewrite /unif_subdiv -lock.
       apply: mem_nth.
-      rewrite size_uniform_partition_gt0//.
+      rewrite uniform_subdivision_gt0//.
       exact: ContItvs.dltc.
     rewrite ifT.
       by rewrite /= eveni.
@@ -408,8 +409,8 @@ have pcdxs n : itv_partition c d (xs n).
       rewrite -ltn_double odd_halfK ?oddS ?eveni//.
       by rewrite !succnK doubleS (ltn_trans in21).
     rewrite nth_behead.
-    rewrite /unif_part -lock.
-    rewrite last_uniform_partition.
+    rewrite /unif_subdiv -lock.
+    rewrite last_uniform_subdivision.
       apply: ContItvs.dltc => //.
         rewrite succnK -ltn_double even_halfK ?eveni// doubleS.
         exact: (ltn_trans in21).
@@ -434,7 +435,7 @@ have pcdxs n : itv_partition c d (xs n).
   rewrite (_ : nth d (list_d n.+1) n.+1 = d_ n.+1 n.+1)//.
   rewrite /d_ SeqOfItvs.daE.
   by rewrite SeqOfItvs.a_default.
-have eq_size_lp_nseq n : size [seq (uniform_partition (d_ n i) (c_ n i.+1)
+have eq_size_lp_nseq n : size [seq (uniform_subdivision (d_ n i) (c_ n i.+1)
              (fine (lambda n)) : seq _) | i <- iota 0 n] =
        size (reshape (nseq (size (behead (list_d n))) 1%N) (behead (list_d n))).
   by rewrite size_map size_iota size_reshape size_nseq size_behead size_tuple.
@@ -463,17 +464,17 @@ have allcd_xs n : all (fun x : R => c <= x <= d) (xs n).
     apply/andP; split.
       rewrite (@le_trans _ _ (d_ n i)) ?ContItvs.inf_le_d//.
       move: xlp.
-      rewrite /unif_part -lock.
-      move/(@lb_uniform_partition _ (d_ n i) (c_ n i.+1))/ltW; apply.
+      rewrite /unif_subdiv -lock.
+      move/(@lb_uniform_subdivision _ (d_ n i) (c_ n i.+1))/ltW; apply.
         rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE/=.
         apply: SeqOfItvs.a_lt_b => // j.
         exact: contiguous_itvs1_lt_contiguous_itvs2.
       exact: lambda_gt0.
     rewrite (@le_trans _ _ (c_ n i.+1))//; last exact: ContItvs.c_le_sup.
     move/(nthP d) : xlp => [j Hj <-{x}].
-    apply: (@itv_partition_le_ub _ _ _ (d_ n i)) => //.
-    rewrite /unif_part -lock.
-    apply: itv_uniform_partition => //.
+    apply: (@subdivision_ge_nth _ _ _ (d_ n i)) => //.
+    rewrite /unif_subdiv -lock.
+    apply: subdivision_uniform_subdivision => //.
     exact: ContItvs.dltc.
   rewrite reshape_nseq1 ?size_behead ?size_tuple// => /mapP[r rdn] ->.
   rewrite mem_seq1 => /eqP ->{x}.
@@ -507,15 +508,15 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
         rewrite (@le_trans _ _ (d_ n k))//.
           rewrite /d_ !SeqOfItvs.daE -/a_ SeqOfItvs.a_nondecreasing//.
           by rewrite (leq_trans _ kn).
-        rewrite -[leRHS]/(nth d (d_ n k :: unif_part n k) l.+1).
-        apply: itv_partition_nth_ge_with_def => //.
-        rewrite /unif_part -lock.
-        apply: itv_uniform_partition => //.
+        rewrite -[leRHS]/(nth d (d_ n k :: unif_subdiv n k) l.+1).
+        apply: subdivision_nth_ge => //.
+        rewrite /unif_subdiv -lock.
+        apply: subdivision_uniform_subdivision => //.
         by rewrite ContItvs.dltc.
       rewrite (@le_trans _ _ (c_ n k.+1))//.
-        apply/(@itv_partition_le_ub _ _ _ (d_ n k)) => //.
-        rewrite /unif_part -lock.
-        apply: itv_uniform_partition => //.
+        apply/(@subdivision_ge_nth _ _ _ (d_ n k)) => //.
+        rewrite /unif_subdiv -lock.
+        apply: subdivision_uniform_subdivision => //.
         exact: ContItvs.dltc.
       exact: ContItvs.c_le_sup.
     rewrite reshape_nseq1 ?size_behead ?size_tuple// => /mapP[k].
@@ -538,8 +539,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
       rewrite mem_cat => /orP[|].
         move=> /mapP[/= i]; rewrite mem_iota leq0n add0n/= => ni ->{z}.
         rewrite -size_eq0 -lt0n.
-        rewrite /unif_part -lock.
-        by rewrite size_uniform_partition_gt0// ContItvs.dltc.
+        rewrite /unif_subdiv -lock.
+        by rewrite uniform_subdivision_gt0// ContItvs.dltc.
       by move=> /mapP[/= i] _ ->.
     + (* all (sorted <=%R) (xs' n) *)
       apply/allP => z.
@@ -549,8 +550,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
       rewrite mem_cat => /orP[|].
         move=> /mapP[/= i]; rewrite mem_iota leq0n add0n/= => ni ->{z}.
         have : d_ n i < c_ n i.+1 by rewrite ContItvs.dltc.
-        move/itv_uniform_partition => /(_ _ (lambda_gt0 n))[+ _].
-        rewrite /unif_part -lock.
+        move/subdivision_uniform_subdivision => /(_ _ (lambda_gt0 n))[+ _].
+        rewrite /unif_subdiv -lock.
         by move/path_ltW/path_sorted.
       by move=> /mapP[i] ? ->.
     + (* sorted (fun s t : seq R => last d s <= head d t) (xs' n) *)
@@ -575,11 +576,11 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
         have : d_ n (uphalf i) < c_ n (uphalf i).+1.
           apply/ContItvs.dltc => //.
           by rewrite ltn_uphalf_double.
-        move/lb_uniform_partition => /(_ _ (lambda_gt0 n)); apply.
+        move/lb_uniform_subdivision => /(_ _ (lambda_gt0 n)); apply.
         rewrite -nth0.
-        rewrite /unif_part -lock.
+        rewrite /unif_subdiv -lock.
         apply/mem_nth.
-        apply: size_uniform_partition_gt0 => //.
+        apply: uniform_subdivision_gt0 => //.
         rewrite ContItvs.dltc//.
         by rewrite ltn_uphalf_double.
       rewrite (nth_map d).
@@ -589,8 +590,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
       rewrite [leRHS]/=.
       rewrite -[leRHS]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] (uphalf i).+1).
       rewrite -tuple_eta -[leRHS]/(d_ n (uphalf i).+1).
-      rewrite /unif_part -lock.
-      rewrite last_uniform_partition//.
+      rewrite /unif_subdiv -lock.
+      rewrite last_uniform_subdivision//.
       rewrite ContItvs.dltc//.
         by rewrite ltn_half_double (ltnW ni).
       rewrite uphalf_half (negPf oddi).
@@ -610,8 +611,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
     rewrite nth_map_iota.
       by rewrite ltn_half_double.
     apply: ltW.
-    rewrite /unif_part -lock.
-    apply: uniform_partition_mesh => //.
+    rewrite /unif_subdiv -lock.
+    apply: uniform_subdivision_mesh => //.
     by apply: ContItvs.dltc => //=; rewrite -double_gt0.
   move=> i i1ltn2 _.
   rewrite (_ : nat_of_ord (Ordinal i1ltn2) = i.+1)//.
@@ -639,8 +640,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
     rewrite (negPf eveni).
     rewrite nth_map_iota.
       by rewrite ltn_half_double ltnW.
-    rewrite /unif_part -lock.
-    rewrite last_uniform_partition.
+    rewrite /unif_subdiv -lock.
+    rewrite last_uniform_subdivision.
       by rewrite ContItvs.dltc// ltn_half_double ltnW.
       by rewrite lambda_gt0.
     rewrite -[nth _ _ _]/(nth d [tuple of thead (list_d n) :: behead (list_d n)] i.+1./2.+1).
@@ -676,8 +677,8 @@ have mesh_xs n : mesh c (xs n) <= fine (lambda n).
   rewrite uphalf_half oddi add1n.
   (* *)
   rewrite ltW//.
-  rewrite /unif_part -lock.
-  rewrite uniform_partition_mesh//.
+  rewrite /unif_subdiv -lock.
+  rewrite uniform_subdivision_mesh//.
   rewrite ContItvs.dltc//=.
   rewrite -ltn_half_double in i1ltn2.
   rewrite (leq_trans _ i1ltn2)//.
@@ -724,12 +725,12 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
   rewrite reshape_nseq1 ?size_behead ?size_tuple// minnn.
   rewrite EFinD addrC leeD//.
     rewrite -sumEFin; apply: lee_sum => /= i _.
-    rewrite (_ : nth d [seq last d s | s <- [seq (unif_part n i0 : seq _) | i0 <- iota 0 n]] i =
+    rewrite (_ : nth d [seq last d s | s <- [seq (unif_subdiv n i0 : seq _) | i0 <- iota 0 n]] i =
                  b_ n i).
     rewrite (nth_map [::]).
       by rewrite size_map size_iota.
     rewrite nth_map_iota => //.
-      rewrite /unif_part -lock last_uniform_partition//.
+      rewrite /unif_subdiv -lock last_uniform_subdivision//.
         by rewrite ContItvs.dltc/=.
       by rewrite /c_ SeqOfItvs.cbE.
     rewrite (_ : (nth d [seq last d s | s <- [seq [:: x] |
@@ -749,22 +750,22 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
     rewrite nth_behead.
     by rewrite -/(SeqOfItvs.d_ _ _ _ _ _ _) SeqOfItvs.daE.
   rewrite -sumEFin; apply: lee_sum => /= i _.
-  rewrite (_ : nth d [seq last d s | s <- [seq (unif_part n i0 : seq _) | i0 <- iota 0 n]] i =
+  rewrite (_ : nth d [seq last d s | s <- [seq (unif_subdiv n i0 : seq _) | i0 <- iota 0 n]] i =
                b_ n i).
     rewrite (nth_map [::]).
       by rewrite !size_map size_iota.
     rewrite nth_map_iota//.
-    rewrite /unif_part -lock.
-    rewrite last_uniform_partition//.
+    rewrite /unif_subdiv -lock.
+    rewrite last_uniform_subdivision//.
       by rewrite ContItvs.dltc/=.
     by rewrite /c_ SeqOfItvs.cbE.
   case: i; case => //.
     rewrite /= => n0.
     rewrite nth_map_iota//.
-    rewrite /unif_part -lock.
+    rewrite /unif_subdiv -lock.
     rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE/=.
     have A_lt_B k : A_ k < B_ k by exact: contiguous_itvs1_lt_contiguous_itvs2.
-    have [] := itv_uniform_partition (SeqOfItvs.a_lt_b d A_lt_B n0) (lambda_gt0 n).
+    have [] := subdivision_uniform_subdivision (SeqOfItvs.a_lt_b d A_lt_B n0) (lambda_gt0 n).
     move=> /path_ltW pl llb.
     apply: variation_le_total_variation => //.
     by rewrite (eqP llb).
@@ -779,14 +780,14 @@ have SV n : ((S_ n)%:E <= V_ n)%E.
     by rewrite -/(SeqOfItvs.d_ _ _ _ _ _ _) SeqOfItvs.daE.
   have A_lt_B k : A_ k < B_ k.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
-  have[] := itv_uniform_partition (SeqOfItvs.a_lt_b d A_lt_B i1ltn) (lambda_gt0 n).
+  have[] := subdivision_uniform_subdivision (SeqOfItvs.a_lt_b d A_lt_B i1ltn) (lambda_gt0 n).
   move=> /path_ltW pl llb.
   apply: variation_le_total_variation.
     rewrite nth_map_iota//.
-    rewrite /unif_part -lock.
+    rewrite /unif_subdiv -lock.
     by rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE.
   rewrite nth_map_iota//.
-  rewrite /unif_part -lock.
+  rewrite /unif_subdiv -lock.
   rewrite /c_ /d_ SeqOfItvs.cbE SeqOfItvs.daE//.
   by rewrite (eqP llb).
 set Vcd : \bar R := total_variation c d f.
@@ -815,7 +816,7 @@ have sz_v n : size (v n) = n.
 have size_v'v n : minn (size (u' n)) (size (v n)) = n.
   by rewrite sz_u' sz_v minnn.
 (* NB: second use of interleave *)
-have pc'd' n : itv_partition c (c_ n n) (interleave (u' n) (v n)).
+have pc'd' n : subdivision c (c_ n n) (interleave (u' n) (v n)).
   split.
     rewrite lt_path_sortedE; apply/andP; split.
       rewrite (eq_all_r (mem_interleave _)) ?sz_u' ?sz_v//.

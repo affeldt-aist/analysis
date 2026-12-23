@@ -5,10 +5,10 @@ From mathcomp Require Import boolp classical_sets functions.
 From mathcomp Require Import cardinality.
 From mathcomp Require Import reals ereal topology normedtype.
 From mathcomp Require Import sequences measure lebesgue_measure realfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import borel_hierarchy absolute_continuity.
-From mathcomp Require Import banach_zarecki_lemma1 banach_zarecki_lemma2.
-From mathcomp Require Import lebesgue_measure_extra.
+From mathcomp Require Import measurable_realfun borel_hierarchy.
+From mathcomp Require Import absolute_continuity bz_analysis_extra.
+From mathcomp Require Import banach_zarecki_lemma1 banach_zarecki_lemma2
+  lebesgue_measure_extra.
 
 (**md**************************************************************************)
 (* # Banach–Zarecki Theorem (lemma 3)                                         *)
@@ -43,8 +43,8 @@ Proof.
 move=> cf ndf lusinNf Z [Zab cZ muZ0].
 have /= mZ : (wlength idfun)^*%mu.-cara.-measurable Z.
   apply: sub_caratheodory.
-  rewrite RGenOpenSets.measurableE//.
-  by apply: compact_measurable => //.
+  rewrite RGenOpenSets.measurableE//=.
+  exact: compact_measurable.
 apply: lusinNf => //.
 exact: compact_measurable.
 Qed.
@@ -61,14 +61,14 @@ Let measurable_setD1 (A : set R) (x : R) :
 Proof.
 move=> mA.
 rewrite setDE.
-apply: measurableI => //.
-apply: measurableC.
+apply/measurableI => //.
+apply/measurableC.
 exact: measurable_set1.
 Qed.
 
 Let image_setD1 (f : R -> R) (A : set R) (x : R) :
-(forall a, (A `\ x) a -> f a != f x) ->
-  f @` (A `\ x) = (f @` A) `\ f x.
+  (forall a, (A `\ x) a -> f a != f x) ->
+    f @` (A `\ x) = (f @` A) `\ f x.
 Proof.
 move=> H.
 rewrite eqEsubset; split.
@@ -108,7 +108,7 @@ Let measurable_image_setD1 (f : R -> R) (A : set R) (x : R) :
 Proof.
 move=> mfA.
 have [Ax|nAx] := pselect (forall a, (A `\ x) a -> f a != f x).
-  by rewrite image_setD1//; apply: measurableD.
+  by rewrite image_setD1//; exact: measurableD.
 by rewrite not_image_setD1.
 Qed.
 
@@ -496,7 +496,7 @@ Lemma image_measure0_Lusin_nondecreasing (F : R -> R) :
   (* increasing means nondecreasing or not? *)
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   (forall Z : set R, Z `<=` `[a, b]%classic ->
-      compact R Z ->
+      compact _ R Z ->
       mu Z = 0 ->
       mu (F @` Z) = 0) ->
   measurable_lusinN `[a, b] F.
@@ -636,7 +636,7 @@ apply: HZ.
 - rewrite /K1 setIC -(setIid `[a, b]%classic) setICA.
   apply: compact_closedI; first exact: segment_compact.
   rewrite closed_setIS; first exact: itv_closed.
-  apply: ((@continuous_closedP (subspace `[a, b]) _ F).1 cF).
+  apply: ((@continuous_closedP _ (subspace `[a, b]) _ _ F).1 cF).
   exact: compact_closed cK.
 - apply/eqP; rewrite -measure_le0/=.
   rewrite -muZ10.
@@ -674,7 +674,7 @@ Lemma image_measure0_Lusin_nondecreasing_isolated0 (F : R -> R) :
   {within `[a, b], continuous F} ->
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   (forall Z : set R, Z `<=` `[a, b]%classic ->
-      compact R Z ->
+      compact _ R Z ->
       isolated Z = set0 (* TODO: change compact to perfect set instead *) ->
       mu Z = 0 ->
       mu (F @` Z) = 0) ->
@@ -770,15 +770,12 @@ wlog : K cK KFZ1' FZ1'Ke' / isolated K = set0.
   by apply: subset_trans KFZ1'.
   rewrite (le_lt_trans _ FZ1'Ke')//.
   rewrite measureD//.
-    by apply: compact_measurable.
+    exact: compact_measurable.
   rewrite [in leRHS]measureD//.
-    by apply: compact_measurable.
-  rewrite leeD//.
-  rewrite leeN2.
-  rewrite setIidr//.
-  rewrite setIidr//.
-    by apply: (subset_trans K0K).
-  by rewrite [leRHS]mK0//.
+    exact: compact_measurable.
+  rewrite leeD// leeN2 setIidr// setIidr//.
+    exact: (subset_trans K0K).
+  by rewrite [leRHS]mK0.
 (* / not in the original proof *)
 move=> isoK0.
 set K1 := `[a, b] `&` F @^-1` K.
@@ -837,7 +834,7 @@ apply: HZ.
 - rewrite /K1 setIC -(setIid `[a, b]%classic) setICA.
   apply: compact_closedI; first exact: segment_compact.
   rewrite closed_setIS; first exact: itv_closed.
-  apply: ((@continuous_closedP (subspace `[a, b]) _ F).1 cF).
+  apply: ((@continuous_closedP _ (subspace `[a, b]) _ _ F).1 cF).
   exact: compact_closed cK.
 - (* not in the original proof *) exact: nondecreasing_cont_isolated.
 - apply/eqP; rewrite -measure_le0/=.
