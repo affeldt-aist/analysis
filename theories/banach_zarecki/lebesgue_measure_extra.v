@@ -7,9 +7,8 @@ From mathcomp Require Import unstable.
 From mathcomp Require Import boolp contra classical_sets functions.
 From mathcomp Require Import cardinality fsbigop interval set_interval.
 From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import real_interval esum measure.
-From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun
-  measurable_realfun realfun exp derive borel_hierarchy.
+From mathcomp Require Import real_interval esum measure real_measure.
+From mathcomp Require Import numfun realfun exp derive borel_hierarchy.
 From mathcomp Require Import bz_analysis_extra absolute_continuity.
 
 Import MeasurableR.
@@ -17,6 +16,7 @@ Import MeasurableR.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldNormedType.Exports.
 
@@ -98,7 +98,6 @@ by rewrite ifT.
 Qed.
 
 End measure_image.
-
 
 Section measurable_squeeze.
 Context {R : realType}.

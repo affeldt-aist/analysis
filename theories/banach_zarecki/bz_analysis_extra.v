@@ -10,7 +10,7 @@ From mathcomp Require Import bz_mathcomp_extra.
 (* # Extensions for MathComp-Analysis                                         *)
 (*                                                                            *)
 (* `cplt_hull P`                                                              *)
-(* : the relative complement of A in convex hull of A                         *)
+(* : "complement hull": the relative complement of A in convex hull of A      *)
 (*                                                                            *)
 (******************************************************************************)
 
@@ -23,6 +23,10 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Lemma bigsetU_open {d} {T : topologicalType d} n (F : (set T)^nat) :
+  (forall i, open (F i)) -> open (\big[setU/set0]_(i < n) F i).
+Proof. by move=> oF; rewrite -(bigcup_mkord n F); exact: bigcup_open. Qed.
 
 Lemma is_subset1P (T : Type) (A : set T) : is_subset1 A ->
   A = set0 \/ exists a, A = [set a].
@@ -43,10 +47,6 @@ case: xgetP => /= [_ -> Aget|].
   exact: A1.
 by case: A0 => s As /(_ s).
 Qed.
-
-(* TODO: not used *)
-Definition is_subset2 {T : eqType} (A : set T) :=
-  exists r s : T, r != s /\ A = [set r; s].
 
 Section inf_sup_lemmas.
 
@@ -175,23 +175,6 @@ Qed.
 
 End bounded_set_lemmas.
 
-Section mv_to_constructive_ereal.
-Context {R : realDomainType}.
-Implicit Types (x y z u a b : \bar R) (r : R).
-
-(* NB: to appear in MCA 1.19.0 (PR 2134) *)
-Lemma bigmaxe_fin_num def (s : seq (\bar R)) : s != [::] ->
-  {in s, forall x, (def <= x)%E /\ x \is a fin_num} ->
-  \big[maxe/def]_(i <- s) i \is a fin_num.
-Proof.
-elim: s => // h [_ _ /(_ h)|h' t ih _ /forall_cons[[defh hfin] h'tfin]].
-  rewrite mem_seq1 => /(_ (eqxx _))[/max_idPl defh hfin].
-  by rewrite big_seq1_id defh.
-by rewrite big_cons -fine_max// ih.
-Qed.
-
-End mv_to_constructive_ereal.
-
 Lemma ereal_le_bigmax_seq2 {R : realType} {T : eqType} (r s : seq T) (F F' : T -> \bar R) :
   (forall i, i \in r -> exists2 j, j \in s & (F i <= F' j)%O) ->
   (\big[maxe/-oo%E]_(i <- r) F i <=
@@ -319,7 +302,6 @@ Section cplt_hull.
 Context {R : realType}.
 Implicit Type (A : set R).
 
-(* complement hull? *)
 Definition cplt_hull A := [set` Rhull A] `\` A.
 
 Lemma cplt_hull0 A : is_interval A -> cplt_hull A = set0.
@@ -533,8 +515,9 @@ Qed.
 
 End open_mem_lemmas.
 
+(* TODO: PR *)
 Lemma finite_seqP_new {T : eqType} A :
-   finite_set A <-> exists2 s : seq T, uniq s & A = [set` s]%fset.
+  finite_set A <-> exists2 s : seq T, uniq s & A = [set` s]%fset.
 Proof.
 elim/eqPchoice: T => T in A *; rewrite finite_fsetP.
 split=> [[X ->]|[s us ->]]; first by exists X.
@@ -654,20 +637,6 @@ Qed.
 End closure_bigcup.
 End closure_bigcup.
 
-(* TODO: not used *)
-Lemma GdeltaIr {d} {T : topologicalType d} (U S : set T) : open U ->
-  Gdelta S -> Gdelta (U `&` S).
-Proof.
-move=> oU [V_ oV {S}->]; exists (fun n => if n == 0 then U else V_ n.-1).
-- by case.
-- by rewrite [RHS](bigcap_splitn 1)/= big_ord1.
-Qed.
-
-(* TODO: not used *)
-Lemma GdeltaIl {d} {T : topologicalType d} (U S : set T) : open U ->
-  Gdelta S -> Gdelta (S `&` U).
-Proof. by move=> oU GS; rewrite setIC; exact: GdeltaIr. Qed.
-
 Lemma isolatedP {d} {T : topologicalType d} (A : set T) (x : T) :
  isolated A x ->
   x \in A /\ exists2 V, open_nbhs x V & V `&` A = [set x].
@@ -682,4 +651,3 @@ apply/seteqP; split => [z [Bz Az]|].
 move=> z/= ?; subst z.
 by move/seteqP : VAx => [_ /(_ x erefl)[Vx Ax]].
 Qed.
-

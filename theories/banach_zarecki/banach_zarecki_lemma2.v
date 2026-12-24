@@ -3,10 +3,9 @@ From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
-From mathcomp Require Import boolp classical_sets functions.
-From mathcomp Require Import cardinality.
+From mathcomp Require Import boolp classical_sets functions cardinality.
 From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import measure lebesgue_measure numfun realfun.
+From mathcomp Require Import measure real_measure numfun realfun.
 From mathcomp Require Import borel_hierarchy absolute_continuity.
 From mathcomp Require Import banach_zarecki_lemma1.
 From mathcomp Require Import bz_analysis_extra lebesgue_measure_extra.
@@ -260,16 +259,12 @@ have Hsurj : set_surj [set n | rat.ratr (index n) \in Z] [set q | rat.ratr q \in
   move: Hind => [_ _].
   rewrite surjE.
   exact.
-have -> := (reindex_bigcup index _ _ _ Hfun Hsurj ).
+rewrite (reindex_bigcup index _ _ _ Hfun Hsurj).
 apply: bigcup_measurable => n nZ.
 have lbZna : lbound (bigcup_ointsub Z (index n)) a.
-  move=> x [A [[_ _ AZ] _]].
-  move=> /AZ/Zab/=.
-  by rewrite in_itv/= => /andP[/ltW].
+  by move=> x [A [[_ _ AZ] _]] /AZ /Zab /= /itvP ->.
 have ubZnb : ubound (bigcup_ointsub Z (index n)) b.
-  move=> x [A [[_ _ AZ] _]].
-  move=> /AZ/Zab/=.
-  by rewrite in_itv/= => /andP[_ /ltW].
+  by move=> x [A [[_ _ AZ] _]] /AZ /Zab /= /itvP ->.
 have neZn : bigcup_ointsub Z (index n) !=set0.
   exists (rat.ratr (index n)).
   rewrite /bigcup_ointsub.
@@ -277,43 +272,40 @@ have neZn : bigcup_ointsub Z (index n) !=set0.
   have e'0 : 0 < e' by [].
   pose e : {posnum R} := PosNum e'0.
   have onb := open_nbhs_ball ((rat.ratr (index n)) : R^o) e.
-  set B := (ball ((rat.ratr (index n)) : R^o) e%:num).
+  set B := ball ((rat.ratr (index n)) : R^o) e%:num.
   have Bn : B (rat.ratr (index n)) by exact: ball_center.
   exists B => //=.
   split => //.
   split.
-  - apply: (@ball_open _ R^o) => //.
-    rewrite /B ball_itv; exact: interval_is_interval.
-  - rewrite /B/e/=.
+  - exact: pseudo_ball_open.
+  - by rewrite /B ball_itv; exact: interval_is_interval.
+  - rewrite /B /e/=.
     near: e'.
     apply: (@open_subball _ R^o) => //.
     by move: nZ; rewrite /= inE.
 have : exists l r, [/\ a <= l, l <= r, r <= b & bigcup_ointsub Z (index n) = `]l, r[%classic].
   exists (inf (bigcup_ointsub Z (index n))), (sup (bigcup_ointsub Z (index n))).
   split.
-        apply: lb_le_inf => //.
-      move: neZn => [z Znz].
-      apply: (@le_trans _ _ z).
-        apply: ge_inf => //.
-        by exists a.
-      apply: ub_le_sup => //.
-      by exists b.
-    exact: ge_sup.
-  rewrite {1}(_:bigcup_ointsub _ _ = interior (bigcup_ointsub Z (index n))).
-    rewrite eqEsubset; split.
-      have := @openE _ R.
-      rewrite eqEsubset => -[+ _].
-      apply.
-      exact: open_bigcup_ointsub.
-    exact: interior_subset.
-  rewrite (@interval_bounded_interior _ (bigcup_ointsub _ _)).
-        exact: is_interval_bigcup_ointsub.
-      by exists a.
-    by exists b.
-  rewrite eqEsubset.
-  by split => x /=; rewrite in_itv/=.
+  - exact: lb_le_inf.
+  - move: neZn => [z Znz].
+    apply: (@le_trans _ _ z).
+      by apply: ge_inf => //; exists a.
+    by apply: ub_le_sup => //; exists b.
+  - exact: ge_sup.
+  - rewrite {1}(_ : bigcup_ointsub _ _ = interior (bigcup_ointsub Z (index n))).
+      rewrite eqEsubset; split.
+        have := @openE _ R.
+        rewrite eqEsubset => -[+ _].
+        apply.
+        exact: open_bigcup_ointsub.
+      exact: interior_subset.
+    rewrite (@interval_bounded_interior _ (bigcup_ointsub _ _)).
+    + exact: is_interval_bigcup_ointsub.
+    + by exists a.
+    + by exists b.
+    + by rewrite eqEsubset; split => x /=; rewrite in_itv.
 move=> [l [r [al + rb]]] ->.
-rewrite le_eqVlt => /orP[/eqP ->|lr].
+rewrite le_eqVlt => /predU1P[->|lr].
   by rewrite set_itvoo0 image_set0.
 have lrab : `]l, r[ `<=` `]a, b[.
   move=> x/=; rewrite 2!in_itv/= => /andP[lx xr]; apply/andP; split.
@@ -321,11 +313,10 @@ have lrab : `]l, r[ `<=` `]a, b[.
   - exact: lt_le_trans rb.
 have cflr : {within `[l, r], continuous f}.
   apply: continuous_subspaceW cf.
-  move=> x/=; rewrite 2!in_itv/= => /andP[lx xr]; apply/andP; split.
-  - exact: le_trans lx.
-  - exact: le_trans rb.
-have := @image_itv_bigcup l r lr lrab cflr.
-move=> [lrs_ [lrs_itv ->]].
+  apply: subset_neitv_oocc => //.
+  apply: (subset_trans lrab).
+  exact: subset_itv_oo_cc.
+have [lrs_ [lrs_itv ->]] := @image_itv_bigcup l r lr lrab cflr.
 apply: bigcupT_measurable => m.
 rewrite -(RhullK (mem_set (lrs_itv m))).
 exact: measurable_itv.

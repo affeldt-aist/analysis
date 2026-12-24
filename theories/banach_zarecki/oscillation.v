@@ -5,7 +5,6 @@ From mathcomp Require Import interval_inference.
 From mathcomp Require Import boolp contra functions classical_sets.
 From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
 From mathcomp Require Import realfun. (*NB: for total_variation*)
-From mathcomp Require Import absolute_continuity. (*TODO: for incl_itv_lb_nat only?*)
 From mathcomp Require Import sequences. (* NB: for <oo notation *)
 From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra merge_extra
   variation_extra seq_of_itvs.
@@ -727,13 +726,10 @@ apply: variation_le_total_variation.
         have [+ _ _ _] := Hxy ord0.
         rewrite /i_/= in_itv/= => /andP[+ _].
         apply: le_lt_trans.
-        apply: (@incl_itv_lb_nat _ a (BRight b) n.+1
-            (fun i => (a_ n.+1 i, b_ n.+1 i)) _ _ ord0) => //.
-          by move=> ?; exact: SeqOfItvs.a_lt_b.
-        move=> j/= jn.
-        rewrite /a_ SeqOfItvs.a_nth/= /b_ SeqOfItvs.b_nth/=.
-        have /= [-> -> _] := @SeqOfItvs.nth_abiE R A B b n.+1 j jn.
-        exact: Iab.
+        apply: (SeqOfItvs.inf_le_a (ltW ab)) => // j.
+        have : `[A j, B j]%classic `<=` `[a, b].
+          by apply: subset_neitv_oocc => //; exact: Iab.
+        by move=> /(_ (A j))/=; rewrite bound_itvE => /(_ (ltW (AB _)))/itvP ->.
       rewrite (nth_map ord0)//.
         by rewrite size_enum_ord.
       rewrite /s0/= (@nth_ord_enum n.+1.*2 ord0 ord0)//=.
@@ -769,9 +765,9 @@ apply: variation_le_total_variation.
         by rewrite -/(nat_of_bool true) -oddi1 -uphalf_half.
       rewrite (sup_itvcc (ltW ab))//.
       apply: SeqOfItvs.b_le_a => // j.
-      apply: (@incl_itv_ub_nat R (BLeft a) b j.+1 (fun i => (A i, B i))) => //.
-        by move=> k kn/=; exact: AB.
-      by move=> k kn/=; exact: Iab.
+      have : `[A j, B j]%classic `<=` `[a, b].
+        by apply: subset_neitv_oocc => //; exact: Iab.
+      by move=> /(_ (B j))/=; rewrite bound_itvE => /(_ (ltW (AB _)))/itvP ->.
     rewrite (_ : odd i = odd i.-1.+1).
       by rewrite prednK// lt0n.
     rewrite oddS eveni1/=.
@@ -805,16 +801,11 @@ apply: variation_le_total_variation.
   have [_ + _ _] := Hxy n1.
   rewrite /i_/= in_itv/= => /andP[_].
   move/lt_le_trans; apply.
-  rewrite /b_ SeqOfItvs.b_nth.
-  rewrite (and3proj2 (SeqOfItvs.nth_abiE _ _ _ _))//.
-  rewrite -SeqOfItvs.idx_nth.
-  apply: (@incl_itv_ub_nat R (BLeft a) b (SeqOfItvs.idx A B n.+1 n).+1
-       (fun i => (A i, B i))) => //.
-    by move=> k kn/=; exact: AB.
-  by move=> k kn/=; exact: Iab.
+  apply: SeqOfItvs.b_le_sup => // i.
+  have := subset_neitv_oocc (AB i) (Iab i).
+  by move=> /(_ (B i))/=; rewrite bound_itvE => /(_ (ltW (AB _)))/itvP ->.
 by rewrite /s last_rcons.
 Unshelve. all: end_near. Qed.
-
 
 Section omega_max.
 Context {R : realType}.

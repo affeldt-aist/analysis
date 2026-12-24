@@ -6,9 +6,8 @@ From mathcomp Require Import ssrint interval archimedean perm finmap.
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals convex topology normedtype ereal sequences.
-From mathcomp Require Import derive measure lebesgue_measure numfun realfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import bz_analysis_extra interleave merge_extra.
+From mathcomp Require Import derive measure numfun realfun real_measure.
+From mathcomp Require Import bz_analysis_extra borel_hierarchy interleave merge_extra.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -19,6 +18,18 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Lemma GdeltaIr {d} {T : topologicalType d} (U S : set T) : open U ->
+  Gdelta S -> Gdelta (U `&` S).
+Proof.
+move=> oU [V_ oV {S}->]; exists (fun n => if n == 0 then U else V_ n.-1).
+- by case.
+- by rewrite [RHS](bigcap_splitn 1)/= big_ord1.
+Qed.
+
+Lemma GdeltaIl {d} {T : topologicalType d} (U S : set T) : open U ->
+  Gdelta S -> Gdelta (S `&` U).
+Proof. by move=> oU GS; rewrite setIC; exact: GdeltaIr. Qed.
 
 Lemma reshape_index_cons {T} i (x : seq T) (sh : seq (seq T)) :
   (i < size x)%N -> reshape_index (shape (x :: sh)) i = 0%N.

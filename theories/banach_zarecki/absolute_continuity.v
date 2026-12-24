@@ -695,8 +695,6 @@ Qed.
 
 End locally_finite.
 
-(* NB: work starts here *)
-
 Lemma measure_is_completeP {d} {T : measurableType d} {R : realType}
   (mu : {measure set T -> \bar R}) :
   measure_is_complete mu <->
@@ -710,73 +708,6 @@ Qed.
 (*mu^*(A)=0 -> A satisfies caratheodory criterion
 
 https://math.stackexchange.com/questions/2913728/complete-measures-and-complete-sigma-algebras*)
-
-(* TODO: this is more related to ordering of lists of bounds rather than abs cont, mv elsewhere?*)
-Section for_abs_cont.
-Context {R : realType}.
-
-Let incl_itv_lb a (b : itv_bound R) (B : nat -> R * R) :
-  (forall i, (B i).1 < (B i).2) ->
-  (forall i, `](B i).1, (B i).2[ `<=`
-             [set` Interval (BLeft a) b] (*NB: closed on the left*)) ->
-  forall i, a <= (B i).1.
-Proof.
-move=> B12 Bab i; rewrite leNgt; apply/negP => Bi1a.
-have := Bab i.
-move=> /(_ (((B i).1 + minr a (B i).2)/2)).
-rewrite /= !in_itv/= midf_lt//=; first by rewrite lt_min Bi1a B12.
-have : ((B i).1 + minr a (B i).2) / 2 < (B i).2.
-  by rewrite ltr_pdivrMr// mulr_natr mulr2n ltr_leD// ge_min lexx orbT.
-move=> /[swap] /[apply] /andP[+ _].
-rewrite ler_pdivlMr// mulr_natr mulr2n leNgt => /negP; apply.
-by rewrite ltr_leD// ge_min lexx.
-Qed.
-
-Lemma incl_itv_lb_nat a (b : itv_bound R) n (B : nat -> R * R) :
-  (forall i, (i < n)%N -> (B i).1 < (B i).2) ->
-  (forall i, (i < n)%N -> `](B i).1, (B i).2[ `<=`
-             [set` Interval (BLeft a) b] (*NB: closed on the left*)) ->
-  forall i, (i < n)%N -> a <= (B i).1.
-Proof.
-move: n => [_ _ []//|n] H1 H2 i ni.
-have /= := (@incl_itv_lb a b (B \o @inord n) _ _ (Ordinal ni)).
-rewrite inordK//; apply => j.
-- exact: H1.
-- exact: H2.
-Qed.
-
-Let incl_itv_ub (a : itv_bound R) b (B : nat -> R * R) :
-  (forall i, (B i).1 < (B i).2) ->
-  (forall i, `](B i).1, (B i).2[ `<=`
-              [set` Interval a (BRight b)] (*NB: closed on the right*)) ->
-  forall i, (B i).2 <= b.
-Proof.
-move=> B12 Bab i; rewrite leNgt; apply/negP => Bi2b.
-have := Bab i.
-move=> /(_ ((maxr (B i).1 b + (B i).2)/2)).
-rewrite /= !in_itv/= midf_lt//=; first by rewrite gt_max Bi2b B12.
-rewrite andbT.
-have : (B i).1 < (maxr (B i).1 b + (B i).2) / 2.
-  by rewrite ltr_pdivlMr// mulr_natr mulr2n ler_ltD// le_max lexx.
-move=> /[swap] /[apply] /andP[_].
-rewrite ler_pdivrMr// mulr_natr mulr2n leNgt => /negP; apply.
-by rewrite ler_ltD// le_max lexx orbT.
-Qed.
-
-Lemma incl_itv_ub_nat (a : itv_bound R) b n (B : nat -> R * R) :
-  (forall i, (i < n)%N -> (B i).1 < (B i).2) ->
-  (forall i, (i < n)%N -> `](B i).1, (B i).2[ `<=`
-              [set` Interval a (BRight b)] (*NB: closed on the right*)) ->
-  forall i, (i < n)%N -> (B i).2 <= b.
-Proof.
-move: n => [_ _ []//|n] H1 H2 i ni.
-have /= := (@incl_itv_ub a b (B \o @inord n) _ _ (Ordinal ni)).
-rewrite inordK//; apply => j.
-- exact: H1.
-- exact: H2.
-Qed.
-
-End for_abs_cont.
 
 Lemma disjoint_itv_le {R : realType } (a b c d : R) : (a < b)%R -> (c < d)%R ->
   `]a, b[%classic `&` `]c, d[%classic = set0 -> (b <= c \/ d <= a)%R.
@@ -1919,15 +1850,11 @@ Lemma discontinuityP1 {R : realType} (f : R -> R) (r : R) :
 Proof.
 rewrite /discontinuity => -[fl fr lr].
 move=> /left_right_continuousP [fl' fr'].
-have flr : f r = lim (f x @[x --> r^'-]).
-  exact/esym/cvg_lim.
-have frr : f r = lim (f x @[x --> r^'+]).
-  exact/esym/cvg_lim.
+have flr : f r = lim (f x @[x --> r^'-]) by exact/esym/cvg_lim.
+have frr : f r = lim (f x @[x --> r^'+]) by exact/esym/cvg_lim.
 move/cvg_ex : fl => [a fa].
-have H1 : f r = a.
-  exact: (cvg_unique _ fl' fa).
+have H1 : f r = a by exact: (cvg_unique _ fl' fa).
 move/cvg_ex : fr => [b fb].
-have H2 : f r = b.
-  exact: (cvg_unique _ fr' fb).
+have H2 : f r = b by exact: (cvg_unique _ fr' fb).
 by move: lr; rewrite -flr -frr eqxx.
 Qed.

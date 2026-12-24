@@ -1,11 +1,9 @@
 From HB Require Import structures.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean.
-From mathcomp Require Import boolp classical_sets functions.
-From mathcomp Require Import cardinality.
-From mathcomp Require Import reals ereal topology normedtype.
-From mathcomp Require Import sequences measure lebesgue_measure realfun.
-From mathcomp Require Import measurable_realfun borel_hierarchy.
+From mathcomp Require Import boolp classical_sets functions cardinality.
+From mathcomp Require Import reals ereal topology normedtype sequences.
+From mathcomp Require Import measure real_measure realfun borel_hierarchy.
 From mathcomp Require Import absolute_continuity bz_analysis_extra.
 From mathcomp Require Import banach_zarecki_lemma1 banach_zarecki_lemma2
   lebesgue_measure_extra.
@@ -166,7 +164,7 @@ have : limit_point K y.
   by rewrite closure_isolated_limit_point isoK0 set0U.
 move/limit_pointP => [y_ [y_K y_neq y_cvg]].
 move=> -[V + VAx].
-move/open_nbhs_nbhs.
+case => oV.
 rewrite /nbhs/= /nbhs_ball_ => -[d /= d0 xdV].
 have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
   have : x \in `[a, b]%classic.
@@ -478,11 +476,6 @@ move=> /eqP /[swap] x'xd; apply/negP.
 by rewrite eq_sym y_neq.
 Qed.
 
-Arguments open : clear implicits.
-Arguments closed : clear implicits.
-Arguments compact : clear implicits.
-Arguments continuous_at : clear implicits.
-
 (* lemma3 (converse) *)
 (* NB: 1. In Hypothesis, "F is increasing" means nondecreasing or not?        *)
 (*     2. In wlog step, "Gdelta-type" means Gdelta set?                       *)
@@ -496,7 +489,7 @@ Lemma image_measure0_Lusin_nondecreasing (F : R -> R) :
   (* increasing means nondecreasing or not? *)
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   (forall Z : set R, Z `<=` `[a, b]%classic ->
-      compact _ R Z ->
+      @compact _ R Z ->
       mu Z = 0 ->
       mu (F @` Z) = 0) ->
   measurable_lusinN `[a, b] F.
@@ -674,7 +667,7 @@ Lemma image_measure0_Lusin_nondecreasing_isolated0 (F : R -> R) :
   {within `[a, b], continuous F} ->
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   (forall Z : set R, Z `<=` `[a, b]%classic ->
-      compact _ R Z ->
+      @compact _ R Z ->
       isolated Z = set0 (* TODO: change compact to perfect set instead *) ->
       mu Z = 0 ->
       mu (F @` Z) = 0) ->

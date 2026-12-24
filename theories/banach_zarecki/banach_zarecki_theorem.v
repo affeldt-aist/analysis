@@ -33,17 +33,16 @@ Theorem Banach_Zarecki (f : R -> R) :
   lusinN `[a, b] f ->
   abs_cont a b f.
 Proof.
-move=> cf bvf /lusinNP Lf.
-apply: total_variation_AC => //. (* lemma 8 *)
-apply: Banach_Zarecki_nondecreasing => //. (* lemma 7 *)
+move=> cf bvf /lusinNP Lf; apply: ene8 => //; apply: ene7 => //.
 - exact: total_variation_continuous.
-- move=> x y; rewrite !in_itv /= => /andP[ax xb] /andP[ay yb] xy.
-  apply: fine_le.
-  + apply/(bounded_variationP _ ax); exact:(bounded_variationl _ xb).
-  + apply/(bounded_variationP _ ay); exact:(bounded_variationl _ yb).
-  + by apply: (@total_variation_nondecreasing _ _ b); rewrite ?in_itv /= ?ax ?ay.
-- apply: Ene6_direct.ene6_direct => //.
-  exact: Lf.
+- move=> x y xab yab xy; apply: fine_le.
+  + apply/bounded_variationP; first by rewrite (itvP xab).
+    by apply: (@bounded_variationl _ _ _ b); rewrite ?(itvP xab) ?(itvP yab).
+  + apply/bounded_variationP; first by rewrite (itvP yab).
+    by apply: (@bounded_variationl _ _ _ b); rewrite ?(itvP xab) ?(itvP yab).
+  + by apply: (@total_variation_nondecreasing _ _ b);
+      rewrite ?(itvP xab) ?(itvP yab).
+- by apply: Ene6_direct.ene6_direct => //; exact: Lf.
 Qed.
 
 End banach_zarecki.

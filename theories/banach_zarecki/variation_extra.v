@@ -702,7 +702,7 @@ rewrite [in leRHS](@in_itv_partition _ _ (nth b s k) s).
   by rewrite (leq_trans _ ks).
 rewrite (@variation_cat _ (nth b s k))//.
 - exact/ltW/(subdivision_lt_nth _ abs).
-- apply: (@itv_partition_nth_le _ _ a _ _ k.+1) => //.
+- apply: (@subdivision_nth_le _ _ a _ _ k.+1) => //.
   by rewrite (leq_trans ks).
 - apply: subdivisionLP (abs).
     exact: (subdivision_lt_nth _ abs).
@@ -946,7 +946,7 @@ move: a; elim: s => [a'|x s IH a' ps].
 rewrite big_ord_recl/=.
 have pxs := itv_partition_cons ps.
 have a'x : a' <= x by apply: ltW; have [/andP[]] := ps.
-have xb : x <= b by exact: (@itv_partition_nth_le _ _ _ _ s 0).
+have xb : x <= b by exact: (@subdivision_nth_le _ _ _ _ s 0).
 rewrite (total_variationD f a'x xb).
 congr +%E; rewrite (IH x)//.
 by apply: eq_bigr => /= i _; rewrite add0n (set_nth_default x a')// ltnW//= ltnS.
