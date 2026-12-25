@@ -7,7 +7,8 @@ From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals convex topology normedtype ereal sequences.
 From mathcomp Require Import derive measure numfun realfun real_measure.
-From mathcomp Require Import bz_analysis_extra borel_hierarchy interleave merge_extra.
+From mathcomp Require Import borel_hierarchy bz_analysis_extra
+  lebesgue_measure_extra merge_extra interleave.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -18,6 +19,23 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Section not_subset1P.
+
+Lemma not_subset1P {R : realType} (D : set R) (F : {fun D >-> [set: R]}) z :
+  ~ is_subset1 (D `&` F @^-1` [set z]) <->
+  (exists x y, [/\ x != y, D x, D y, F x = z & F y = z]).
+Proof.
+split.
+  move=> /existsNP[x] /existsNP[y].
+  move=> /not_implyP[[/= abx /= FxFr]] /not_implyP[[aby /= FyFr]] /eqP xy.
+  by exists x, y.
+move=> [x [y [xy xab yab FxFr FyFr]]].
+apply/existsNP; exists x; apply/existsNP; exists y.
+by apply/not_implyP; split => //; apply/not_implyP; split => //; exact/eqP.
+Qed.
+
+End not_subset1P.
 
 Lemma GdeltaIr {d} {T : topologicalType d} (U S : set T) : open U ->
   Gdelta S -> Gdelta (U `&` S).
@@ -811,3 +829,404 @@ exact: smallest_convex_set.
 Qed.
 
 End closed_Rhull.
+
+Lemma lebesgue_measureT {R : realType} : (@lebesgue_measure R) setT = +oo%E.
+Proof. by rewrite -set_itvNyy lebesgue_measure_itv. Qed.
+
+Lemma completed_lebesgue_measureE {R : realType} :
+  (@completed_lebesgue_measure R) = (@lebesgue_measure R).
+Proof. by []. Qed.
+
+Lemma completed_lebesgue_measure_itv {R : realType} (i : interval R) :
+  completed_lebesgue_measure ([set` i] : set R) =
+  (if i.1 < i.2 then (i.2 : \bar R) - i.1 else 0)%E.
+Proof.
+transitivity (lebesgue_measure [set` i]); last first.
+  by rewrite lebesgue_measure_itv.
+by rewrite completed_lebesgue_measureE.
+Qed.
+
+Lemma completed_lebesgue_measureT {R : realType} :
+  (@completed_lebesgue_measure R) setT = +oo%E.
+Proof.
+by rewrite -set_itvNyy completed_lebesgue_measure_itv.
+Qed.
+
+Lemma discontinuityP1 {R : realType} (f : R -> R) (r : R) :
+  discontinuity f r -> ~ {for r, continuous f}.
+Proof.
+rewrite /discontinuity => -[fl fr lr].
+move=> /left_right_continuousP [fl' fr'].
+have flr : f r = lim (f x @[x --> r^'-]) by exact/esym/cvg_lim.
+have frr : f r = lim (f x @[x --> r^'+]) by exact/esym/cvg_lim.
+move/cvg_ex : fl => [a fa].
+have H1 : f r = a by exact: (cvg_unique _ fl' fa).
+move/cvg_ex : fr => [b fb].
+have H2 : f r = b by exact: (cvg_unique _ fr' fb).
+by move: lr; rewrite -flr -frr eqxx.
+Qed.
+
+Lemma wlength_idfun_le {R : realType} : forall A, R.-ocitv.-measurable A ->
+  ((@wlength R idfun) A <= ((wlength idfun)^*)%mu A)%E.
+Proof.
+move=> A mA; apply: le_ereal_inf => /= _ [F [mF AF] <-].
+by apply: (wlength_sigma_subadditive idfun mF mA AF).
+Qed.
+
+Lemma measure_is_completeP {d} {T : measurableType d} {R : realType}
+  (mu : {measure set T -> \bar R}) :
+  measure_is_complete mu <->
+  (forall B, measurable B -> mu B = 0 -> forall A, A `<=` B -> measurable A).
+Proof.
+split.
+- by move=> cmu B mB B0 A AB; apply: cmu; exists B.
+- by move=> Hmu A [B [mB B0 AB]]; exact: Hmu AB.
+Qed.
+
+Section outer_measureT.
+Context {R : realType}.
+
+(*
+  ref:https://heil.math.gatech.edu/6337/spring11/section1.1.pdf
+  Lemma 1.17
+*)
+
+Local Notation mu := (((wlength idfun)^*)%mu).
+
+Lemma lee_addltyPr (x : \bar R) : reflect (forall y, y%:E <= x)%E (x == +oo%E).
+Proof.
+apply/(iffP idP) => [/eqP -> y|]; first by rewrite leey.
+move: x => [x lex|//|]; last by move/(_ 0); rewrite leeNy_eq.
+rewrite eq_le leey/= leNgt; apply/negP => xoo.
+have := lex (x + 1); rewrite leNgt => /negP; apply.
+by rewrite lte_fin ltrDl.
+Qed.
+
+Lemma outer_measureT : (mu setT = +oo%E :> \bar R).
+Proof.
+apply/eqP/lee_addltyPr => y /=.
+have [->|y0] := eqVneq y 0; first exact: outer_measure_ge0.
+apply: (@le_trans _ _ (mu (`] (- `|y|)%R, `|y|%R ]%classic : set R)))%E.
+  apply: (@le_trans _ _ (wlength idfun `](- normr y)%R, (normr y)])).
+    rewrite wlength_itv/= lte_fin gtrN ?normr_gt0// opprK.
+    by rewrite -EFinD lee_fin -[leLHS]addr0 lerD// ler_norm.
+  by apply: wlength_idfun_le => //; exists (- normr y, normr y).
+by apply: le_outer_measure.
+Qed.
+
+End outer_measureT.
+
+Section lebesgue_measurable.
+Import MeasurableR.
+Context {R : realType}.
+
+(* {outer_measure set ocitv_type R -> \bar R} ? *)
+(* and not be parsed to (set R -> \bar R) *)
+(* when mue : {outer_measure set (ocitv_type R) -> \bar R},
+ * mue cannot be rewrited by outer_measureT.  *)
+(* caused by instance of measure_extension? *)
+Fail Let mue := (@lebesgue_measure R) : {outer_measure set R -> \bar R}.
+Let mue := (wlength (@idfun R))^*%mu : set R -> \bar R.
+
+Definition lebesgue_measurability (E : set R) :=
+  forall eps : R, 0 < eps -> exists U, [/\ open U,
+  E `<=` U & (mue (U `\` E) <= eps%:E)%E].
+
+Lemma outer_measure0_measurable (A : set R) :
+  mue A = 0 -> lebesgue_measurability A.
+Proof.
+move=> A0.
+(*apply: caratheodory_implies_lebesgue_measurability.
+(*apply: regularity_outer_lebesgue.*)
+  by rewrite [ltLHS]A0.*)
+move=> e e0.
+have [U [oU AU]] := outer_regularity_outer0 A e0.
+rewrite /lebesgue_measure /=.
+rewrite /lebesgue_stieltjes_measure/=.
+rewrite /measure_extension/=.
+rewrite -/mue.
+rewrite A0 add0e => /andP[mU0 mUe].
+exists U; split => //.
+rewrite (le_trans _ mUe)//.
+apply: le_outer_measure.
+exact: subDsetl.
+Qed.
+
+(* TODO: move *)
+Lemma setD_bigcap T (A : set T) (F : (set T)^nat) :
+  \bigcap_i F i `\` A = \bigcap_i (F i `\` A).
+Proof.
+apply/seteqP; split => [x [Fx Ax] k _|x FAx].
+  by split => //; apply: Fx.
+split; last by have [] := FAx 0%N Logic.I.
+by move=> k _; have [] := FAx k Logic.I.
+Qed.
+
+(* NB: maybe duplicate lebesgue_regularity_outer *)
+Lemma Gdelta_lebesgue_measurability_bounded (E : set R) : Gdelta E ->
+  (mue E < +oo%E)%E ->
+  lebesgue_measurability E.
+Proof.
+move=> [] B oB SB mE.
+rewrite /lebesgue_measurability => _/posnumP[e] /=.
+pose delta_0 (i : nat) : R := (2 ^+ i)^-1.
+have delta_0_ge0 (i : nat) : 0 < (2 ^+ i)^-1 :> R by rewrite invr_gt0 exprn_gt0.
+pose U_ (k : nat) := projT1 (cid (outer_regularity_outer0 E (delta_0_ge0 k))).
+have oU_ k : open (U_ k).
+  by rewrite /U_; case: cid => // x/= [].
+have EU_ k : E `<=` U_ k.
+  by rewrite /U_; case: cid => // x/= [].
+have leU_ k : (mue E <= mue (U_ k) <= mue E + (2 ^- k)%:E)%E.
+  by rewrite /U_; case: cid => // x/= [].
+near \oo => k.
+pose Uoo_trunc := \bigcap_(i < k.+1) (U_ i).
+exists Uoo_trunc; split.
+- exact: bigcap_open.
+- exact: sub_bigcap.
+- rewrite [X in (X _ <= _)%E](_ : _ = lebesgue_measure)//.
+  rewrite measureD//=.
+    apply: bigcap_measurable.
+      by exists 0%N.
+    by move=> ? ?; apply: open_measurable.
+    rewrite SB.
+    apply: bigcap_measurable; first by exists 0%N.
+    move=> ? ?.
+    by apply: open_measurable.
+    rewrite (@le_lt_trans _ _ (mue (U_ 0%N)))//.
+      apply: le_outer_measure.
+      apply: bigcap_inf.
+      near: k.
+      by exists 1%N.
+    have /andP[_] := leU_ 0%N.
+    move=> /le_lt_trans; apply.
+    rewrite -exprVn expr0.
+    by rewrite lte_add_pinfty// ltry.
+  rewrite /Uoo_trunc.
+  rewrite lee_subel_addl//.
+  rewrite setIidr//.
+    by apply: sub_bigcap.
+  rewrite (@le_trans _ _ (mue (U_ k)))//.
+    apply: le_outer_measure.
+    by apply: bigcap_inf => /=.
+  have /andP[_] := leU_ k.
+  move=> /le_trans; apply.
+  rewrite leeD2l// lee_fin -div1r.
+  apply/ltW.
+  by near: k; exact: near_infty_natSinv_expn_lt.
+Unshelve. all: by end_near. Qed.
+
+(* Theorem 1.36 in https://heil.math.gatech.edu/6337/spring11/section1.3.pdf *)
+(* TODO: derive lebesgue_measurability from Gdelta *)
+Lemma clebesgue_Gdelta_approximation (E : set R) :
+  exists H : set R,
+  [/\ Gdelta H, E `<=` H,
+  mue E = mue H & lebesgue_measurability H].
+Proof.
+have [Eoo|] := eqVneq (mue E) +oo%E.
+  exists setT; split => //.
+    apply: open_Gdelta.
+    exact: openT.
+  rewrite Eoo /mue outer_measureT; split => //.
+  rewrite /lebesgue_measurability => e e0 /=.
+  exists setT; split => //.
+    exact: openT.
+  by rewrite setDv /mue outer_measure0 lee_fin ltW.
+rewrite -ltey -ge0_fin_numE; first exact: outer_measure_ge0.
+move=> Efin.
+pose delta_0 (i : nat) : R := (2 ^+ i.+1)^-1.
+have delta_0_ge0 (i : nat) : 0 < (2 ^+ i.+1)^-1 :> R by rewrite invr_gt0 exprn_gt0.
+pose U_ (k : nat) := projT1 (cid (outer_regularity_outer0 E (delta_0_ge0 k))).
+have oU_ k : open (U_ k).
+  by rewrite /U_; case: cid => // x/= [].
+have EU_ k : E `<=` U_ k.
+  by rewrite /U_; case: cid => // x/= [].
+have leU_ k : (mue E <= mue (U_ k) <= mue E + (2 ^- k.+1)%:E)%E.
+  by rewrite /U_; case: cid => // x/= [].
+pose Uoo := \bigcap_i (U_ i).
+exists Uoo; split.
+- by exists U_.
+- by apply: sub_bigcap.
+- have H1 : forall k, (mue E <= mue Uoo <= mue E + (delta_0 k)%:E)%E.
+  move=> k.
+  apply/andP; split.
+    apply: le_outer_measure.
+    by apply: sub_bigcap.
+  apply: (@le_trans _ _ (mue (U_ k))).
+    apply: le_outer_measure.
+    by apply: bigcap_inf.
+  by have /andP[] := (leU_ k).
+- apply/eqP; rewrite eq_le; apply/andP; split.
+    apply: le_outer_measure.
+    by apply: sub_bigcap.
+  apply/lee_addgt0Pr => /= _/posnumP[e].
+  rewrite /delta_0 in H1.
+  near \oo => k.
+  have Ek := H1 k.-1.
+  move: Ek => /andP[EUoo UooE].
+  rewrite (le_trans UooE)// leeD2l//.
+  rewrite lee_fin.
+  rewrite -exprVn.
+  rewrite -div1r.
+  rewrite expr_div_n expr1n.
+  rewrite ltW//.
+  rewrite prednK.
+    by near: k; exists 1%N.
+  near: k.
+  by apply: near_infty_natSinv_expn_lt.
+apply: Gdelta_lebesgue_measurability_bounded.
+  rewrite /Gdelta.
+  by exists U_.
+rewrite (@le_lt_trans _ _ (mue (U_ 0%N)))//.
+  apply: le_outer_measure.
+  by apply: bigcap_inf.
+have /andP[_] := leU_ 0%N.
+move=> /le_lt_trans; apply.
+rewrite lte_add_pinfty// ?ltry//.
+by rewrite -ge0_fin_numE//.
+Unshelve. all: by end_near. Qed.
+
+(*
+  ref: https://heil.math.gatech.edu/6337/spring11/section1.2.pdf
+  Definition 1.19 defines "Lebesgue measurable" as
+  forall e>0, exists open U >= E s.t. |U\E|_e <= e
+  the lemma below is the converse of lebesgue_regularity_outer
+  (in lebesgue_measure.v)
+  except that measurability is Lebesgue-measurability
+  which we take here to be Caratheodory-measurability
+*)
+
+(*
+  ref:https://heil.math.gatech.edu/6337/spring11/section1.2.pdf
+  Lemma 1.21
+*)
+
+(* https://heil.math.gatech.edu/6337/spring11/section1.3.pdf *)
+(* Theorem 1.37 (a) => (c) *)
+Lemma lebesgue_measurability_decomp_Gdelta0 (X E : set R):
+  open X -> E `<=` X -> lebesgue_measurability E ->
+  exists (U_ : (set R)^nat) (Z : set R),
+  [/\ (forall n, U_ n `<=` X /\ open (U_ n)),
+    Z `<=` X,
+    mue (U_ n) @[n --> \oo] --> mue E,
+    mue Z = 0 &
+     E = \bigcap_i U_ i `\` Z].
+Proof.
+move=> oX EX mE/=.
+pose delta_0 i : R := (2 ^+ i.+1)^-1.
+have delta_0_ge0 i : 0 < (2 ^+ i.+1)^-1 :> R by rewrite invr_gt0 exprn_gt0.
+have /= := fun k => (mE _ (delta_0_ge0 k)).
+move/choice => [S0 ] /all_and3 [oS0 ES0 mueS0E].
+pose U0_ k := (S0 k `&` X).
+pose U_ k := \bigcap_(i < k.+1) U0_ i; rewrite /= in U_.
+have oU_ k : open (U_ k).
+  by apply: bigcap_open => n; exact: openI.
+have EU_ k : E `<=` U_ k.
+  by apply: sub_bigcap => n/= nk; rewrite subsetI.
+have leU_ k : (mue ((U_ k) `\` E) <= (2 ^- k.+1)%:E)%E.
+  apply: (@le_trans _ _ (mue (U0_ k `\` E))).
+    apply: le_outer_measure.
+    by apply: setSD; apply: bigcap_inf => /=.
+  apply: (@le_trans _ _ (mue (S0 k `\` E))) => //.
+  apply: le_outer_measure.
+  by apply: setSD; exact: subIsetl.
+have UEcvg0 : mue (U_ i `\` E) @[i --> \oo] --> 0%E.
+  apply: (@squeeze_cvge _ _ _ _ (cst 0) _ (fun k => (2 ^- k.+1)%:E)).
+  - apply: nearW => n.
+    by rewrite leU_ outer_measure_ge0.
+   exact: cvg_cst.
+  - rewrite (@cvg_shiftS _ (\bar R) (fun n => (2 ^- n)%:E)).
+    apply: cvg_EFin; first by apply: nearW.
+    rewrite /comp.
+    under eq_cvg do rewrite -exprVn.
+    apply: cvg_expr.
+    rewrite gtr0_norm; first last.
+      rewrite invr_lt1 //.
+        exact: unitf_gt0.
+      by rewrite ltr1n.
+    by rewrite invr_gt0.
+pose Z := \bigcap_i (U_ i) `\` E.
+exists U_, Z; split.
+- move=> n; split.
+    rewrite /U_ bigcapIl //.
+    by exists 0%N.
+  rewrite /U_ bigcapIl; first by exists 0%N.
+  by apply: openI => //; exact: bigcap_open.
+- apply: (subset_trans (@subDsetl _ _ _)).
+  under eq_bigcapr do (rewrite /U_ bigcapIl; first by exists 0%N).
+  rewrite bigcapIl; first by exists 0%N.
+  exact: subIsetr.
+- have [Eoo|] := eqVneq (mue E) +oo%E.
+    apply: cvg_near_cst.
+    apply/nearW => n.
+    apply/eqP; rewrite eq_le Eoo leey/= -Eoo.
+    exact: le_outer_measure.
+  rewrite -ltey => Elty.
+  rewrite (_ : mue = completed_lebesgue_measure) //.
+  rewrite (_ : _ E = completed_lebesgue_measure (\bigcap_i U0_ i)).
+    rewrite -[LHS]add0e.
+    have /cvg_lim <- // := UEcvg0.
+    (* ? *)
+    have -> : (limn (fun i : nat => mue (U_ i `\` E)) =
+        mue (\bigcap_i (U_ i) `\` E)).
+      apply/cvg_lim => //=.
+      rewrite setD_bigcap.
+      have := @nonincreasing_cvg_measure _ _ _ (@lebesgue_measure R) (fun i => U_ i `\` E).
+      rewrite (_ : lebesgue_measure = mue)//.
+      apply => //.
+      + rewrite /U_ bigcap1.
+        rewrite /U0_.
+        rewrite setDE setIAC -setDE.
+        rewrite (@le_lt_trans _ _ (mue (S0 0%N `\` E)))//.
+          apply: le_outer_measure.
+          exact: subIsetl.
+        by rewrite (le_lt_trans (mueS0E _))// ltry.
+      + move=> i.
+        apply: measurableD.
+          by apply: open_measurable.
+        admit. (* measurable E *)
+      + admit. (* measurable E *)
+      + move=> m n mn.
+        apply/subsetPset; apply: setSD => x H k h.
+        apply: H => //.
+        red.
+        red in h.
+        by rewrite (leq_trans h).
+    admit.
+  rewrite /U_.
+  rewrite (cvg_shiftS (fun n => completed_lebesgue_measure (\bigcap_(i < n) U0_ i))).
+  apply: (@cvg_measure_bigcap _ _ R completed_lebesgue_measure U0_).
+    move=> /= n.
+    apply: sub_caratheodory; apply: open_measurable.
+      exact: openI.
+    split => /=; first exact: sigma_algebra_measurable.
+    by move=> A oA; rewrite RGenOpenSets.measurableE//=; exact: sub_sigma_algebra.
+  apply: (@le_lt_trans _ _ (mue (S0 0))).
+    apply: le_outer_measure.
+    exact: subIsetl.
+  apply: (@le_lt_trans _ _ (mue E + (delta_0 0)%:E)%E).
+    rewrite -(setUIDK (S0 0%N) E).
+    rewrite (le_trans (outer_measureU2 mue _ _))//.
+    by rewrite setIidr // leeD2l.
+  apply: lte_add_pinfty.
+    exact: Elty.
+  exact: ltey.
+- apply/eqP.
+  rewrite eq_sym eq_le; apply/andP; split.
+    exact: outer_measure_ge0.
+  move: (UEcvg0).
+  move/cvg_lim => <- //.
+  apply: lime_ge.
+    by apply/cvg_ex; exists 0.
+  apply: nearW => n.
+  apply: le_outer_measure.
+  apply: setSD.
+  exact: bigcap_inf.
+- rewrite setDD.
+  rewrite eqEsubset; split.
+    rewrite subsetI; split; last exact: subset_refl.
+    apply: sub_bigcap => n _.
+    exact: EU_.
+  exact: subIsetr.
+Unshelve. all: end_near. Abort.
+
+End lebesgue_measurable.

@@ -25,18 +25,18 @@ Lemma ene8 {R : realType} a b (f : R -> R) : a < b ->
   abs_cont a b (fine \o (total_variation a ^~ f)) -> abs_cont a b f.
 Proof.
 move=> ab BVf + e => /(_ e)[d ACf].
-exists d => n B HB; have {ACf} := ACf n B HB.
+exists d => n A B HB; have {ACf} := ACf n A B HB.
 move: HB => [B12Bab] tB sumBd sumfBe.
 rewrite (le_lt_trans _ sumfBe)//; apply: ler_sum => /= i _.
 have [B12] := B12Bab i (ltn_ord i).
 move/(subset_neitv_oocc B12) => Bab.
-have [aBi1 Bi2b] : a <= (B i).1 /\ (B i).2 <= b.
+have [aBi1 Bi2b] : a <= A i /\ B i <= b.
   split.
-  - have /= := Bab (B i).1.
+  - have /= := Bab (A i).
     by rewrite bound_itvE => /(_ (ltW B12))/itvP ->.
-  - have /= := Bab (B i).2.
+  - have /= := Bab (B i).
     by rewrite bound_itvE => /(_ (ltW B12))/itvP ->.
-have bv1 : total_variation a (B i).1 f \is a fin_num.
+have bv1 : total_variation a (A i) f \is a fin_num.
   apply/(bounded_variationP f aBi1)/(@bounded_variationl _ _ _ b) => //.
   by rewrite (le_trans _ Bi2b)// ltW.
 rewrite [leRHS]ger0_norm.

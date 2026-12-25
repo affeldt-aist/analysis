@@ -233,7 +233,7 @@ End contiguous_intervals_lemmas.
 
 Section lemmas_for_contiguous_intervals_support.
 Context {R : realType}.
-Local Notation mu := (@completed_lebesgue_measure R).
+Local Notation mu := (@lebesgue_measure R).
 
 Lemma is_subset1_countable (A : set R) : is_subset1 A -> countable A.
 Proof.

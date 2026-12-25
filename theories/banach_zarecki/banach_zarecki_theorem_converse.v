@@ -8,7 +8,7 @@ From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals topology normedtype ereal sequences derive.
 From mathcomp Require Import measure real_measure borel_hierarchy.
 From mathcomp Require Import numfun realfun measurable_realfun bz_mathcomp_extra.
-From mathcomp Require Import bz_analysis_extra.
+From mathcomp Require Import bz_analysis_extra lebesgue_measure_extra.
 From mathcomp Require Import absolute_continuity variation_extra.
 From mathcomp Require Import banach_zarecki_lemma2.
 From mathcomp Require Import banach_zarecki_lemma3 banach_zarecki_lemma5.
@@ -474,7 +474,7 @@ apply/continuous_within_itvccP => //; split.
   have [|] := leP z x.
     rewrite le_eqVlt => /predU1P[<-|zx].
       by rewrite subrr normr0.
-    move: (acfe 1%N (fun => (z, x))).
+    move: (acfe 1%N (fun => z) (fun => x)).
     rewrite !big_ord1/=; apply; split.
     + move=> _ _; split => //.
       apply: subset_itv; rewrite bnd_simp.
@@ -487,7 +487,7 @@ apply/continuous_within_itvccP => //; split.
     by rewrite ltrBlDl -ltrBlDr.
   move=> xz.
   rewrite distrC.
-  have := (acfe 1%N (fun => (x, z))).
+  have := acfe 1%N (fun => x) (fun => z).
   rewrite !big_ord1/=; apply; split.
   + move=> _ _; split => //.
     apply: subset_itv; rewrite bnd_simp.
@@ -502,7 +502,7 @@ apply/continuous_within_itvccP => //; split.
   have [d acfe] := acf (PosNum e0).
   near=> N.
   rewrite /ball/= distrC.
-  move: (acfe 1%N (fun => (a, u N))).
+  move: (acfe 1%N (fun => a) (fun => u N)).
   rewrite !big_ord1/=; apply; split.
   + move=> ? _; split => //.
     apply: subset_itv; rewrite bnd_simp//.
@@ -519,7 +519,7 @@ apply/continuous_within_itvccP => //; split.
   have [d acfe] := acf (PosNum e0).
   near=> N.
   rewrite /ball/=.
-  move: (acfe 1%N (fun => (u N, b))).
+  move: (acfe 1%N (fun => u N) (fun => b)).
   rewrite !big_ord1/=; apply; split.
   + move=> ? _; split => //.
     apply: subset_itv; rewrite bnd_simp//.
@@ -569,8 +569,8 @@ apply: lte_sum_pinfty; case; case.
   rewrite lte_fin.
   rewrite big_mkord.
   apply: (acf1 (size s)
-  (fun i => ((nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i),
- (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i.+1)))).
+  (fun i => (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i))
+  (fun i => (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i.+1))).
   split.
   - move=> i ilts; split => /=.
       have [/pathP + _] := ps.
@@ -632,9 +632,10 @@ rewrite lte_fin.
 rewrite big_mkord.
 apply: (acf1 (size s)
 (fun n0 =>
- ((nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
-           (a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R :: s) n0),
- (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s n0)))).
+ (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
+           (a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R :: s) n0))
+(fun n0 =>
+ (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s n0))).
 rewrite/=; split.
 - have [paths /eqP lasts] := ps.
   case => [s0|i ilts]; split.
@@ -910,7 +911,7 @@ have : forall i, exists x, x \in closure [set` I i] /\
     ereal_inf ((EFin \o f) @` [set` I i]) = (f x)%:E.
   admit.
 move/choice => [xm /all_and2 [xmI xmE]].
-have/= := acfe n (fun i => (xM i, xm i)).
+have/= := acfe n xM xm.
 Admitted.
 
 Theorem Banach_Zarecki_converse (f : R -> R) :

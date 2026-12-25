@@ -293,3 +293,154 @@ split.
 Qed.
 
 End perfect_set_rm.
+
+
+Section lebesgue_regularity_outer_inf.
+Local Close Scope ereal_scope.
+Context {R : realType}.
+Notation mu := (@lebesgue_measure R).
+
+(* Theorem 1.17, https://heil.math.gatech.edu/6337/spring11/section1.1.pdf *)
+Lemma outer_regularity_outer0 (E : set R) (e : R) : (e > 0)%R ->
+  exists U : set R, [/\ open U, E `<=` U & (mu E <= mu U <= mu E + e%:E)%E].
+Proof.
+move=> e0.
+have [U [oU EU mUe]] := @outer_measure_open_le R E e e0.
+exists U; split => //; apply/andP; split.
+  by rewrite le_outer_measure.
+exact: mUe.
+Qed.
+
+(* Theorem 1.17 https://heil.math.gatech.edu/6337/spring11/section1.1.pdf *)
+(* was outer_regularity_outer *)
+Lemma lebesgue_regularity_outer_inf (E : set R) :
+  mu E = ereal_inf [set mu U | U in [set U | open U /\ E `<=` U]].
+Proof.
+apply/eqP; rewrite eq_le; apply/andP; split.
+- apply: le_ereal_inf => /= r /= [A [oA EA] <-{r}].
+  apply: ereal_inf_le => _ /= [] S_ AS_ <-; exists S_ => //.
+  move: AS_ => [mS_ AS_].
+  by split; [exact: mS_|exact: (subset_trans EA)].
+- apply/lee_addgt0Pr => /= e e0.
+  have [U [oU EU /andP[UE UEe]]] := outer_regularity_outer0 E e0.
+  apply: ge_ereal_inf => /=.
+  exists (mu U) => //.
+  by exists U.
+Qed.
+
+End lebesgue_regularity_outer_inf.
+
+Lemma cvg_half {R : realType} : (2^-1 ^+ x) @[x --> \oo] --> (0 : R).
+Proof.
+rewrite (_:(fun n => (2^-1 ^+ n)) = (fun n => geometric 1 2^-1 n)).
+   apply: funext => n.
+   by rewrite /geometric/= mul1r.
+apply: cvg_geometric.
+rewrite ger0_norm// invf_lt1//.
+exact: ltr1n.
+Qed.
+
+Section lebesgue_measure_Gdelta_approx.
+Context {R : realType}.
+
+Let mue := (wlength (@idfun R))^*%mu : set R -> \bar R.
+
+Lemma lebesgue_measure_Gdelta_approx (Z : set R) :
+  (mue Z < +oo)%E ->
+  exists U : (set R)^nat, [/\ (lebesgue_measure (U 0%N) < +oo)%E,
+    (forall k, Z `<=` U k), (forall k, open (U k)),
+    {homo U : n m / (n <= m)%N >-> (m <= n)%O} &
+    mue Z = mue (\bigcap_k U k)].
+Proof.
+move=> Zoo.
+pose delta_ k := 2^-1 ^+ k :> R.
+have delta_gt0 k : 0 < delta_ k by rewrite exprn_gt0.
+pose Us : set (set R) := [set U | open U /\ Z `<=` U].
+have mUfin : ereal_inf [set mue U | U in Us] \is a fin_num.
+  by rewrite -lebesgue_regularity_outer_inf ge0_fin_numE.
+have := fun k => (@exists2P _ _ _).1
+  (@lb_ereal_inf_adherent _ [set mue U | U in Us] _ (delta_gt0 k) mUfin).
+move/(@choice _ _ (fun k x => [set mue U | U in Us] x /\
+     (x < ereal_inf [set mue U | U in Us] + (delta_ k)%:E)%E)).
+move=> [e_] /all_and2[/= + einf].
+under [X in X -> _]eq_forall do rewrite exists2E.
+move=> /choice[U_].
+move=> /all_and2[/all_and2[oU ZU] mUe].
+pose V_ := fun n => \bigcap_(i < n.+1) U_ i.
+have niV : {homo V_ : n m / (n <= m)%N >-> (m <= n)%O}.
+  apply/nonincreasing_seqP => n.
+  rewrite /V_ !bigcap_mkord.
+  rewrite big_ord_recr/= subsetEset.
+  exact: subIsetl.
+exists V_; split.
+- rewrite /V_ bigcap1.
+  rewrite (_: lebesgue_measure = mue)//.
+  rewrite mUe.
+  apply: (lt_trans (einf 0)).
+  apply: lte_add_pinfty; last exact: ltry.
+  rewrite -ge0_fin_numE//.
+  by apply/ereal_infP => _ [U _ <-]; exact: outer_measure_ge0.
+- by move=> n; exact: sub_bigcap.
+- by move=> n; exact: bigcap_open.
+- exact: niV.
+- rewrite [X in _ = _ X](_ : _ = \bigcap_i U_ i).
+    rewrite eqEsubset; split.
+      move=> x Hx n _.
+      by apply: (Hx n.+1) => /=.
+    move=> x + n _ k /= kn.
+    exact.
+  have V0oo : (mue (V_ 0%N) < +oo)%E.
+    rewrite /V_ bigcap1 (mUe 0%N) (lt_trans (einf 0%N))//.
+    apply: lte_add_pinfty; last by exact: ltry.
+    by rewrite -lebesgue_regularity_outer_inf.
+  have mV i : measurable (V_ i).
+    apply: bigcap_measurable.
+      by exists 0%N.
+    move=> k /= _.
+    exact: open_measurable.
+  have mIV : measurable (\bigcap_i V_ i) by exact: bigcap_measurable.
+  have pVE n : \bigcap_(i < n) V_ i = \bigcap_(i < n) U_ i.
+    case: n.
+      by rewrite eqEsubset; split.
+    move=> n.
+    rewrite eqEsubset; split.
+      move=> x Vx k/= kn.
+      by apply: (Vx k) => /=.
+    move=> x HU k /= kn m /= mk.
+    apply: (HU m) => /=.
+    exact: leq_trans _ kn.
+  have VE : \bigcap_i V_ i = \bigcap_i U_ i.
+    rewrite eqEsubset; split.
+      move=> x HV n _.
+      apply: (HV n) => //.
+      by rewrite IIS; right.
+    move=> x HU n _ k /= kn.
+    exact: (HU k).
+  rewrite -VE.
+  apply: esym.
+  have mueE : (@lebesgue_measure R) = mue by [].
+  have /cvg_lim VIV := (@cvg_measure_bigcap _ _ _ lebesgue_measure V_ mV V0oo).
+  rewrite -[LHS]VIV//.
+  apply: cvg_lim => //.
+  rewrite -cvg_shiftS.
+  apply: (@squeeze_cvge _ _ _ _ (cst (mue Z)) _ (fun n => mue Z + (delta_ n)%:E)%E).
+  - apply: nearW => n/=; apply/andP; split.
+      apply: le_outer_measure.
+      move=> x Zx k/= _.
+      rewrite /V_/= => i _.
+      exact: ZU.
+    apply: (@le_trans _ _ (mue (U_ n))).
+      rewrite le_outer_measure//.
+      apply: (@subset_trans _ (V_ n)).
+        by apply: bigcap_inf => /=.
+      by apply: bigcap_inf => /=.
+    by rewrite mUe -[X in X Z]mueE lebesgue_regularity_outer_inf ltW.
+  - exact: cvg_cst.
+  - rewrite -{2}(adde0 (mue Z)).
+    apply: cvgeD.
+    + exact: fin_num_adde_defl.
+    + exact: cvg_cst.
+    + by apply: cvg_EFin; [exact: nearW|exact: cvg_half].
+Qed.
+
+End lebesgue_measure_Gdelta_approx.

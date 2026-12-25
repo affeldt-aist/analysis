@@ -24,6 +24,13 @@ Import numFieldNormedType.Exports.
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 
+Lemma bigcap1 T (F : (set T)^nat) : \bigcap_(i < 1) F i = F 0.
+Proof.
+apply/seteqP; split => [x H|x H k].
+  exact: H.
+by rewrite /= ltnS leqn0 => /eqP ->.
+Qed.
+
 Lemma bigsetU_open {d} {T : topologicalType d} n (F : (set T)^nat) :
   (forall i, open (F i)) -> open (\big[setU/set0]_(i < n) F i).
 Proof. by move=> oF; rewrite -(bigcup_mkord n F); exact: bigcup_open. Qed.
@@ -651,3 +658,206 @@ apply/seteqP; split => [z [Bz Az]|].
 move=> z/= ?; subst z.
 by move/seteqP : VAx => [_ /(_ x erefl)[Vx Ax]].
 Qed.
+
+
+Section move_to_realfun.
+Context {R : realType}.
+
+Lemma continuous_nondecreasing_image_itvoo (a b : R) (f : R -> R) :
+  {within `[a, b], continuous f} ->
+  {in `]a, b[ &, {homo f : x y / (x <= y)%O}} ->
+  f @` `]a, b[%classic `<=` `[f a, f b]%classic.
+Proof.
+move=> cf ndf x/= [r rab] <-{x}.
+move: rab; rewrite in_itv/= => /andP[ar rb].
+have [cabf fa fb] := (continuous_within_itvccP f (lt_trans ar rb)).1 cf.
+rewrite in_itv/=; apply/andP; split.
+  move: (fa) => /cvg_lim <-//.
+  apply: limr_le.
+  - apply/cvg_ex; exists (f a).
+    exact: fa.
+  - near=> a0.
+    apply: ndf.
+    + rewrite in_itv/=; apply/andP; split => //.
+      rewrite (le_lt_trans _ rb)//.
+      by near: a0; exact: nbhs_right_le.
+    + by rewrite in_itv/= ar.
+    + by near: a0; apply: nbhs_right_le.
+move: (fb) => /cvg_lim <-//.
+apply: limr_ge.
+- apply/cvg_ex; exists (f b).
+  exact: fb.
+- near=> b0.
+  apply: ndf.
+  + by rewrite in_itv/= ar.
+  + rewrite in_itv/=; apply/andP; split => //.
+    by rewrite (lt_trans ar).
+  + by near: b0; apply: nbhs_left_ge.
+Unshelve. all: by end_near. Qed.
+
+Lemma continuous_nondecreasing_image_itvcc (a b : R) (f : R -> R) :
+  a <= b ->
+  {within `[a, b], continuous f} ->
+  {in `[a, b] &, {homo f : x y / (x <= y)%O}} ->
+  f @` `[a, b] `<=` `[f a, f b]%classic.
+Proof.
+move=> ab cf ndf x/= [r +] <-{x}.
+rewrite in_itv/= => /andP[].
+rewrite le_eqVlt => /predU1P[ar rb|ar].
+  by rewrite in_itv/= ar lexx/= ndf// ?in_itv/= ar lexx ?andbT.
+rewrite le_eqVlt => /predU1P[rb|rb].
+  by rewrite in_itv/= rb lexx/= ndf// ?in_itv//= lexx ?andbT.
+apply: continuous_nondecreasing_image_itvoo => //.
+  by move=> x y xab yab; apply: ndf => //; exact: subset_itv_oo_cc.
+by exists r => //=; rewrite in_itv/= ar.
+Qed.
+
+Lemma continuous_in_nondecreasing_oo_cc (a b : R) (f : R -> R) : a < b ->
+  {within `[a, b] , continuous f} ->
+  {in `]a, b[ &, {homo f : x y / (x <= y)%O}} ->
+  {in `[a, b] &, {homo f : x y / (x <= y)%O}}.
+Proof.
+move=> ab cf ndf.
+have [cf' fxa fxb] := (continuous_within_itvccP f ab).1 cf.
+move=> r x.
+rewrite !in_itv/=.
+have faz z : a < z -> z <= b -> f a <= f z.
+  move=> az zb.
+  move : (fxa) => /cvg_lim => <-//.
+  apply: limr_le.
+    by apply: cvgP fxa.
+  near=> y.
+  have yab : y \in `]a, b[ by rewrite in_itv/=; apply/andP.
+  move: zb; rewrite le_eqVlt; move/predU1P => [-> |zb].
+    move: (fxb) => /cvg_lim <-//.
+    apply: limr_ge.
+      by apply: cvgP fxb.
+    near=> b0.
+    have b0ab : b0 \in `]a, b[ by rewrite in_itv/=; apply/andP.
+    apply: ndf => //.
+    by near: b0; apply: nbhs_left_ge.
+  apply: ndf => //.
+    by rewrite in_itv/= az zb.
+  by near: y; apply: nbhs_right_le.
+have fzb z : a < z -> z < b -> f z <= f b.
+  move=> az zb.
+  move: (fxb) => /cvg_lim <-//.
+  apply: limr_ge.
+    by apply: cvgP fxb.
+  near=> y.
+  have yab : y \in `]a, b[ by rewrite in_itv/=; apply/andP.
+  apply: ndf => //; first by rewrite ?in_itv/=; apply/andP.
+  by near: y; apply: nbhs_left_ge.
+move => /andP[]; rewrite le_eqVlt => /predU1P[<- |].
+  move=> _ /andP[_]; rewrite le_eqVlt => /predU1P[-> _|xb].
+    exact: faz.
+  rewrite le_eqVlt => /predU1P[-> //| ax].
+  by apply: faz; rewrite ?ltW.
+move=> ar _ /andP[_]; rewrite 2!le_eqVlt=> /predU1P[-> |xb] /predU1P[-> |rx]//.
+  by apply: fzb.
+have ax : a < x by apply: lt_trans rx.
+have rb : r < b by apply: lt_trans xb.
+by apply: ndf => //; rewrite ?ltW ?in_itv/= ?ar ?ax.
+Unshelve. all: by end_near. Qed.
+
+Lemma continuous_nondecreasing_image_itvoo_itv (a b : R) (f : R -> R) : a < b ->
+  {within `[a, b] , continuous f} ->
+  {in `]a, b[ &, {homo f : x y / (x <= y)%O}} ->
+  exists b0 b1,
+    f @` `]a, b[%classic =
+    [set x | x \in Interval (BSide b0 (f a)) (BSide b1 (f b))].
+Proof.
+move=> ab cf ndf.
+have ndfcc := continuous_in_nondecreasing_oo_cc ab cf ndf.
+have [cf' fxa fxb] := (continuous_within_itvccP f ab).1 cf.
+have lefab y : f a <= y -> y <= f b -> minr (f a) (f b) <= y <= maxr (f a) (f b).
+  by move=> fax xfb; rewrite ge_min fax /= le_max xfb orbT.
+have ge_fa x : a < x -> x < b -> f a <= f x.
+  by move=> ax xb; apply: ndfcc;  rewrite ?in_itv/= ?lexx ?ltW.
+have le_fb x : a < x -> x < b -> f x <= f b.
+  by move=> ax xb; apply: ndfcc;  rewrite ?in_itv/= ?lexx ?ltW.
+have Hfa : (\forall x \near a^'+, f x = f a)
+      <-> exists2 x : R, x \in `]a, b[ & f x = f a.
+  split; [move=> fa|move=> [r /[dup]rab + fra]; rewrite in_itv/= => /andP[ra _]].
+    near a^'+ => a0.
+    exists a0; first by rewrite in_itv/=; apply/andP.
+    by near: a0; apply: filterS fa => ? ->.
+  near=> a0.
+  apply/eqP; rewrite eq_le; apply/andP; split; last exact: ge_fa.
+  rewrite -fra.
+  apply: ndf => //; first by rewrite in_itv/=; apply/andP.
+  by near: a0; apply: nbhs_right_le.
+have Hfb: (\forall x \near b^'-, f x = f b)
+    <-> exists2 x : R, x \in `]a, b[ & f x = f b.
+  split; [move=> fb|move=> [r /[dup]rab + frb]; rewrite in_itv/= => /andP[_ rb]].
+    near b^'- => b0.
+    exists b0; first by rewrite in_itv/=; apply/andP.
+    by near: b0; apply: filterS fb => ? ->.
+  near=> b0.
+  apply/eqP; rewrite eq_le ; apply/andP; split; first by apply: le_fb.
+  rewrite -frb.
+  apply: ndf => //; first by rewrite ?in_itv/=; exact/andP.
+  by near: b0; apply: nbhs_left_ge.
+have [fa|fa] := pselect (\forall x \near a^'+, f x = f a).
+  have [fb|fb] := pselect (\forall x \near b^'-, f x = f b).
+  - exists true, false; apply/seteqP; split => [x/=|y].
+        move=> [r]; rewrite in_itv/= => /andP[ar rb] <-{x}.
+        by rewrite in_itv/=; apply/andP; split; [apply: ge_fa|apply: le_fb].
+      rewrite /= in_itv/= => /andP[fay yfb].
+      have [r] := (IVT (ltW ab) cf (lefab y fay yfb)).
+      rewrite in_itv => /= /andP[].
+      rewrite !le_eqVlt => /predU1P[<-{r} _ {fay} <- |ar /predU1P[/[swap] <- -> |rb <-]];
+      [exact/Hfa
+      |exact/Hfb
+      |by exists r; rewrite // in_itv/= ar rb].
+  - exists true, true; apply/seteqP; split => [x/=|y].
+        move=> [r /[dup]rab]; rewrite in_itv/= => /andP[ar rb] <-{x}.
+        rewrite in_itv/=; apply/andP; split; first exact: ge_fa.
+        rewrite lt_neqAle; apply/andP; split; last exact: le_fb.
+        apply/negP => /eqP fyb.
+        move/Hfb : fb; apply.
+        by exists r.
+      rewrite /= in_itv/= => /andP[fay yfb].
+      have [r] := (IVT (ltW ab) cf (lefab y fay (ltW yfb))).
+      rewrite in_itv => /= /andP[].
+      rewrite !le_eqVlt => /predU1P[<- _ {fay} <- |ar /predU1P[rb frx|rb fxr]];
+      [exact/Hfa
+      |by subst y r; rewrite ltxx in yfb
+      |by exists r; rewrite // in_itv/= ar rb].
+  have [fb|fb] := pselect (\forall x \near b^'-, f x = f b).
+  - exists false; exists false; apply/seteqP; split => [x/=|y].
+      move=> [r /[dup]rab +]; rewrite in_itv/= => /andP[ar rb] <-{x}.
+      rewrite in_itv/=; apply/andP; split; last exact: le_fb.
+        rewrite lt_neqAle; apply/andP; split; last exact: ge_fa.
+        apply/negP => /eqP far.
+        move/Hfa : fa; apply.
+        by exists r.
+      rewrite /=in_itv/= => /andP[fay yfb].
+      have [r] := (IVT (ltW ab) cf (lefab y (ltW fay) yfb)).
+      rewrite in_itv => /= /andP[].
+      rewrite !le_eqVlt; move/predU1P => [ar _ frx|ar /predU1P[-> <- |rb <-]];
+      [by subst y r; rewrite ltxx in fay
+      |exact/Hfb
+      |by exists r; rewrite // in_itv/= ar rb].
+  - exists false; exists true.
+      rewrite eqEsubset; split => [|y].
+        move=> _ /= [x /[dup]xab + <-]; rewrite in_itv/= => /andP[ax xb].
+        rewrite in_itv/=; apply/andP; split.
+          rewrite lt_neqAle; apply/andP; split; last exact: ge_fa.
+          apply/negP => /eqP fafx.
+          move/Hfa : fa; apply.
+          by exists x.
+        rewrite lt_neqAle; apply/andP; split; last exact: le_fb.
+        apply/negP => /eqP fxfb.
+        move/Hfb : fb; apply.
+        by exists x.
+      rewrite /= in_itv/= => /andP[fay yfb].
+      have [r] := (IVT (ltW ab) cf (lefab y (ltW fay) (ltW yfb))).
+      rewrite in_itv => /= /andP[].
+      rewrite !le_eqVlt => /predU1P[<-{r} _ faeqy|ar /predU1P[rb freqy|rb <-]];
+      [by rewrite faeqy ltxx in fay
+      |by subst r y; rewrite ltxx in yfb
+      |by exists r; rewrite // in_itv/= ar rb].
+Unshelve. all: by end_near. Qed.
+
+End move_to_realfun.
