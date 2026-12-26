@@ -1,5 +1,4 @@
 From HB Require Import structures.
-From Stdlib Require Import Bool.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean perm finmap.
 #[warning="-warn-library-file-internal-analysis"]
@@ -428,7 +427,7 @@ apply/continuous_within_itvccP => //; split.
   have [d'] := acf (PosNum e0).
   set d := minr (minr (x - a) (b - x)) (d'%:num / 4).
   have d0 : 0 < d.
-    rewrite !lt_min -andb_assoc; apply/and3P; split.
+    rewrite !lt_min -andbA; apply/and3P; split.
     + rewrite subr_gt0.
       by move: xab; rewrite in_itv/= => /andP[].
     + rewrite subr_gt0.

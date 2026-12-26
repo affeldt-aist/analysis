@@ -84,6 +84,43 @@ Qed.
 
 End inf_sup_lemmas.
 
+Lemma disjoint_itv_le {R : realType } (a b c d : R) : (a < b)%R -> (c < d)%R ->
+  `]a, b[%classic `&` `]c, d[%classic = set0 -> (b <= c \/ d <= a)%R.
+Proof.
+move=> ab cd abcd.
+have [bc|cb] := leP b c; [by left|right].
+rewrite leNgt; apply/negP => ad.
+move: abcd; rewrite -subset0.
+move/(_ ((maxr a c + minr b d) / 2)); apply; split =>/=.
+  rewrite in_itv /maxr /minr/=.
+  case: ifPn => ac.
+    case: ifPn => bd.
+      rewrite (lt_le_trans ac)//= ?(midf_le (ltW _))//.
+      by rewrite midf_lt//.
+    rewrite (lt_le_trans ac)//= ?(midf_le (ltW _))//.
+    rewrite -leNgt in bd.
+    rewrite (lt_le_trans _ bd)//.
+    by rewrite midf_lt//.
+  rewrite -leNgt in ac.
+  case: ifPn => bd.
+    by rewrite !midf_lt.
+  rewrite -leNgt in bd.
+  rewrite midf_lt//=.
+  rewrite (lt_le_trans _ bd)//.
+  by rewrite midf_lt//.
+rewrite in_itv /maxr /minr/=.
+case: ifPn => ac.
+  case: ifPn => bd.
+    by rewrite midf_lt//= (le_lt_trans _ bd)// midf_le//= ltW.
+  by rewrite midf_lt//= midf_lt//.
+rewrite -leNgt in ac.
+case: ifPn => [bd|].
+  rewrite (le_lt_trans ac)//= ?midf_lt//.
+  by rewrite (le_lt_trans _ bd)// midf_le// ltW.
+rewrite -leNgt => bd.
+by rewrite (le_lt_trans ac) midf_lt.
+Qed.
+
 Lemma image_bigcup_disjoint T U (f : T -> U) I (D : set I)
     (F : I -> set T) :
   trivIset D F -> f @` (\bigcup_(i in D) F i) = \bigcup_(i in D) f @` F i.

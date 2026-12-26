@@ -1,4 +1,5 @@
 From HB Require Import structures.
+From Stdlib Require Import Bool.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean perm finmap.
 #[warning="-warn-library-file-internal-analysis"]
@@ -26,6 +27,141 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Definition ordered_itvs {R : realType} n (A B : R^nat) :=
+  forall i j : 'I_n, (i < j)%N -> B i <= A j.
+
+Module SeqOfItvs0.
+Section ordering.
+Context {R : realType} (A B : R^nat).
+
+Definition lt_itv i j := (i == j) || (B i <= A j).
+
+Definition ordered_indices n : seq nat := sort lt_itv (iota 0 n).
+
+Definition g_nat n : nat -> nat := nth 0 (ordered_indices n).
+
+Lemma g_nat_inj n : {in gtn n &, injective (g_nat n)}.
+Proof.
+move=> /= i j /[!inE] ni nj.
+rewrite /g_nat /= /ordered_indices.
+have : uniq (ordered_indices n) by rewrite sort_uniq// iota_uniq.
+move/uniqP => /(_ 0) /[apply].
+rewrite !inE !size_sort !size_iota.
+exact.
+Qed.
+
+Lemma g_nat_ub n (i : 'I_n) : (g_nat n i < n)%N.
+Proof.
+apply/(@all_nthP _ [pred x | x < n]%N).
+  by apply/allP => x /=; rewrite mem_sort mem_iota add0n leq0n.
+by rewrite size_sort size_iota.
+Qed.
+
+Definition g n : {ffun 'I_n -> 'I_n} := [ffun i => Ordinal (g_nat_ub i)].
+
+Lemma g_inj n : injectiveb (g n).
+Proof.
+apply/injectiveP => /= i j.
+rewrite /g /= !ffunE.
+move/(congr1 val)/g_nat_inj.
+rewrite !inE => /(_ (ltn_ord i) (ltn_ord j)) ij.
+exact/val_inj.
+Qed.
+
+From mathcomp Require Import perm.
+
+Definition permg n : {perm 'I_n} := Perm (g_inj n).
+
+Definition a_ord n : 'I_ n -> R := A \o (fun x => g n x).
+
+Definition a_ n (i : nat) : R := match Bool.bool_dec (i < n)%N true with
+  | left H => a_ord (@Ordinal n _ H)
+  | _ => A 0
+  end.
+
+Lemma ApermgE n (i : 'I_n) : A (permg n i) = a_ n i.
+Proof.
+rewrite /a_; case: Bool.bool_dec => /=; last by rewrite ltn_ord.
+move=> ni; rewrite /a_ord/=; congr A.
+by rewrite unlock/= (_ : Ordinal ni = i)//; exact/val_inj.
+Qed.
+
+Definition b_ord n : 'I_ n -> R := B \o (fun x => g n x).
+
+Definition b_ n (i : nat) : R := match Bool.bool_dec (i < n)%N true with
+  | left H => b_ord (@Ordinal n _ H)
+  | _ => B 0
+  end.
+
+Lemma BpermgE n (i : 'I_n) : B (permg n i) = b_ n i.
+Proof.
+rewrite /b_; case: Bool.bool_dec => /=; last by rewrite ltn_ord.
+move=> ni; rewrite /b_ord/=; congr B.
+by rewrite unlock/= (_ : Ordinal ni = i)//; exact/val_inj.
+Qed.
+
+Lemma a_lt_b n i : (forall i, (i < n)%N -> A i < B i) ->
+  (i < n)%N -> a_ n i < b_ n i.
+Proof.
+move=> AB ni.
+by rewrite /a_ /b_; case: Bool.bool_dec => //= {}ni; exact: AB.
+Qed.
+
+Lemma ordered_itvs n (AB : forall i, (i < n)%N -> A i < B i)
+    (tAB : trivIset `I_n (fun i => `]A i, B i[%classic)):
+  ordered_itvs n (a_ n) (b_ n).
+Proof.
+move=> i j ij.
+rewrite /a_ /b_; case: Bool.bool_dec => [ni|]; last first.
+  by rewrite ltn_ord.
+case: Bool.bool_dec => [nj|]; last by rewrite ltn_ord.
+rewrite /a_ord /b_ord /=.
+suff: lt_itv (g_nat n i) (g_nat n j).
+  rewrite /lt_itv => /predU1P[|].
+    move/g_nat_inj.
+    rewrite !inE ni nj => /(_ erefl erefl) ji.
+    by rewrite ji ltnn in ij.
+  by rewrite /g/= !ffunE/=; exact.
+apply: (@sorted_ltn_nth_in _ _ lt_itv) => //.
+- move=> x y z.
+  rewrite !mem_sort !mem_iota !add0n !leq0n/= => xn yn zn.
+  rewrite /lt_itv => /predU1P[->|yx].
+    move=> /predU1P[->|->].
+      by rewrite eqxx.
+    by rewrite orbT.
+  move=> /predU1P[<-|xz].
+    by rewrite yx orbT.
+  have [->//|yz/=] := eqVneq y z.
+  by rewrite (le_trans yx)// (le_trans _ xz)// ltW//; exact: AB.
+- apply: (@sort_sorted_in _ [pred x | x < n]%N).
+    move=> x y; rewrite !inE => xn yn.
+    rewrite /lt_itv; have [//|/= xy] := eqVneq x y.
+    apply/orP/disjoint_itv_le; [exact: AB..|].
+    by move/trivIsetP : tAB => /(_ (Ordinal xn) (Ordinal yn)); exact.
+  by apply/allP => /= y; rewrite mem_iota leq0n.
+- by rewrite inE size_sort size_iota.
+- by rewrite inE size_sort size_iota.
+Qed.
+
+Lemma sort_keep_trivIset n :
+  trivIset `I_n (fun i => `]A i, B i[%classic) ->
+  trivIset `I_n (fun i => `]a_ n i, b_ n i[%classic).
+Proof.
+move=> tAB.
+apply/trivIsetP => /= i j ni nj ij.
+rewrite /a_ /b_; case: Bool.bool_dec => //= {}ni.
+rewrite /a_ord /b_ord/=; case: Bool.bool_dec => //= {}nj.
+move/trivIsetP : tAB; apply => //=.
+apply: contra ij => /eqP.
+have := g_inj n => /injectiveP g_inj H.
+have /(_ _)/(congr1 val)/eqP := g_inj (Ordinal ni) (Ordinal nj).
+apply.
+exact/val_inj.
+Qed.
+
+End ordering.
+End SeqOfItvs0.
 
 Module SeqOfItvs.
 
