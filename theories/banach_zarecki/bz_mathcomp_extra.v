@@ -10,6 +10,9 @@ Import Order.TTheory.
 
 Local Open Scope ring_scope.
 
+Lemma Ord_ltn n (i : 'I_n) : Ordinal (ltn_ord i) = i.
+Proof. exact/val_inj. Qed.
+
 Lemma fst_map {T1 T2} (l : seq (T1 * T2)) d1 d2 i :
    (i < size l)%N ->
   (nth (d1, d2) l i).1 = nth d1 (map fst l) i.

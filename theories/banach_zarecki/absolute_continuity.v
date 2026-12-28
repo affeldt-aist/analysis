@@ -500,28 +500,28 @@ split=> [h e|h e].
   have {h}[d h] := h e.
   by exists d => n A B [BS B21 tB] Bd; exact: h.
 have {h}[d h] := h e; exists d => n A B [BS tB Bd].
-pose a_ := SeqOfItvs0.a_ A B n.
-pose b_ := SeqOfItvs0.b_ A B n.
-pose permg := SeqOfItvs0.permg A B n.
+pose a_ := SeqOfItvs.a_ A 0 n.
+pose b_ := SeqOfItvs.b_ A B 0 n.
+pose g := SeqOfItvs.perm_idx A n.
 have -> : \sum_(k < n) `|f (B k) - f (A k)| =
           \sum_(k < n) `|f (b_ k) - f (a_ k)|.
-  rewrite (reindex_onto permg permg^-1%g)//=.
-    by move=> i _; rewrite permKV.
+  rewrite (reindex_onto g g^-1%g)//=; first by move=> i _; rewrite permKV.
   apply/eq_big; first by move=> i; rewrite /= permK eqxx.
-  by move=> i _; rewrite SeqOfItvs0.BpermgE SeqOfItvs0.ApermgE.
+  move=> i _.
+  by rewrite /g /a_ -SeqOfItvs.Aperm /b_ -SeqOfItvs.Bperm Ord_ltn.
 apply: h; split => //.
 - move=> i ni; split.
-    by apply: SeqOfItvs0.a_lt_b => // j jn; exact: (BS _ _).1.
-  rewrite /a_ /b_ /SeqOfItvs0.a_ /SeqOfItvs0.b_; case: Bool.bool_dec => //= {}ni.
-  rewrite /SeqOfItvs0.a_ /SeqOfItvs0.b_ord/=.
+    apply: SeqOfItvs.a_lt_b => // j jn.
+    exact: (BS _ _).1.
+  rewrite /a_ -SeqOfItvs.Aperm /b_ -SeqOfItvs.Bperm.
   exact: (BS _ _).2.
-- by apply: SeqOfItvs0.ordered_itvs => // i /BS[].
-- exact: SeqOfItvs0.sort_keep_trivIset.
+- by apply: SeqOfItvs.ordered_itvs => // i /BS[].
+- exact: SeqOfItvs.sort_keep_trivIset.
 - rewrite [ltLHS](_ : _ = \sum_(k < n) (B k - A k))//.
-  rewrite [RHS](reindex_onto permg permg^-1%g)//=.
-    by move=> i _; rewrite permKV.
+  rewrite [RHS](reindex_onto g g^-1%g)//=; first by move=> i _; rewrite permKV.
   apply/eq_big; first by move=> i; rewrite /= permK eqxx.
-  by move=> i _; rewrite SeqOfItvs0.BpermgE SeqOfItvs0.ApermgE.
+  move=> i _.
+  by rewrite /g /a_ -SeqOfItvs.Aperm /b_ -SeqOfItvs.Bperm Ord_ltn.
 Qed.
 
 End abs_contP.

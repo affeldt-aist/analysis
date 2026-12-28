@@ -1,6 +1,6 @@
 From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrnum.
-From mathcomp Require Import cardinality fsbigop interval.
+From mathcomp Require Import cardinality fsbigop interval perm.
 From mathcomp Require Import interval_inference.
 From mathcomp Require Import boolp contra functions classical_sets.
 From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
@@ -633,7 +633,7 @@ apply: lime_le.
   apply: ereal_nondecreasing_series => // k _ _.
   by rewrite oscillation_ge0.
 near=> n.
-pose a_ := SeqOfItvs.a_ A B b.
+pose a_ := SeqOfItvs.a_ A b.
 pose b_ := SeqOfItvs.b_ A B b.
 pose i_ i := `](a_ n i), (b_ n i)[%classic.
 apply/lee_addgt0Pr => /= e e0.
@@ -651,24 +651,20 @@ have : forall i : 'I_n, exists xy, [/\ i_ i xy.1, i_ i xy.2, xy.1 < xy.2 &
   apply: oscillation_ub => //.
   - exact/SeqOfItvs.a_lt_b.
   - apply: continuous_subspaceW cf.
-    rewrite /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
-    have [-> -> _] := SeqOfItvs.nth_abiE A B b (ltn_ord i).
+    rewrite /a_ /b_ -SeqOfItvs.Aperm -SeqOfItvs.Bperm.
     apply: subset_neitv_oocc => //.
     exact: Iab.
   - rewrite divr_gt0//.
     by near: n; exact: nbhs_infty_gtr.
 move/choice => [xy Hxy].
-have [idx1 [idx_idx1 idx12K idx21K]] := SeqOfItvs.idx_bij A B n.
 rewrite big_mkord.
+pose g := SeqOfItvs.perm_idx A n.
 rewrite (_ : \sum_(i < n) oscillation f (I i) =
              \sum_(i < n) oscillation f (i_ i)).
-  rewrite [LHS](reindex_onto idx1.1 idx1.2)//= big_mkcond/=; apply: eq_bigr => /= i _.
-  rewrite idx12K eqxx /i_ /I /= /a_ SeqOfItvs.a_nth /b_ SeqOfItvs.b_nth.
-  rewrite (and3proj1 (SeqOfItvs.nth_abiE A B _ _))//.
-  rewrite (and3proj2 (SeqOfItvs.nth_abiE A B _ _))//.
-  rewrite -SeqOfItvs.idx_nth.
-  case: i => i hi.
-  by rewrite -idx_idx1.
+  rewrite (reindex_onto g g^-1%g)//=; first by move=> i _; rewrite permKV.
+  apply/eq_big; first by move=> i; rewrite /= permK eqxx.
+  move=> /= i _.
+  by rewrite /i_ /I /= /a_ /b_ -SeqOfItvs.Aperm -SeqOfItvs.Bperm Ord_ltn.
 rewrite -leeBlDr//.
 rewrite (@le_trans _ _ (\sum_(i < n) `|f (xy i).1 - f (xy i).2|%:E))//.
   rewrite [leLHS](_ : _ = \sum_(i < n) (oscillation f (i_ i) - (e / n%:R)%:E))%E.
@@ -764,7 +760,9 @@ apply: variation_le_total_variation.
         rewrite -addn1 addnC.
         by rewrite -/(nat_of_bool true) -oddi1 -uphalf_half.
       rewrite (sup_itvcc (ltW ab))//.
-      apply: SeqOfItvs.b_le_a => // j.
+      apply: SeqOfItvs.b_le_a => //.
+        exact: sub_trivIset tI.
+      move=> j.
       have : `[A j, B j]%classic `<=` `[a, b].
         by apply: subset_neitv_oocc => //; exact: Iab.
       by move=> /(_ (B j))/=; rewrite bound_itvE => /(_ (ltW (AB _)))/itvP ->.
@@ -1261,11 +1259,11 @@ rewrite le_eqVlt => /predU1P[ax|ax].
     by move: ab; rewrite ax xb ltxx.
   subst x.
   rewrite lt_merge_min.
-   by move/order_path_min : pas => /(_ lt_trans).
-   rewrite variationxx leeDl// mule_ge0// omega_max_ge0//.
-   destruct s => //.
-   move/eqP : lsb xb => /= ->.
-   by rewrite ltxx.
+    by move/order_path_min : pas => /(_ lt_trans).
+  rewrite variationxx leeDl// mule_ge0// omega_max_ge0//.
+  destruct s => //.
+  move/eqP : lsb xb => /= ->.
+  by rewrite ltxx.
 rewrite le_eqVlt => /predU1P[xb|xb].
   subst x.
   have bs := last_mem_subdivision abs ab.
