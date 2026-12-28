@@ -1,4 +1,3 @@
-From HB Require Import structures.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean.
 #[warning="-warn-library-file-internal-analysis"]
@@ -18,6 +17,7 @@ From mathcomp Require Import bz_analysis_extra lebesgue_measure_extra.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldNormedType.Exports.
 
@@ -111,18 +111,14 @@ Let finXn n : finite_set (X n).
 Proof.
 apply: contrapT => /infiniteP/pcard_surjP[/= g surjg].
 set h := 'pinv_(fun=> 0) (X n) g.
-
-have Xnh m : X n (h m) by   exact: (surjpinv_image_sub surjg).
+have Xnh m : X n (h m) by  exact: (surjpinv_image_sub surjg).
 have Bh m : preimages_gt1 f (h m) by have [] := Xnh m.
-
 have : (\sum_(n <oo) ((suppre (h n) - infpre (h n))%:E) <= mu `[a, b])%E.
 (* by Uab, ty *)
-  rewrite (@eq_eseriesr _ _
-        (fun n => lebesgue_measure `]infpre (h n), suppre (h n)[)).
+  rewrite (@eq_eseriesr _ _ (fun n => mu `]infpre (h n), suppre (h n)[)).
     move=> k _.
     by rewrite lebesgue_measure_itv /= lte_fin (@infsuppre _ _ (Xnh k)) EFinD.
-  rewrite [leLHS](_ : _ = lebesgue_measure
-        (\bigcup_i `]infpre (h i), suppre (h i)[%classic)).
+  rewrite [leLHS](_ : _ = mu (\bigcup_i `]infpre (h i), suppre (h i)[%classic)).
     apply: cvg_lim => //.
     apply: measure_semi_sigma_additive; last exact: bigcup_measurable.
     - by [].
@@ -168,18 +164,16 @@ rewrite -Hsum lee_nneseries => // k _.
 by have [_ /= /ltW] := Xnh k.
 Unshelve. end_near. Qed.
 
-Lemma is_countable_preimages_gt1_nondecreasing_fun : countable (preimages_gt1 f).
+(* is_countable_preimages_gt1_nondecreasing_fun *)
+Lemma ene2ia : countable (preimages_gt1 f).
 Proof.
 rewrite preimages_gt1_bigcup.
 by apply: bigcup_countable => // n _; exact: finite_set_countable.
 Qed.
 
-Lemma is_borel_preimages_gt1_nondecreasing_fun : measurable (preimages_gt1 f).
- (*TODO: right measurable inferred? *)
-Proof.
-apply: countable_measurable => //.
-by apply: is_countable_preimages_gt1_nondecreasing_fun.
-Qed.
+(* is_borel_preimages_gt1_nondecreasing_fun *)
+Lemma ene2ib : lebesgue_display.-measurable (preimages_gt1 f).
+Proof. by apply: countable_measurable => //; exact: ene2ia. Qed.
 
 End ene2i.
 
@@ -323,73 +317,54 @@ exact: measurable_itv.
 Unshelve. all: end_near. Qed.
 
 (* lemma2 (ii) *)
-Lemma measurable_image_Gdelta_set_nondecreasing_fun Z :
-  {within `[a, b], continuous f} ->
+Lemma ene2ii Z : {within `[a, b], continuous f} ->
   Z `<=` `]a, b[%classic -> Gdelta Z ->
   measurable (f @` Z).
 Proof.
 (* TODO: lemma *)
 have ndf' : {in `[a, b]%classic &, {homo f : n m / n <= m}}.
-  move=> x y.
-  rewrite !inE/= => xab yab.
-  exact: ndf.
+  by move=> x y; rewrite !inE/= => xab yab; exact: ndf.
 have [|] := pselect (Z !=set0); last first.
-  move/set0P/negP/negPn/eqP => -> _ _.
-  by rewrite image_set0.
+  by move/set0P/negP/negPn/eqP => -> _ _; rewrite image_set0.
 move=> Z0 cf + [/= G' oG'].
-move/[swap]; move:Z0; move/[swap] => /[dup]ZG' -> G'0 G'ab.
+move/[swap]; move: Z0 => /[swap] /[dup]ZG' -> G'0 G'ab.
 set G_ := fun i => `]a, b[%classic `&` (G' i).
 have {oG'}oG i : open (G_ i) by exact: openI.
 have {G'0}IG0 : \bigcap_i G_ i !=set0.
   have [x G'x] := G'0.
-  exists x.
-  split.
-    apply: G'ab.
-    exact: G'x.
+  exists x; split.
+    by apply: G'ab; exact: G'x.
   exact: G'x.
 have IGab : \bigcap_i G_ i `<=` `]a, b[.
   apply: subset_trans G'ab.
-  apply: subset_bigcap => i _.
-  exact: subIsetr.
+  by apply: subset_bigcap => i _; exact: subIsetr.
 have -> : \bigcap_i G' i = \bigcap_i G_ i.
-  rewrite bigcapIr.
-    by exists 0%N.
-  by rewrite setIidr//.
-move: G'ab => _.
+  by rewrite bigcapIr; [exists 0%N|rewrite setIidr].
+rewrite {G'ab}.
 have Gab_cc i : G_ i `<=` `[a, b].
-  apply: (@subset_trans _ `]a, b[%classic).
-    exact: subIsetl.
+  apply: (@subset_trans _ `]a, b[%classic); first exact: subIsetl.
   exact: subset_itv_oo_cc.
-have mFG k : measurable [set f x | x in G_ k].
-  apply: measurable_image_open_nondecreasing_fun => //.
-  exact: subIsetl.
-have mIFG : measurable (\bigcap_i [set f x | x in G_ i]) by apply: bigcap_measurable.
+have mFG k : measurable (f @` G_ k).
+  by apply: measurable_image_open_nondecreasing_fun => //; exact: subIsetl.
 have [eq1 eq2] := (@ene1 _ _ _ f nat G_ homof Gab_cc).
 apply: measure_squeeze_measurable eq1 eq2.
-- apply: measurableD.
-    exact: bigcap_measurable.
-  apply: countable_measurable => //.
-  exact: is_countable_preimages_gt1_nondecreasing_fun.
-- exact: mIFG.
+- by apply: measurableD; [exact: bigcap_measurable|exact: ene2ib].
+- exact: bigcap_measurable.
 - rewrite setDD.
-  apply: (@sub_countable _ _ _ (preimages_gt1 f)); last first.
-    exact: is_countable_preimages_gt1_nondecreasing_fun.
-  apply: subset_card_le.
-  exact: subIsetr.
+  apply: (@sub_countable _ _ _ (preimages_gt1 f)); last exact: ene2ia.
+  by apply: subset_card_le; exact: subIsetr.
 Qed.
 
 Notation mu := (@lebesgue_measure R).
 
-Lemma measure_image_Gdelta_bigcap (G : (set R)^nat) :
+Lemma ene2iieqn (G : (set R)^nat) :
   {within `[a, b], continuous f} ->
   (forall k, G k `<=` `]a, b[) ->
   (forall k, open (G k)) ->
   mu (f @` (\bigcap_k (G k))) = mu (\bigcap_k f @` G k).
 Proof.
 have ndF' : {in `[a, b]%classic &, {homo f : n m / n <= m}}.
-  move=> x y.
-  rewrite !inE/=.
-  exact: ndf.
+  by move=> x y; rewrite !inE/=; exact: ndf.
 move=> cf Gab oG.
 have Gab' : forall k, G k `<=` `[a, b].
   move=> k.
@@ -402,17 +377,15 @@ apply/eqP; rewrite eq_le; apply/andP; split.
   apply: subset_bigcap => /= i _.
   exact: image_subset.
 rewrite [leLHS](_ : _ = mu (\bigcap_i [set f x | x in G i] `\` preimages_gt1 f)).
-  rewrite measureD /=.
+  rewrite measureD/=.
   - apply: bigcap_measurable => // k _.
     exact: measurable_image_open_nondecreasing_fun.
-  - exact: is_borel_preimages_gt1_nondecreasing_fun.
+  - exact: ene2ib.
   - apply: (@le_lt_trans _ _ (mu (f @` G 0%N))).
-      apply: le_outer_measure.
-      exact: (@bigcap_inf _ _ _ setT).
+      by apply: le_outer_measure; exact: (@bigcap_inf _ _ _ setT).
     apply: (@le_lt_trans _ _ (mu (f @` `]a, b[))).
       apply: le_outer_measure.
-      apply: image_subset.
-      exact: Gab.
+      by apply: image_subset; exact: Gab.
     rewrite integral_continuous_nondecreasing_itv//.
     + exact: ltW.
     + move: ndf.
@@ -421,10 +394,8 @@ rewrite [leLHS](_ : _ = mu (\bigcap_i [set f x | x in G i] `\` preimages_gt1 f))
     + by rewrite -EFinB ltey.
   - rewrite [X in (_ - X)%E](_ : _ = 0) ?sube0//.
     apply/eqP; rewrite eq_le outer_measure_ge0 andbT.
-    rewrite [leRHS](_:_ = mu (preimages_gt1 f)).
-      apply: esym.
-      rewrite countable_lebesgue_measure0//.
-      exact: is_countable_preimages_gt1_nondecreasing_fun.
+    rewrite [leRHS](_ : _ = mu (preimages_gt1 f)).
+      by rewrite countable_lebesgue_measure0//; exact: ene2ia.
     by rewrite le_outer_measure.
 exact: le_outer_measure.
 Qed.

@@ -308,7 +308,7 @@ suff: mu (f @` Z1) = 0.
 have H1 : mu (H @` Z1) = mu (\bigcap_i (H @` (G i))) /\
        mu (\bigcap_i (H @` (G i))) = 0.
   split.
-    have := @measure_image_Gdelta_bigcap R a b H ab _ G.
+    have := @ene2iieqn R a b H ab _ G.
     (* mismatch Z1 should be an intersection of G's... *)
     admit.
 

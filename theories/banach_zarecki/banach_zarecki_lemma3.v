@@ -1,4 +1,3 @@
-From HB Require Import structures.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean.
 From mathcomp Require Import boolp classical_sets functions cardinality.
@@ -143,14 +142,14 @@ Qed.
 
 Section main_lemma.
 
-(* NB: this is too long! *)
+(* TODO: shorten *)
 Lemma nondecreasing_cont_isolated (F : R -> R) (K : set R) :
   compact K ->
   {within `[a, b], continuous F} ->
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   isolated K = set0 ->
   let A := `[a, b] `&` F @^-1` K : set R in
-  [set F x | x in A] = K ->
+  F @` A = K ->
   isolated A = set0.
 Proof.
 move=> cK cF ndF isoK0 A AK.
@@ -193,14 +192,13 @@ have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
         rewrite in_itv/= lerDl ltW//=.
         by rewrite -lerBrDl ge_min lexx orbT.
       rewrite -FaFad' -AK/=.
-      by exists a => //.
+      by exists a.
     rewrite VAx/=.
     apply/eqP.
     by rewrite eq_sym lt_eqF// ltrDl.
   have [n /andP[Fayn ynFad']] : exists n, F a < y_ n < F (a + d').
-    pose k := ((F (a + d') - F a) / 2).
-    have k0 : 0 < k.
-      by rewrite divr_gt0// subr_gt0.
+    pose k := (F (a + d') - F a) / 2.
+    have k0 : 0 < k by rewrite divr_gt0// subr_gt0.
     move/cvgrPdist_lt : y_cvg => /(_ _ k0)[n _]/(_ n (@leqnn n)).
     rewrite ltr_distlC => /andP[ykyn ynyk].
     exists n.
@@ -228,14 +226,12 @@ have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
   have : Num.min (F a) (F (a + d')) <= y_ n <=
          Num.max (F a) (F (a + d')).
     by rewrite ge_min (ltW Fayn)/= le_max (ltW ynFad') orbT.
-  have aad' : a <= a + d'.
-    by rewrite lerDl ltW.
+  have aad' : a <= a + d' by rewrite lerDl ltW.
   move/IVT => /(_ aad' H3)[x' x'aad' Fx'yn].
   have : x' \in V `&` A.
     rewrite inE.
     split.
-      apply: xdV.
-      apply/set_mem.
+      apply/xdV/set_mem.
       rewrite -[X in _ \in X]/(ball _ _).
       rewrite ball_itv inE/=.
       apply: subset_itv x'aad'; rewrite bnd_simp//=.
@@ -245,8 +241,7 @@ have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
       apply: subset_itvl x'aad'; rewrite bnd_simp -lerBrDl.
       by rewrite ge_min lexx orbT.
     rewrite Fx'yn.
-    apply/y_K.
-    by apply/imageT.
+    exact/y_K/imageT.
   rewrite VAx inE/= => x'x.
   subst x'.
   move/eqP : Fx'yn.
@@ -315,8 +310,7 @@ have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
   have : x' \in V `&` A.
     rewrite inE.
     split.
-      apply: xdV.
-      apply/set_mem.
+      apply/xdV/set_mem.
       rewrite -[X in _ \in X]/(ball _ _).
       rewrite ball_itv inE/=.
       apply: subset_itv x'bd'b; rewrite bnd_simp//=.
@@ -327,8 +321,7 @@ have [xa|[xb|{}xab]] : x = a \/ x = b \/ x \in `]a, b[.
       rewrite lerBrDl -lerBrDr.
       by rewrite ge_min lexx orbT.
     rewrite Fx'yn.
-    apply/y_K.
-    by apply/imageT.
+    exact/y_K/imageT.
   rewrite VAx inE/= => x'x.
   subst x'.
   move/eqP : Fx'yn.
@@ -483,7 +476,7 @@ Qed.
 (*     3. In Hypothesis and proof, when Gdelta-type doesn't means Gdelta set, *)
 (*        "compact" means precompact, as compactness in `[a, b]?              *)
 
-#[deprecated(note="use the more general version instead")]
+(*#[deprecated(note="use the more general version instead")]
 Lemma image_measure0_Lusin_nondecreasing (F : R -> R) :
   {within `[a, b], continuous F} ->
   (* increasing means nondecreasing or not? *)
@@ -497,7 +490,7 @@ Proof.
 move=> cF ndF HZ.
 (* Suppose on the contrary that F \notin (N) on `[a, b] *)
 apply: contrapT.
-(*Then there exists ... *)
+(* then there exists ... *)
 move=> /existsNP[Z]/not_implyP[Zab/=] /not_implyP[mZ] /not_implyP[muZ0].
 move=> /eqP; rewrite neq_lt ltNge measure_ge0/= => muFZ0.
 have Zoo : (mu Z < +oo)%E.
@@ -516,15 +509,14 @@ have gZ1 : Gdelta Z1.
     by move=> n; apply: openI.
   by rewrite bigcapIr.
 have Z1ab : Z1 `<=` `]a, b[ by exact: subIsetl.
-have mFZ1 : measurable (F @` Z1).
-  exact: measurable_image_Gdelta_set_nondecreasing_fun Z1ab gZ1.
+have mFZ1 : measurable (F @` Z1) by exact: ene2ii Z1ab gZ1.
 have FZ1oo : (mu (F @` Z1) < +oo)%E.
   apply: (@le_lt_trans _ _ (mu (F @` `]a, b[))).
-    apply: le_outer_measure.
-    exact: image_subset.
+    by apply: le_outer_measure; exact: image_subset.
   apply: (@le_lt_trans _ _ (mu `[F a, F b])).
     apply: le_outer_measure.
     apply: continuous_nondecreasing_image_itvoo => //.
+    
     by move=> ? ? ? ?; apply: ndF; exact: subset_itv_oo_cc.
   rewrite lebesgue_measure_itv.
   by case: ifP => //; rewrite -EFinB ltry.
@@ -554,15 +546,11 @@ set e' := fine (mu FZ1') / 2.
 have mpreF0 : mu ([set F x | x in Z1] `&` preimages_gt1 `[a, b] [set: R] F) = 0.
   apply: countable_lebesgue_measure0.
   apply: (@sub_countable _ _ _ (preimages_gt1 `[a, b] [set: R] F)).
-    apply: subset_card_le.
-    exact: subIsetr.
-  exact: is_countable_preimages_gt1_nondecreasing_fun.
+    by apply: subset_card_le; exact: subIsetr.
+  exact: ene2ia.
 have e'0 : 0 < e'.
-  rewrite /e' measureD//=.
-    apply: countable_measurable => //.
-    exact: is_countable_preimages_gt1_nondecreasing_fun.
-  rewrite mpreF0 sube0.
-  exact: e0.
+  rewrite /e' measureD//=; first exact: ene2ib.
+  by rewrite mpreF0 sube0; exact: e0.
 have FZ1'oo : (mu FZ1' < +oo)%E.
   apply: le_lt_trans FZ1oo.
   apply: le_outer_measure.
@@ -570,8 +558,7 @@ have FZ1'oo : (mu FZ1' < +oo)%E.
 have mFZ1' : measurable FZ1'.
   apply: measurableI => //.
   apply: measurableC.
-  apply: countable_measurable => //.
-  exact: is_countable_preimages_gt1_nondecreasing_fun.
+  exact: ene2ib.
 have [K [cK KFZ1' FZ1'Ke']] := lebesgue_regularity_inner mFZ1' FZ1'oo e'0.
 set K1 := `[a, b] `&` F @^-1` K.
 have K1K : F @` K1 = K.
@@ -661,7 +648,7 @@ apply: HZ.
       split => //.
       by exists x.
   exact: subDsetl.
-Qed.
+Qed.*)
 
 Lemma image_measure0_Lusin_nondecreasing_isolated0 (F : R -> R) :
   {within `[a, b], continuous F} ->
@@ -676,7 +663,7 @@ Proof.
 move=> cF ndF HZ.
 (* Suppose on the contrary that F \notin (N) on `[a, b] *)
 apply: contrapT.
-(*Then there exists ... *)
+(* then there exists... *)
 move=> /existsNP[Z]/not_implyP[Zab/=] /not_implyP[mZ] /not_implyP[muZ0].
 move=> /eqP; rewrite neq_lt ltNge measure_ge0/= => muFZ0.
 have Zoo : (mu Z < +oo)%E.
@@ -691,12 +678,11 @@ have muZ10 : mu Z1 = 0.
   apply: le_outer_measure.
   exact: subIsetr.
 have gZ1 : Gdelta Z1.
- exists (fun n => `]a, b[ `&` U_ n).
-    by move=> n; apply: openI.
+  exists (fun n => `]a, b[ `&` U_ n).
+    by move=> n; exact: openI.
   by rewrite bigcapIr.
 have Z1ab : Z1 `<=` `]a, b[ by exact: subIsetl.
-have mFZ1 : measurable (F @` Z1).
-  exact: measurable_image_Gdelta_set_nondecreasing_fun Z1ab gZ1.
+have mFZ1 : measurable (F @` Z1) by exact: ene2ii Z1ab gZ1.
 have FZ1oo : (mu (F @` Z1) < +oo)%E.
   apply: (@le_lt_trans _ _ (mu (F @` `]a, b[))).
     apply: le_outer_measure.
@@ -704,7 +690,7 @@ have FZ1oo : (mu (F @` Z1) < +oo)%E.
   apply: (@le_lt_trans _ _ (mu `[F a, F b])).
     apply: le_outer_measure.
     apply: continuous_nondecreasing_image_itvoo => //.
-    by move=> ? ? ? ?; apply: ndF; exact: subset_itv_oo_cc.
+    by apply: itv_sub_in2 ndF; exact: subset_itv_oo_cc.
   rewrite lebesgue_measure_itv.
   by case: ifP => //; rewrite -EFinB ltry.
 have ZabZ1 : Z `\ a `\ b `<=` Z1.
@@ -733,39 +719,28 @@ set e' := fine (mu FZ1') / 2.
 have mpreF0 : mu ([set F x | x in Z1] `&` preimages_gt1 `[a, b] [set: R] F) = 0.
   apply: countable_lebesgue_measure0.
   apply: (@sub_countable _ _ _ (preimages_gt1 `[a, b] [set: R] F)).
-    apply: subset_card_le.
-    exact: subIsetr.
-  exact: is_countable_preimages_gt1_nondecreasing_fun.
+    by apply: subset_card_le; exact: subIsetr.
+  exact: ene2ia.
 have e'0 : 0 < e'.
-  rewrite /e' measureD//=.
-    apply: countable_measurable => //.
-    exact: is_countable_preimages_gt1_nondecreasing_fun.
-  rewrite mpreF0 sube0.
-  exact: e0.
+  rewrite /e' measureD//=; first exact: ene2ib.
+  by rewrite mpreF0 sube0; exact: e0.
 have FZ1'oo : (mu FZ1' < +oo)%E.
   apply: le_lt_trans FZ1oo.
-  apply: le_outer_measure.
-  exact: subIsetl.
+  by apply: le_outer_measure; exact: subIsetl.
 have mFZ1' : measurable FZ1'.
-  apply: measurableI => //.
-  apply: measurableC.
-  apply: countable_measurable => //.
-  exact: is_countable_preimages_gt1_nondecreasing_fun.
+  by apply: measurableI => //; apply: measurableC; exact: ene2ib.
 have [K [cK KFZ1' FZ1'Ke']] := lebesgue_regularity_inner mFZ1' FZ1'oo e'0.
 (* not in the original proof *)
 wlog : K cK KFZ1' FZ1'Ke' / isolated K = set0.
   move=> wlg.
   have : (mu K < +oo)%E.
-    rewrite (le_lt_trans _ FZ1'oo)//.
-    by rewrite le_outer_measure.
+    by rewrite (le_lt_trans _ FZ1'oo)// le_outer_measure.
   move/(perfect_set_rm cK) => [K0 [K0K cK0 isoK0 mK0]].
   apply: (wlg K0) => //.
-  by apply: subset_trans KFZ1'.
-  rewrite (le_lt_trans _ FZ1'Ke')//.
-  rewrite measureD//.
+    exact: subset_trans KFZ1'.
+  rewrite (le_lt_trans _ FZ1'Ke')// measureD//.
     exact: compact_measurable.
-  rewrite [in leRHS]measureD//.
-    exact: compact_measurable.
+  rewrite [in leRHS]measureD//; first exact: compact_measurable.
   rewrite leeD// leeN2 setIidr// setIidr//.
     exact: (subset_trans K0K).
   by rewrite [leRHS]mK0.
@@ -793,10 +768,10 @@ have K1K : F @` K1 = K.
       rewrite 2?ndF//.
       - by rewrite bound_itvE// ltW.
       - exact: subset_itv_oo_cc.
-      - by apply/ltW; move: tab; rewrite in_itv/= => /andP[].
+      - by rewrite (itvP tab).
       - exact: subset_itv_oo_cc.
       - by rewrite bound_itvE// ltW.
-      - by apply/ltW; move: tab; rewrite in_itv/= => /andP[].
+      - by rewrite (itvP tab).
     by move=> x xab; rewrite /L; move <-; exists x.
   move: (L0) => [r'] /[dup] Lr'.
   rewrite /L/= => [[r'ab Fr'r]].
@@ -807,17 +782,14 @@ have : (0 < mu (F @` K1))%E.
   rewrite K1K.
   have := FZ1'Ke'.
   rewrite measureD//; first exact: compact_measurable.
-  rewrite setIidr//.
-  rewrite lteBlDl.
+  rewrite setIidr// lteBlDl.
     rewrite ge0_fin_numE//.
     apply: le_lt_trans FZ1'oo.
     exact: le_outer_measure.
   rewrite -lteBlDr//.
   apply: le_lt_trans.
   rewrite sube_ge0// /e EFinM fineK; first by rewrite ge0_fin_numE.
-  rewrite muleC gee_pMl//.
-  rewrite lee_fin invf_le1//.
-  by rewrite -[leLHS](mulr1n 1) ler_nat.
+  by rewrite muleC gee_pMl// lee_fin invf_le1// -[leLHS](mulr1n 1) ler_nat.
 apply/negP.
 rewrite -leNgt.
 rewrite measure_le0/=.
@@ -841,22 +813,15 @@ apply: HZ.
     = Z1 `\` (F @^-1` preimages_gt1 `[a, b] [set: R] F)).
     rewrite eqEsubset; split.
     - move=> x/= [xab [[x' Z1x' Fx'Fx ]]].
-      (* lemma? *)
-      rewrite /preimages_gt1.
-      rewrite not_andE not_notE orNp => /(_ Logic.I) sub1Fx.
+      rewrite /preimages_gt1 not_andE not_notE orNp => /(_ Logic.I) sub1Fx.
       split => //.
       rewrite (sub1Fx x x')//.
-      split => //.
-      rewrite /=.
-      apply: subset_itv_oo_cc.
-      exact: Z1ab.
+      split => //=.
+      by apply: subset_itv_oo_cc; exact: Z1ab.
     - move=> x/= [Z1x].
-      (* lemma? *)
-      rewrite /preimages_gt1.
-      rewrite not_andE not_notE orNp => /(_ Logic.I) sub1Fx.
-      split => //.
-        apply: subset_itv_oo_cc.
-        exact: Z1ab.
+      rewrite /preimages_gt1 not_andE not_notE orNp => /(_ Logic.I) sub1Fx.
+      split.
+        by apply: subset_itv_oo_cc; exact: Z1ab.
       split => //.
       by exists x.
   exact: subDsetl.

@@ -30,57 +30,6 @@ Import numFieldNormedType.Exports.
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 
-Lemma closure_has_ubound {R : realType} (A : set R) (f : R -> R)
-  (ubfA : has_ubound [set f x | x in A]) : A !=set0 ->
-  has_ubound (closure [set f x | x in A]).
-Proof.
-move=> A0.
-case: ubfA => M fAM.
-exists M => y.
-move/closure_bigcup.in_mem_closedP => H.
-apply/ler_addgt0Pl => /= e e0.
-rewrite -lerBlDl.
-have [x [yex /= [r Ar frx]]] := H (ball y e) (nbhsx_ballx _ _ e0).
-rewrite leNgt; apply/negP => abs.
-have : M < x.
-  rewrite (lt_le_trans abs)//.
-  by move: yex; rewrite /ball/= => /ltr_distlBl/ltW.
-apply/negP; rewrite -leNgt -frx.
-by apply fAM; by exists r.
-Qed.
-
-Lemma closure_has_lbound {R : realType} (A : set R) (f : R -> R)
-  (ubfA : has_lbound [set f x | x in A]) : A !=set0 ->
-  has_lbound (closure [set f x | x in A]).
-Proof.
-move=> A0.
-move/has_lb_ubN : ubfA.
-rewrite image_comp.
-move/closure_has_ubound => /(_ A0) H.
-rewrite has_lb_ubN.
-rewrite -image_comp in H.
-apply: subset_has_ubound H => x /= [r fAr <-{x}].
-by rewrite -closureN in fAr.
-Qed.
-
-(* TODO: PR? *)
-Lemma setNEFin {R : realType} (f : R -> R) (A : set R) :
-  [set (- x)%E | x in ((EFin \o f) @` A)] = (EFin \o (\- f)%R) @` A.
-Proof.
-apply/seteqP; split => [_ [_/= [r Ar] <- <-]|_/= [r Ar] <-].
-  by exists r.
-by exists (f r)%:E => //; exists r.
-Qed.
-
-(* TODO: PR? *)
-Lemma ereal_inf_sup {R : realType} (A : set (\bar R)) : A !=set0 ->
-  (ereal_inf A <= ereal_sup A)%E.
-Proof.
-move=> [a Aa].
-by rewrite (@le_trans _ _ a)//;
-  [exact: ereal_inf_lbound|exact: ereal_sup_ubound].
-Qed.
-
 Definition oscillation {R : realType} (f : R -> R) (A : set R) : \bar R :=
   (if A == set0 then
      0
@@ -91,6 +40,72 @@ Section oscillation_lemmas.
 Context (R : realType).
 Local Open Scope ereal_scope.
 Implicit Types (f : R -> R) (A : set R).
+
+Lemma oscillationE (A : set R) (f : R -> R) :
+  A !=set0 ->
+  let B := [set (EFin \o f) x | x in A] in
+  ereal_sup B \is a fin_num ->
+  ereal_inf B \is a fin_num ->
+  oscillation f A = ereal_sup [set `|f x - f y|%:E | x in A & y in A].
+Proof.
+move=> A0 B Mfin mfin.
+rewrite /oscillation.
+move/set0P : (A0) => /negPf ->.
+apply/eqP; rewrite eq_le; apply/andP; split; last first.
+  apply: ge_ereal_sup => /= _ /= [r Ar [s As] <-].
+  have [frfs|frfs] := leP (f r) (f s).
+    rewrite ler0_norm ?subr_le0// opprB EFinB leeB//.
+      by apply/le_ereal_sup; exists ((f s)%:E) => //=; exists s.
+    by rewrite ge_ereal_inf//; exists ((f r)%:E) => //=; exists r.
+  rewrite gtr0_norm ?subr_gt0// EFinB leeB//.
+    by apply/le_ereal_sup; exists ((f r)%:E) => //=; exists r.
+  by rewrite ge_ereal_inf//; exists ((f s)%:E) => //=; exists s.
+apply/lee_addgt0Pr => /= e' e'0.
+have B0 : B !=set0 by exact: image_nonempty.
+set M : \bar R := ereal_sup B.
+set m : \bar R := ereal_inf B.
+have := ereal_inf_sup B0.
+rewrite -/M -/m.
+rewrite le_eqVlt => /predU1P[-> {m}|mM].
+  rewrite subee//.
+  rewrite adde_ge0 ?lee_fin//; last exact: ltW.
+  rewrite -(ereal_sup1 0) ereal_sup_le//.
+  rewrite sub1set inE/=.
+  by case: A0 => x Ax; exists x => //; exists x => //; rewrite subrr normr0.
+pose e := minr e' (fine (M - m)).
+have e20 : (0 < e / 2)%R.
+  rewrite divr_gt0// lt_min e'0/= fine_gt0// sube_gt0 mM/=.
+  rewrite -(@gte0_abs _ (_ - _)%E) ?sube_gt0//.
+  by rewrite -fin_num_abs fin_numB Mfin mfin.
+have [r Ar rMe] : exists2 r, A r & ((f r)%:E > M - (e / 2)%:E)%E.
+  have [x [r Ar] rx Bex] := @ub_ereal_sup_adherent _ B _ e20 Mfin.
+  exists r => //.
+  by rewrite -rx in Bex.
+have [s As sme] : exists2 s, A s & ((f s)%:E < m + (e / 2)%:E)%E.
+  have [y [s As] sy Bey] := @lb_ereal_inf_adherent _ B _ e20 mfin.
+  exists s => //.
+  by rewrite -sy in Bey.
+rewrite (@le_trans _ _ (`|f r - f s|%:E + e'%:E))//.
+  rewrite -leeBlDr//.
+  rewrite (@le_trans _ _ ((M - (e' / 2)%:E) - (m + (e' / 2)%:E))%E)//.
+    by rewrite oppeD// ?fin_num_adde_defl// addeACA -EFinB -opprD -splitr EFinN.
+  rewrite ger0_norm.
+    rewrite subr_ge0.
+    rewrite -lee_fin (le_trans (ltW sme))// (le_trans _ (ltW rMe))//.
+    rewrite leeBrDl// addeCA -EFinD -splitr.
+    rewrite -leeBrDl//.
+    rewrite -[leRHS]fineK ?fin_numB ?Mfin//.
+    rewrite lee_fin.
+    by rewrite /e ge_min lexx orbT.
+  rewrite EFinB leeB// ltW//.
+    rewrite (le_lt_trans _ rMe)//.
+    by rewrite leeB// lee_fin ler_wpM2r// /e ge_min lexx.
+  rewrite (lt_le_trans sme)//.
+  by rewrite leeD2l// lee_fin ler_wpM2r// /e ge_min lexx.
+rewrite leeD2r//.
+apply/le_ereal_sup; exists `|f r - f s|%:E => //=.
+by exists r => //; exists s.
+Qed.
 
 Lemma oscillation0 f : oscillation f set0 = 0.
 Proof. by rewrite /oscillation eqxx. Qed.
@@ -171,34 +186,7 @@ rewrite /oscillation (negbTE i0) (negbTE j0) leeB//.
 - by apply: ereal_inf_le; exact: image_subset.
 Qed.
 
-(* TODO: rm? *)
-Lemma cl_imf_tentative (a b : R) (f : R -> R) :
-  let A := `]a, b[%classic in
-  {within (closure A), continuous f} ->
-  f @` (closure A) `<=` closure (f @` A).
-Proof.
-move=> A Af.
-pose C := f @^-1` closure (f @` A).
-suff closedC : closed C.
-  pose B := f @` C.
-  apply: (@subset_trans _ B).
-    rewrite /B.
-    apply: image_subset.
-    rewrite closureE.
-    apply: smallest_sub => //.
-    rewrite /C.
-    rewrite -image_sub.
-    exact: subset_closure.
-  rewrite /B /C.
-  exact: image_preimage_subset.
-move/continuous_closedP : Af.
-move=> /(_ (closure (f @` A)) (@closed_closure _ _ _)).
-move/closed_subspaceP => /=[C'].
-rewrite-/C => closedC'.
-(* NB: same as above but that fails... keep me, investigate *)
-Abort.
-
-Lemma cl_imf (A : set R) (f : R -> R) :
+Lemma closure_image (A : set R) (f : R -> R) :
     {within (closure A), continuous f} ->
   f @` (closure A) `<=` closure (f @` A).
 Proof.
@@ -216,86 +204,6 @@ apply: subset_closure.
 by exists x.
 Qed.
 
-Lemma closure_has_sup (A : set R) (f : R -> R)
-  (ubfA : has_ubound [set f x | x in A]) : A !=set0 ->
-  has_sup (closure [set f x | x in A]).
-Proof.
-move=> A0.
-split.
-  have : [set f x | x in A] !=set0.
-    by apply: image_nonempty.
-  apply: subset_nonempty.
-  exact: subset_closure.
-exact: closure_has_ubound.
-Qed.
-
-Lemma closure_has_inf (A : set R) (f : R -> R)
-  (ubfA : has_lbound [set f x | x in A]) : A !=set0 ->
-  has_inf (closure [set f x | x in A]).
-Proof.
-move=> A0.
-split.
-  have : [set f x | x in A] !=set0.
-    by apply: image_nonempty.
-  apply: subset_nonempty.
-  exact: subset_closure.
-exact: closure_has_lbound.
-Qed.
-
-Lemma sup_closure (A : set R) (f : R -> R) :
-  A !=set0 -> has_ubound [set f x | x in closure A] ->
-  sup (closure (f @` A)) = sup (f @` A).
-Proof.
-move=> A0 ubA.
-have ubfA : has_ubound (f @` A).
-  apply: subset_has_ubound ubA.
-  apply: image_subset.
-  exact: subset_closure.
-have clfA0 : closure [set f x | x in A] !=set0.
-  (* TODO: change order of arguments of subset_nonempty *)
-  apply: (@subset_nonempty _ (f @` A)).
-    by apply: subset_closure.
-  by apply: image_nonempty.
-apply/eqP; rewrite eq_le; apply/andP; split; last first.
-  apply: supS.
-  - by apply: image_nonempty.
-  - by apply: closure_has_sup.
-  - by apply: subset_closure.
-set M := sup (f @` A).
-apply: ge_sup => // y.
-move/closure_bigcup.in_mem_closedP => H.
-apply/ler_addgt0Pl => /= e e0.
-rewrite -lerBlDl.
-have [x [yex /= [r Ar frx]]] := H (ball y e) (nbhsx_ballx _ _ e0).
-rewrite leNgt; apply/negP => abs.
-have : (M < x)%R.
-  rewrite (lt_le_trans abs)//.
-  move: yex.
-  by rewrite /ball/= => /ltr_distlBl/ltW.
-apply/negP.
-rewrite -leNgt -frx.
-by apply: ub_le_sup => //.
-Qed.
-
-Lemma inf_closure (A : set R) (f : R -> R) :
-  A !=set0 -> has_lbound [set f x | x in closure A] ->
-  inf (closure (f @` A)) = inf (f @` A).
-Proof.
-move=> A0 fA; rewrite /inf; congr (- _)%R.
-rewrite [in RHS]image_comp.
-rewrite -[RHS]sup_closure//.
-  rewrite -(image_comp _ -%R).
-  apply/has_ub_lbN.
-  rewrite !image_comp compA (_ : _ \o f = f )//.
-  by apply/funext => x/=; rewrite opprK.
-congr sup.
-apply/seteqP; split.
-  move=> x/= [r fAr <-{x}].
-  by rewrite -image_comp closureN.
-move=> x /= fAx; exists (- x)%R; last by rewrite opprK.
-by  rewrite -closureN opprK image_comp.
-Qed.
-
 Lemma oscillation_closure (A : set R) (f : R -> R) :
   {within (closure A), continuous f} ->
   oscillation f (closure A) = oscillation f A.
@@ -306,7 +214,7 @@ have imf_cl : f @` A `<=` f @` (closure A).
   apply: image_subset.
   exact: subset_closure.
 have cl_imf : f @` (closure A) `<=` closure (f @` A).
-  by apply: cl_imf.
+  exact: closure_image.
 have Asub : A `<=` f @^-1` closure (f @` A).
   move=> x Ax /=.
   apply: subset_closure.
@@ -360,72 +268,6 @@ rewrite -inf_closure//.
 exact/set0P.
 Qed.
 
-Lemma oscillationE (A : set R) (f : R -> R) :
-  A !=set0 ->
-  let B := [set (EFin \o f) x | x in A] in
-  ereal_sup B \is a fin_num ->
-  ereal_inf B \is a fin_num ->
-  oscillation f A = ereal_sup [set `|f x - f y|%:E | x in A & y in A].
-Proof.
-move=> A0 B Mfin mfin.
-rewrite /oscillation.
-move/set0P : (A0) => /negPf ->.
-apply/eqP; rewrite eq_le; apply/andP; split; last first.
-  apply: ge_ereal_sup => /= _ /= [r Ar [s As] <-].
-  have [frfs|frfs] := leP (f r) (f s).
-    rewrite ler0_norm ?subr_le0// opprB EFinB leeB//.
-      by apply/le_ereal_sup; exists ((f s)%:E) => //=; exists s.
-    by rewrite ge_ereal_inf//; exists ((f r)%:E) => //=; exists r.
-  rewrite gtr0_norm ?subr_gt0// EFinB leeB//.
-    by apply/le_ereal_sup; exists ((f r)%:E) => //=; exists r.
-  by rewrite ge_ereal_inf//; exists ((f s)%:E) => //=; exists s.
-apply/lee_addgt0Pr => /= e' e'0.
-have B0 : B !=set0 by exact: image_nonempty.
-set M : \bar R := ereal_sup B.
-set m : \bar R := ereal_inf B.
-have := ereal_inf_sup B0.
-rewrite -/M -/m.
-rewrite le_eqVlt => /predU1P[-> {m}|mM].
-  rewrite subee//.
-  rewrite adde_ge0 ?lee_fin//; last exact: ltW.
-  rewrite -(ereal_sup1 0) ereal_sup_le//.
-  rewrite sub1set inE/=.
-  by case: A0 => x Ax; exists x => //; exists x => //; rewrite subrr normr0.
-pose e := minr e' (fine (M - m)).
-have e20 : (0 < e / 2)%R.
-  rewrite divr_gt0// lt_min e'0/= fine_gt0// sube_gt0 mM/=.
-  rewrite -(@gte0_abs _ (_ - _)%E) ?sube_gt0//.
-  by rewrite -fin_num_abs fin_numB Mfin mfin.
-have [r Ar rMe] : exists2 r, A r & ((f r)%:E > M - (e / 2)%:E)%E.
-  have [x [r Ar] rx Bex] := @ub_ereal_sup_adherent _ B _ e20 Mfin.
-  exists r => //.
-  by rewrite -rx in Bex.
-have [s As sme] : exists2 s, A s & ((f s)%:E < m + (e / 2)%:E)%E.
-  have [y [s As] sy Bey] := @lb_ereal_inf_adherent _ B _ e20 mfin.
-  exists s => //.
-  by rewrite -sy in Bey.
-rewrite (@le_trans _ _ (`|f r - f s|%:E + e'%:E))//.
-  rewrite -leeBlDr//.
-  rewrite (@le_trans _ _ ((M - (e' / 2)%:E) - (m + (e' / 2)%:E))%E)//.
-    by rewrite oppeD// ?fin_num_adde_defl// addeACA -EFinB -opprD -splitr EFinN.
-  rewrite ger0_norm.
-    rewrite subr_ge0.
-    rewrite -lee_fin (le_trans (ltW sme))// (le_trans _ (ltW rMe))//.
-    rewrite leeBrDl// addeCA -EFinD -splitr.
-    rewrite -leeBrDl//.
-    rewrite -[leRHS]fineK ?fin_numB ?Mfin//.
-    rewrite lee_fin.
-    by rewrite /e ge_min lexx orbT.
-  rewrite EFinB leeB// ltW//.
-    rewrite (le_lt_trans _ rMe)//.
-    by rewrite leeB// lee_fin ler_wpM2r// /e ge_min lexx.
-  rewrite (lt_le_trans sme)//.
-  by rewrite leeD2l// lee_fin ler_wpM2r// /e ge_min lexx.
-rewrite leeD2r//.
-apply/le_ereal_sup; exists `|f r - f s|%:E => //=.
-by exists r => //; exists s.
-Qed.
-
 Lemma bounded_set_oscillation_le_total_variations (A : set R) f :
   bounded_set A ->
   (oscillation f A <= total_variation (inf A) (sup A) f)%E.
@@ -453,7 +295,7 @@ have [inffin|] := boolP (ereal_inf ((EFin \o f) @` A) \is a fin_num); last first
     move/inf_not_bounded_variation => /(_ boundA).
     move/not_bounded_variationP => ->.
       by rewrite has_bound_inf_sup//; [exact: bounded_has_lbound|
-                                     exact: bounded_has_ubound].
+                                       exact: bounded_has_ubound].
     by rewrite leey.
   move=> /ereal_inf_pinfty/subset_set1[|].
     move/image_set0_set0/eqP.
@@ -492,7 +334,7 @@ apply: (@total_variation_nondecreasing _ _ (sup A) f).
 Qed.
 
 Lemma oscillation_ub (c d : R) (f : R -> R) (e : R) : (c < d)%R ->
-  {within `[c, d], continuous f} (* shouldn't be necessary *) ->
+  {within `[c, d], continuous f} (* shouldn't be necessary? *) ->
   (0 < e)%R ->
   exists xy, [/\ `]c, d[%classic xy.1, `]c, d[%classic xy.2, (xy.1 < xy.2)%R &
     (`|f xy.1 - f xy.2|%:E > oscillation f `]c, d[ - e%:E)%E ].
@@ -524,17 +366,17 @@ have [u [v [Au Av uve]]] : exists u v, [/\ A u, A v & (`|f u - f v|%:E > w - e%:
   have : ereal_sup S \is a fin_num.
     rewrite /S.
     rewrite [X in ereal_sup X](_ : _ = [set x%:E | x in [set `|f x - f y|%R | x in A & y in A]]).
-      (* TODO: lemma *)
+      (* TODO: lemma? *)
       rewrite eqEsubset; split => [_/= [r Ar] [y Ay <-]|].
         eexists; last reflexivity.
         exists r => //.
         by exists y.
       move=> x /= [r [s As] [y Ay <-{r}] <-{x}].
       exists s => //.
-      by exists y => //.
+      by exists y.
     rewrite ereal_sup_EFin//.
     have : has_ubound [set `|f x|%R | x in A].
-      (* TODO: lemma *)
+      (* TODO: lemma? *)
       case: has_ubfA => M HM.
       case: has_lbfA => m Hm.
       exists (maxr `|M| `|m|)%R => /= x/= [r Ar] <-.
@@ -555,7 +397,7 @@ have [u [v [Au Av uve]]] : exists u v, [/\ A u, A v & (`|f u - f v|%:E > w - e%:
     rewrite (le_trans (ler_normB _ _))// lerD//.
       apply: Hm; by exists r.
     apply: Hm; by exists s.
-    (* TODO: lemma *)
+    (* TODO: lemma? *)
     case: A0 => r Ar.
     exists `|f r - f r|%R, r => //.
     by exists r.
@@ -832,7 +674,7 @@ rewrite -big_seq (le_bigmax_seq -oo%E k xpredT) //.
 by rewrite mem_index_iota leq0n/=.
 Qed.
 
-Lemma omega_max0 (a b : R) f : omega_max a [:: b] f = oscillation f `[a, b].
+Lemma omega_max_cons1 (a b : R) f : omega_max a [:: b] f = oscillation f `[a, b].
 Proof. by rewrite/omega_max/= big_nat1. Qed.
 
 Lemma omega_max_nil a f : omega_max a [::] f = -oo%E.

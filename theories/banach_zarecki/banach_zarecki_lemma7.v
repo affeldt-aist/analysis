@@ -111,83 +111,84 @@ Hypothesis Hab_ : forall x : {posnum R}, exists B : (R * R)^nat,
 
 Import Delta.
 
-Lemma ab_absurdo_ene7 : False.
+Let n_ i := m_ (delta_ i).
+
+Let ab_ i := projT1 (cid (Hab_ (delta_ i))).
+
+Let a_lt_b i t : (t < n_ i)%N -> (ab_ i t).1 < (ab_ i t).2.
 Proof.
-pose n_ i := m_ (delta_ i).
-pose ab_ i := projT1 (cid (Hab_ (delta_ i))).
-have a_lt_b i t : (t < n_ i)%N -> (ab_ i t).1 < (ab_ i t).2.
-  move=> tn0i.
-  have [+ _ _ _] := projT2 (cid (Hab_ (delta_ i))).
-  by move=> /(_ _ tn0i)[].
-have absub i t : (t < n_ i)%N -> `](ab_ i t).1, (ab_ i t).2[ `<=` `[a, b].
-  move=> tn.
-  have [+ _ _ _] := projT2 (cid (Hab_ (delta_ i))).
-  by move/(_ _ tn) => [].
-have ordered t : ordered_itvs (n_ t) (fst \o ab_ t) (snd \o ab_ t).
-  by have [] := projT2 (cid (Hab_ (delta_ t))).
-have tab_ t : trivIset `I_(n_ t) (fun i => `](ab_ t i).1, (ab_ t i).2[%classic).
-  by have [] := projT2 (cid (Hab_ (delta_ t))).
-have cf_ n k : (k < n_ n)%N -> {within `[(ab_ n k).1, (ab_ n k).2], continuous f}.
-  move=> knn; apply: continuous_subspaceW cf.
-  by apply: subset_neitv_oocc => //; [exact: a_lt_b|exact: absub].
-have nndf_ n k : (k < n_ n)%N ->
-    {in `](ab_ n k).1, (ab_ n k).2[ &, {homo f : x y / x <= y}}.
-  by move=> knn x y xab yab; apply/nndf; exact: (absub n k).
-have d_prop i : \sum_(k < n_ i) (((ab_ i) k).2 - ((ab_ i) k).1) < delta i.
-  by rewrite /ab_; case: cid => ? [].
-have e0_prop i : \sum_(k < n_ i) `|f ((ab_ i k).2) - f (ab_ i k).1| >= e0%:num.
-  by rewrite /ab_; case: cid => ? [].
-pose E_ i := \big[setU/set0]_(k < n_ i) `](ab_ i k).1, (ab_ i k).2[%classic.
-have mE i : measurable (E_ i) by exact: bigsetU_measurable.
-pose G_ i := \bigcup_(j in [set j | (j >= i)%N]) E_ j.
-have mG i : mu.-cara.-measurable (G_ i) by exact: bigcup_measurable.
-pose A := \bigcap_i (G_ i).
-have H1 : (2^-1) / (1 - 2^-1) = 1 :> R.
-  by rewrite [X in X - _](splitr 1) div1r addrK divff.
-have Eled n : (mu (E_ n) <= (delta n)%:E)%E.
-  rewrite measure_semi_additive_ord //=.
-  - have := tab_ n.
-    rewrite trivIset_mkcond/= => /trivIsetP/= tab_n.
-    apply/trivIsetP => /= i j _ _ ij.
-    have := tab_n i j Logic.I Logic.I ij.
-    rewrite ifT; first by rewrite inE/=.
-    by rewrite ifT// inE/=.
-  - exact: mE.
-  apply/ltW.
+move=> tni; have [+ _ _ _] := projT2 (cid (Hab_ (delta_ i))).
+by move=> /(_ _ tni)[].
+Qed.
+
+Let absub i t : (t < n_ i)%N -> `](ab_ i t).1, (ab_ i t).2[ `<=` `[a, b].
+Proof.
+move=> tn; have [+ _ _ _] := projT2 (cid (Hab_ (delta_ i))).
+by move=> /(_ _ tn)[].
+Qed.
+
+Let tab_ t : trivIset `I_(n_ t) (fun i => `](ab_ t i).1, (ab_ t i).2[%classic).
+Proof. by have [] := projT2 (cid (Hab_ (delta_ t))). Qed.
+
+Let d_prop i : \sum_(k < n_ i) ((ab_ i k).2 - (ab_ i k).1) < delta i.
+Proof. by rewrite /ab_; case: cid => ? []. Qed.
+
+Let e0_prop i : \sum_(k < n_ i) `|f ((ab_ i k).2) - f (ab_ i k).1| >= e0%:num.
+Proof. by rewrite /ab_; case: cid => ? []. Qed.
+
+Let E_ i := \big[setU/set0]_(k < n_ i) `](ab_ i k).1, (ab_ i k).2[%classic.
+
+Let Eab i : E_ i `<=` `]a, b[.
+Proof.
+rewrite /E_ -(bigcup_mkord _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)).
+apply: bigcup_sub => j /= jni.
+have := absub jni.
+rewrite open_subsetE; first exact: interval_open.
+by rewrite interior_itv.
+Qed.
+
+Let mE i : measurable (E_ i). Proof. exact: bigsetU_measurable. Qed.
+
+Lemma mEledelta n : (mu (E_ n) <= (delta n)%:E)%E.
+Proof.
+rewrite measure_semi_additive_ord //=.
+- have := @tab_ n; rewrite trivIset_mkcond/= => /trivIsetP/= tab_n.
+  apply/trivIsetP => /= i j _ _ ij.
+  have := tab_n i j Logic.I Logic.I ij.
+  rewrite ifT; first by rewrite inE/=.
+  by rewrite ifT// inE/=.
+- exact: mE.
+- apply/ltW.
   under eq_bigr.
     move=> i _.
     rewrite lebesgue_measure_itv/= lte_fin a_lt_b// -EFinD.
     over.
   by rewrite sumEFin lte_fin; exact: d_prop.
-have image_E i : f @` (E_ i) =
-    \big[setU/set0]_(k < n_ i) f @` `](ab_ i k).1, (ab_ i k).2[%classic.
-  rewrite -bigcup_imset1//.
-  rewrite /E_ -(bigcup_mkord _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)).
-  rewrite bigcup_bigcup.
-  rewrite [LHS]bigcup_mkord.
-  apply: eq_bigr => /= j _.
-  by rewrite bigcup_imset1.
-have imfitv n k : (k < n_ n)%N -> exists b0 b1,
-  (f @` `](ab_ n k).1, (ab_ n k).2[ =
-     [set` Interval (BSide b0 (f (ab_ n k).1)) (BSide b1 (f (ab_ n k).2))]).
-  move=> knn.
-  have := @continuous_nondecreasing_image_itvoo_itv _ (ab_ n k).1 (ab_ n k).2 f.
-  by move/(_ (a_lt_b n k knn) (cf_ n k knn) (nndf_ n k knn)).
-have mimf n k : (k < n_ n)%N -> R.-open.-measurable (f @` `](ab_ n k).1, (ab_ n k).2[%classic).
-  move=> knn.
-  by move: (imfitv n k knn) => [b0 [b1]] ->.
-have mfE i : R.-open.-measurable (f @` (E_ i)).
-  rewrite image_E; apply: bigsetU_measurable => /= k _.
-  exact: mimf.
-have image_G i : (f @` (G_ i)) = \bigcup_(k in [set j | (i <= j)%N]) (f @` (E_ k)).
-  apply/seteqP; split => [y/= [x + <-{y}]|].
-  - move=> [j /= ij Ejx].
-    exists j => //=.
-    by exists x.
-  - move=> _ [j /= ij [x Ejx <-]].
-    exists x => //.
-    by exists j.
-have mA0 : mu A = 0.
+Qed.
+
+Let G_ i := \bigcup_(j in [set j | j >= i]%N) E_ j.
+
+Let Gopen k : open (G_ k).
+Proof.
+apply: bigcup_open => i _.
+apply: (@bigsetU_open _ _ _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)) => j.
+exact: interval_open.
+Qed.
+
+Let Gab k : G_ k `<=` `]a, b[.
+Proof. by apply: bigcup_sub => i /= _; exact: Eab. Qed.
+
+Let mG i : mu.-cara.-measurable (G_ i). Proof. exact: bigcup_measurable. Qed.
+
+Let A := \bigcap_i (G_ i).
+
+Let halfDIVoneBhalf : 2^-1 / (1 - 2^-1) = 1 :> R.
+Proof.
+by rewrite [X in X - _](splitr 1) div1r addrK divff.
+Qed.
+
+Let mA0 : mu A = 0.
+Proof.
   have : (mu \o G_) x @[x --> \oo] --> 0%E.
     have : \forall k \near \oo, (cst 0 k <= (mu \o G_) k <= (delta k.-1)%:E)%E.
       near=> k => /=.
@@ -209,7 +210,7 @@ have mA0 : mu A = 0.
         apply/esym/cvg_lim => //.
         rewrite delta_predn_geo; first by near: k; exists 1%N.
         rewrite /geometric /=.
-        rewrite -[X in _ --> (X * _)%:E]H1 mulrAC -exprS.
+        rewrite -[X in _ --> (X * _)%:E]halfDIVoneBhalf mulrAC -exprS.
         rewrite -(cvg_shiftn k) /=.
         rewrite [X in X @ _ --> _](_ : _ = (fun n => (@series R (geometric (2^-1 ^+ k.+1) 2^-1) n)%:E)).
           apply/funext => n.
@@ -227,7 +228,8 @@ have mA0 : mu A = 0.
       - apply: ereal_nondecreasing_is_cvgn.
         apply: ereal_nondecreasing_series => i _ _.
         by rewrite lee_fin /delta; exact/ltW/delta_ge0.
-      by apply: nearW => /= n; exact: lee_sum.
+      apply: nearW => /= n; apply: lee_sum => //= i _.
+      exact: mEledelta.
     move/squeeze_cvge; apply => //.
     apply: cvg_trans.
       apply: near_eq_cvg; near=> k.
@@ -243,10 +245,9 @@ have mA0 : mu A = 0.
       by rewrite /G_; apply: bigcup_sub => i _; exact: bigcup_sup.
     apply: (@le_lt_trans _ _ 1%E); last exact: ltry.
     rewrite (_ : 1%E = (\big[+%R/0%R]_(0 <= i <oo) (delta i)%:E)); last first.
-      exact: lee_nneseries.
-    apply/esym.
-    rewrite -H1.
-    apply/cvg_lim => //.
+      by apply: lee_nneseries => // n _; exact: mEledelta.
+    rewrite -halfDIVoneBhalf.
+    apply/esym/cvg_lim => //.
     apply: cvg_EFin.
       by apply: nearW => n; rewrite sumEFin.
     under eq_cvg => n.
@@ -255,93 +256,92 @@ have mA0 : mu A = 0.
       over.
     by apply: cvg_geometric_series => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
   - by apply: bigcapT_measurable => ?; exact: mG.
-  - move=> s k sk.
-    rewrite /G_ subsetEset.
+  - move=> s k sk; rewrite /G_ subsetEset.
     by apply: bigcup_subset => n/=; exact: leq_trans.
+Unshelve. all: end_near. Qed.
+
+Lemma ab_absurdo_ene7 : False.
+Proof.
+have ordered t : ordered_itvs (n_ t) (fst \o ab_ t) (snd \o ab_ t).
+  by have [] := projT2 (cid (Hab_ (delta_ t))).
+have cf_ n k : (k < n_ n)%N -> {within `[(ab_ n k).1, (ab_ n k).2], continuous f}.
+  move=> knn; apply: continuous_subspaceW cf.
+  by apply: subset_neitv_oocc => //; [exact: a_lt_b|exact: absub].
+have nndf_ n k : (k < n_ n)%N ->
+    {in `](ab_ n k).1, (ab_ n k).2[ &, {homo f : x y / x <= y}}.
+  by move=> knn x y xab yab; apply/nndf; exact: (@absub n k).
+have image_E i : f @` (E_ i) =
+    \big[setU/set0]_(k < n_ i) f @` `](ab_ i k).1, (ab_ i k).2[%classic.
+  rewrite -bigcup_imset1//.
+  rewrite /E_ -(bigcup_mkord _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)).
+  rewrite bigcup_bigcup [LHS]bigcup_mkord; apply: eq_bigr => /= j _.
+  by rewrite bigcup_imset1.
+have imfitv n k : (k < n_ n)%N -> exists b0 b1,
+  f @` `](ab_ n k).1, (ab_ n k).2[ =
+    [set` Interval (BSide b0 (f (ab_ n k).1)) (BSide b1 (f (ab_ n k).2))].
+  move=> knn.
+  have := @continuous_nondecreasing_image_itvoo_itv _ (ab_ n k).1 (ab_ n k).2 f.
+  by move/(_ (a_lt_b knn) (cf_ _ _ knn) (nndf_ _ _ knn)).
+have mfab n k : (k < n_ n)%N ->
+    R.-open.-measurable (f @` `](ab_ n k).1, (ab_ n k).2[%classic).
+  by move=> /(imfitv n k)[b0 [b1]] ->.
+have mfE i : R.-open.-measurable (f @` (E_ i)).
+  by rewrite image_E; apply: bigsetU_measurable => /= k _; exact: mfab.
 have mfA0 : mu (f @` A) = 0.
   apply: lf.
   - move=> r => /(_ O I)[i _].
-    rewrite /E_ -bigcup_seq/= => -[j /= Hj].
-    exact: absub.
+    by rewrite /E_ -bigcup_seq/= => -[j /= Hj]; exact: absub.
   - exact: bigcapT_measurable.
   - exact: mA0.
 have H n : (e0%:num%:E <= mu (f @` G_ n))%E.
   apply: (@le_trans _ _ (mu (f @` E_ n))); last first.
     rewrite le_measure ?inE//=.
-    - rewrite image_E.
-      apply: bigsetU_measurable => //= i _.
-      exact: mimf.
-    - rewrite image_G.
-      apply: bigcup_measurable => //= i _.
-      rewrite image_E.
-      apply: bigsetU_measurable => //= j _.
-      exact: mimf.
-    - apply: image_subset => //.
-      by apply: bigcup_sup => /=.
+    - by rewrite image_E; apply: bigsetU_measurable => //= i _; exact: mfab.
+    - rewrite image_bigcup; apply: bigcup_measurable => //= i _.
+      by rewrite image_E; apply: bigsetU_measurable => //= j _; exact: mfab.
+    - by apply: image_subset => //; apply: bigcup_sup => /=.
   have : mu (f @` E_ n) = (\sum_(k < n_ n) `|f (ab_ n k).2 - f (ab_ n k).1|)%:E.
     have ab_1 (j : 'I_(n_ n)) : (ab_ n j).1 \in `[a, b].
-      apply: (subset_neitv_oocc (a_lt_b _ _ (ltn_ord j)) (absub _ _ _)) => //=.
-      by rewrite bound_itvE// (ltW (a_lt_b _ _ (ltn_ord j))).
+      apply: (subset_neitv_oocc (a_lt_b (ltn_ord j)) (absub _)) => //=.
+      by rewrite bound_itvE// (ltW (a_lt_b _)).
     have ab_2 (j : 'I_(n_ n)) : (ab_ n j).2 \in `[a, b].
-      apply: (subset_neitv_oocc (a_lt_b _ _ (ltn_ord j)) (absub _ _ _)) => //=.
-      by rewrite bound_itvE// (ltW (a_lt_b _ _ (ltn_ord j))).
-    (* not in paper <- TODO: explain? *)
+      apply: (subset_neitv_oocc (a_lt_b (ltn_ord j)) (absub _)) => //=.
+      by rewrite bound_itvE// (ltW (a_lt_b _)).
+    (* NB: not in paper *)
     transitivity (\sum_(k < n_ n) mu (f @` `](ab_ n k).1, (ab_ n k).2[%classic)).
-    (* /not in paper *)
-      rewrite [X in mu (f @` X)] (_ : _ =
+      rewrite [X in mu (f @` X)](_ : _ =
           \bigcup_(k < n_ n) `](ab_ n k).1, (ab_ n k).2[%classic).
         by rewrite bigcup_mkord.
       rewrite image_bigcup [X in mu X](_ : _ =
-        \big[setU/set0]_(i < n_ n) (f @` `](ab_ n i).1, (ab_ n i).2[ )).
+          \big[setU/set0]_(i < n_ n) (f @` `](ab_ n i).1, (ab_ n i).2[)).
         by rewrite bigcup_mkord.
       have : forall i : 'I_(n_ n), exists b01,
-        f @` `](ab_ n i).1, (ab_ n i).2[ = set01 b01.1 (f (ab_ n i).1) `|`
-                                           `]f (ab_ n i).1, f (ab_ n i).2[ `|`
-                                           set01 b01.2 (f (ab_ n i).2).
+          f @` `](ab_ n i).1, (ab_ n i).2[ = set01 b01.1 (f (ab_ n i).1) `|`
+          `]f (ab_ n i).1, f (ab_ n i).2[ `|` set01 b01.2 (f (ab_ n i).2).
         move=> i.
         have [b0 [b1 K3]] := continuous_nondecreasing_image_itvoo_itv
-          (a_lt_b _ _ (ltn_ord i)) (cf_ _ _ (ltn_ord i)) (nndf_ n i (ltn_ord _)).
-        have : f (ab_ n i).1 <= f (ab_ n i).2.
-          by rewrite nndf//; exact/ltW/a_lt_b.
-        rewrite le_eqVlt => /predU1P[K|K].
-        - move: b0 b1 K3 => [|] [|] /= ->.
-          + exists (false, false) => //=.
-            by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
-          + exists (true, false) => //=.
-            rewrite setU0 K [in RHS]set_itv_ge ?bnd_simp//= setU0.
-            by rewrite set_itv1.
-          + exists (false, false) => //=.
-            by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
-          + exists (false, false) => //=.
-            by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
-       -  move: b0 b1 K3 => [|] [|] /= ->.
-          + exists (true, false) => /=.
-            by rewrite setU0 setU1itv//= bnd_simp.
-          + exists (true, true) => /=.
-            rewrite setU1itv ?bnd_simp//=.
-            rewrite setUitv1 ?bnd_simp//=.
-            exact/ltW.
-          + exists (false, false) => /=.
-            by rewrite set0U setU0.
-          + exists (false, true) => /=.
-            by rewrite set0U setUitv1 ?bnd_simp.
+          (a_lt_b (ltn_ord i)) (cf_ _ _ (ltn_ord i)) (nndf_ n i (ltn_ord _)).
+        have : f (ab_ n i).1 <= f (ab_ n i).2 by rewrite nndf//; exact/ltW/a_lt_b.
+        rewrite le_eqVlt => /predU1P[K|K]; move: b0 b1 K3 => [|] [|] /= ->.
+        - exists (false, false) => //=.
+          by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
+        - exists (true, false) => //=.
+          by rewrite setU0 K [in RHS]set_itv_ge ?bnd_simp//= setU0 set_itv1.
+        - exists (false, false) => //=.
+          by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
+        - exists (false, false) => //=.
+          by rewrite setU0 set0U K set_itv_ge ?bnd_simp// set_itv_ge ?bnd_simp.
+        - by exists (true, false) => /=; rewrite setU0 setU1itv//= bnd_simp.
+        - exists (true, true) => /=.
+          by rewrite setU1itv ?bnd_simp//= setUitv1 ?bnd_simp//= ltW.
+        - by exists (false, false) => /=; rewrite set0U setU0.
+        - by exists (false, true) => /=; rewrite set0U setUitv1 ?bnd_simp.
       move=> /choice[endpoints Hendpoints].
       under eq_bigr do rewrite Hendpoints//.
       transitivity (mu (\big[setU/set0]_(i < n_ n) `](f (ab_ n i).1), (f (ab_ n i).2)[%classic)).
-        rewrite [X in mu X](_ : _ =
-          ((\big[setU/set0]_i set01 (endpoints i).1 (f (ab_ n i).1))
-            `|`
-           (\big[setU/set0]_i set01 (endpoints i).2 (f (ab_ n i).2))
-             `|`
-           (\big[setU/set0]_(i < n_ n) `](f (ab_ n i).1), (f (ab_ n i).2)[%classic))).
-          rewrite !big_split/=.
-          by rewrite setUAC.
-        rewrite measureU//=.
-        + apply: measurableU.
-          * apply: bigsetU_measurable => i _.
-            by rewrite /set01; case: ifPn.
-          * apply: bigsetU_measurable => i _.
-            by rewrite /set01; case: ifPn.
+        rewrite !big_split/= setUAC measureU//=.
+        + by apply: measurableU; rewrite /set01;
+            apply: bigsetU_measurable => i _; case: ifPn.
         + exact: bigsetU_measurable.
         + rewrite -subset0 => x [[]].
           * move=> /mem_set /big_ord_setUP[i].
@@ -349,50 +349,36 @@ have H n : (e0%:num%:E <= mu (f @` G_ n))%E.
             move=> /mem_set /big_ord_setUP[j].
             rewrite inE/= in_itv/=.
             have [ij|ij|ij] := ltgtP i j.
-            - have H : f (ab_ n i).1 <= f (ab_ n j).1.
-                rewrite nndf// (le_trans _ (ordered _ i j _))//.
-                exact/ltW/a_lt_b.
-              by rewrite ltNge H.
-            - have H : f (ab_ n j).2 <= f (ab_ n i).1.
-                by rewrite nndf// (le_trans _ (ordered _ j i _)).
-              move=> /andP[_].
-              by rewrite ltNge H.
-            by rewrite ij ltxx.
+            - rewrite ltNge nndf// (le_trans _ (ordered _ i j _))//=.
+              exact/ltW/a_lt_b.
+            - rewrite (ltNge (f (ab_ n i).1)) nndf ?andbF//.
+              by rewrite (le_trans _ (ordered _ j i _)).
+            - by rewrite ij ltxx.
           * move=> /mem_set /big_ord_setUP[i].
             rewrite inE /set01; case: ifPn => //= i1 ->{x}.
             move=> /mem_set /big_ord_setUP[j].
             rewrite inE/= in_itv/=.
             have [ij|ij|ij] := ltgtP i j.
-            - have H : f (ab_ n i).2 <= f (ab_ n j).1.
-                by rewrite nndf// (le_trans _ (ordered _ i j _)).
-              by rewrite ltNge H.
-            - rewrite !ltNge.
-              have -> : f (ab_ n j).2 <= f (ab_ n i).2.
-                rewrite nndf// (le_trans (ordered _ j i ij))//.
-                exact/ltW/a_lt_b.
-              by rewrite andbF.
+            - by rewrite ltNge nndf// (le_trans _ (ordered _ i j _)).
+            - rewrite (ltNge (f (ab_ n i).2)) nndf ?andbF//.
+              by rewrite (le_trans (ordered _ j i ij))//; exact/ltW/a_lt_b.
             - by rewrite ij ltxx andbF.
         + rewrite measureU0//=.
-          * apply: bigsetU_measurable => i _.
-            by rewrite /set01; case: ifPn.
-          * apply: bigsetU_measurable => i _.
-            by rewrite /set01; case: ifPn.
-          * by apply: measure_bigsetU_set01.
+          * by apply: bigsetU_measurable => i _; rewrite /set01; case: ifPn.
+          * by apply: bigsetU_measurable => i _; rewrite /set01; case: ifPn.
+          * exact: measure_bigsetU_set01.
           * rewrite [X in (X + _)%E](_ : _ = 0) ?add0e//.
             exact: measure_bigsetU_set01.
       rewrite measure_semi_additive_ord//=.
-      - apply/trivIsetP => /= i j _ _.
-        rewrite neq_lt => /orP[ij|ij].
+      - apply/trivIsetP => /= i j _ _; rewrite neq_lt => /orP[ij|ij].
         + rewrite -subset0 => x []/=.
           rewrite !in_itv/= => /andP[K1 K2] /andP[K3 K4].
           have := lt_trans K3 K2.
-          apply/negP.
-          by rewrite -leNgt nndf// (le_trans (ordered _ i j ij)).
+          by rewrite ltNge nndf// (le_trans (ordered _ i j ij)).
         + rewrite -subset0 => x []/=.
           rewrite !in_itv/= => /andP[K1 K2] /andP[K3 K4].
           have := lt_trans K1 K4.
-          apply/negP.
-          by rewrite -leNgt nndf// (le_trans (ordered _ _ _ ij)).
+          by rewrite ltNge nndf// (le_trans (ordered _ _ _ ij)).
       - exact: bigsetU_measurable.
       - apply: eq_bigr => i _.
         have /(_ _ _)[| | |] := @continuous_nondecreasing_image_itvoo_itv _
@@ -400,53 +386,29 @@ have H n : (e0%:num%:E <= mu (f @` G_ n))%E.
         + exact: a_lt_b.
         + exact: cf_.
         + exact: nndf_.
-        move=> b0 [b2 H].
-        rewrite H/=.
-        rewrite [RHS]lebesgue_measure_itv//=.
-        rewrite lte_fin.
-        by rewrite [LHS]lebesgue_measure_itv/=.
-    (* end of looooong transitivity step *)
-    rewrite -sumEFin.
-    apply/eq_bigr => i _.
+        + by move=> b0 [b2 ->]; rewrite !lebesgue_measure_itv//= lte_fin.
+    rewrite -sumEFin; apply/eq_bigr => i _.
     have /(_ _ _)[| | |] := @continuous_nondecreasing_image_itvoo_itv _
       (ab_ n i).1 (ab_ n i).2 f.
-    + exact: (a_lt_b _ _ (ltn_ord i)).
-    + exact: cf_.
-    + exact: nndf_.
+    - exact: a_lt_b.
+    - exact: cf_.
+    - exact: nndf_.
     move=> b0 [b1 H].
-    rewrite H/=.
-    rewrite [LHS]lebesgue_measure_itv// lte_fin /=.
-    rewrite lt_neqAle.
+    rewrite H/= [LHS]lebesgue_measure_itv// lte_fin /= lt_neqAle.
     have [K1|K1] := eqVneq (f (ab_ n i).1) (f (ab_ n i).2).
       by rewrite /= K1 subrr normr0.
     rewrite /= nndf//.
-    exact/ltW/a_lt_b.
-  - rewrite ger0_norm.
-      rewrite subr_ge0 nndf//.
       exact/ltW/a_lt_b.
+    rewrite ger0_norm.
+      by rewrite subr_ge0 nndf//; exact/ltW/a_lt_b.
     by rewrite EFinB.
-  move=> ->.
-  by rewrite lee_fin e0_prop.
+  by move=> ->; rewrite lee_fin e0_prop.
 have muFG0 : mu (\bigcap_k (f @` G_ k)) = 0.
-  have ndF : {in `[a, b]%classic &, {homo F : n m / n <= m}}.
-    by move=> x y /[!inE] xab yab xy; exact: nndf.
-  have Gopen k : open (G_ k).
-    apply: bigcup_open => i _.
-    apply: (@bigsetU_open _ _ _
-      (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)) => j.
-    exact: interval_open.
-  have Gab k : G_ k `<=` `]a, b[.
-    apply: bigcup_sub => i /= ki.
-    rewrite /E_ -(bigcup_mkord _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)).
-    apply: bigcup_sub => j /= jni.
-    have := absub i j jni.
-    rewrite open_subsetE; first exact: interval_open.
-    by rewrite interior_itv.
-  have := @measure_image_Gdelta_bigcap R a b F ab nndf G_ cf Gab Gopen.
+  have := ene2iieqn ab nndf cf Gab Gopen.
   by rewrite /= -/A mfA0.
 have mfG_ n : lebesgue_display.-measurable (f @` G_ n).
-  rewrite image_G; apply: bigcup_measurable => k /= nk.
-  by rewrite image_E; apply: bigsetU_measurable => //= i _; exact: mimf.
+  rewrite image_bigcup; apply: bigcup_measurable => k /= nk.
+  by rewrite image_E; apply: bigsetU_measurable => //= i _; exact: mfab.
 have : (e0%:num%:E <= limn (fun n => mu (F @` G_ n)))%E.
   apply: lime_ge; last exact: nearW.
   apply: ereal_nonincreasing_is_cvgn; apply/nonincreasing_seqP => n.
@@ -467,7 +429,7 @@ apply/esym/cvg_lim => //=; apply: nonincreasing_cvg_measure => //=.
   rewrite /E_ -(bigcup_mkord _ (fun k => `](ab_ i k).1, (ab_ i k).2[%classic)).
   move=> -[j jni]/= ijr <-{x}.
   apply: (continuous_nondecreasing_image_itvcc (ltW ab)) => //.
-  by exists r => //=; exact: (absub _ _ _ _ ijr).
+  by exists r => //=; exact: (absub _ ijr).
 - exact: bigcapT_measurable.
 - move=> x y xy; apply/subsetPset; apply: image_subset; rewrite /G_.
   apply: bigcup_sub => i/= yi.
