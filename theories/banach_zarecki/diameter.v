@@ -1,10 +1,8 @@
-From HB Require Import structures.
-From Stdlib Require Import Bool.
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
 From mathcomp Require Import ssrint interval archimedean perm finmap.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
-From mathcomp Require Import boolp classical_sets functions contra cardinality.
+From mathcomp Require Import boolp classical_sets functions contra.
 From mathcomp Require Import reals topology normedtype ereal sequences.
 From mathcomp Require Import bz_mathcomp_extra.
 
@@ -265,7 +263,7 @@ by rewrite /diam_max big_nil.
 Qed.
 
 Lemma diam_maxS (s t : seq (set R)) :
- (forall A, A \in s -> exists2 B, B \in t & A `<=` B) ->
+  (forall A, A \in s -> exists2 B, B \in t & A `<=` B) ->
   (diam_max s <= diam_max t)%E.
 Proof.
 elim: s => //[_|/= s0 s1 ih h].

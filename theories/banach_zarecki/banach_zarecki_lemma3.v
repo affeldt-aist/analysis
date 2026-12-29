@@ -476,10 +476,9 @@ Qed.
 (*     3. In Hypothesis and proof, when Gdelta-type doesn't means Gdelta set, *)
 (*        "compact" means precompact, as compactness in `[a, b]?              *)
 
-(*#[deprecated(note="use the more general version instead")]
-Lemma image_measure0_Lusin_nondecreasing (F : R -> R) :
+#[deprecated(note="use `ene3`")]
+Lemma ene3_original (F : R -> R) :
   {within `[a, b], continuous F} ->
-  (* increasing means nondecreasing or not? *)
   {in `[a, b] &, {homo F : x y / x <= y}} ->
   (forall Z : set R, Z `<=` `[a, b]%classic ->
       @compact _ R Z ->
@@ -516,7 +515,6 @@ have FZ1oo : (mu (F @` Z1) < +oo)%E.
   apply: (@le_lt_trans _ _ (mu `[F a, F b])).
     apply: le_outer_measure.
     apply: continuous_nondecreasing_image_itvoo => //.
-    
     by move=> ? ? ? ?; apply: ndF; exact: subset_itv_oo_cc.
   rewrite lebesgue_measure_itv.
   by case: ifP => //; rewrite -EFinB ltry.
@@ -648,14 +646,14 @@ apply: HZ.
       split => //.
       by exists x.
   exact: subDsetl.
-Qed.*)
+Qed.
 
-Lemma image_measure0_Lusin_nondecreasing_isolated0 (F : R -> R) :
+Lemma ene3 (F : R -> R) :
   {within `[a, b], continuous F} ->
   {in `[a, b] &, {homo F : x y / x <= y}} ->
-  (forall Z : set R, Z `<=` `[a, b]%classic ->
+  (forall Z, Z `<=` `[a, b]%classic ->
       @compact _ R Z ->
-      isolated Z = set0 (* TODO: change compact to perfect set instead *) ->
+      isolated Z = set0 (* not in original statement *) ->
       mu Z = 0 ->
       mu (F @` Z) = 0) ->
   measurable_lusinN `[a, b] F.

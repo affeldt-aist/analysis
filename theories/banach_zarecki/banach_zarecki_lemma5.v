@@ -145,7 +145,7 @@ rewrite [X in (X%:E <= _)%E](_ : _ = variation a b f (merge <%R sI xstar0)).
     apply: merge_path; first exact: le_total.
     + by have [/path_ltW] := dsI.
     + by have [/path_ltW] := dxstar.
-  - rewrite (@itv_partition_last_merge _ _ b)//.
+  - rewrite (@itv_partition_last_merge _ _ _ b)//.
       exact: ltW.
     move=> x; rewrite mem_rcons inE => /predU1P[->|].
       by rewrite xstar1E !in_itv/= lexx andbT.
@@ -156,7 +156,7 @@ rewrite [X in (X%:E <= _)%E](_ : _ = variation a b f (merge <%R sI xstar0)).
     + by have [/path_ltW] := dsI.
     + have [/path_ltW] := dxstar.
       by rewrite rcons_path => /andP[].
-  - rewrite (@itv_partition_last_merge _ _  _ (ltW ab))//.
+  - rewrite (itv_partition_last_merge (ltW ab))//.
     by move=> x /xstar0ab; exact: subset_itv_oo_oc.
   congr (variation a b f).
   apply: lt_sorted_eq => //.

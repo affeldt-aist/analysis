@@ -1,17 +1,18 @@
-From HB Require Import structures.
-From Stdlib Require Import Bool.
-From mathcomp Require Import boot order ssralg ssrnum ssrint interval finmap.
+From mathcomp Require Import boot order ssralg ssrnum ssrint interval.
 From mathcomp Require Import interval_inference archimedean rat.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp contra classical_sets functions.
-From mathcomp Require Import cardinality fsbigop interval set_interval.
+From mathcomp Require Import cardinality.
 From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import real_interval esum measure real_measure.
-From mathcomp Require Import numfun realfun exp derive borel_hierarchy.
-From mathcomp Require Import bz_analysis_extra absolute_continuity.
+From mathcomp Require Import measure real_measure numfun realfun exp.
+From mathcomp Require Import derive borel_hierarchy.
+From mathcomp Require Import bz_analysis_extra.
 
-Import MeasurableR.
+(**md**************************************************************************)
+(* # Extensions to the theories of the Lebesgue measure                       *)
+(*                                                                            *)
+(******************************************************************************)
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -22,6 +23,8 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Import MeasurableR.
 
 Section measure_image.
 Context {R : realType}.

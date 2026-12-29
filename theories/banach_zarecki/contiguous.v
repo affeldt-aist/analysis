@@ -1,14 +1,11 @@
-From HB Require Import structures.
-From mathcomp Require Import boot order interval_inference ssralg ssrnum.
-From mathcomp Require Import ssrint interval archimedean perm finmap.
+From mathcomp Require Import boot order interval interval_inference ssralg.
+From mathcomp Require Import ssrnum ssrint interval archimedean perm.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
-From mathcomp Require Import reals topology normedtype ereal sequences derive.
-From mathcomp Require Import measure lebesgue_measure numfun realfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra.
-From mathcomp Require Import seq_of_itvs.
+From mathcomp Require Import reals topology normedtype ereal sequences.
+From mathcomp Require Import measure real_measure numfun realfun.
+From mathcomp Require Import bz_mathcomp_extra seq_of_itvs bz_analysis_extra.
 
 (**md**************************************************************************)
 (* # Contiguous intervals                                                     *)

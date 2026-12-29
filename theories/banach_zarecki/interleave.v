@@ -1,22 +1,24 @@
-From HB Require Import structures.
-From Stdlib Require Import Bool.
-From mathcomp Require Import boot order interval_inference ssralg ssrnum.
-From mathcomp Require Import ssrint interval archimedean perm finmap.
+From mathcomp Require Import boot order interval interval_inference ssralg.
+From mathcomp Require Import  ssrnum ssrint interval archimedean perm.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
 From mathcomp Require Import reals topology normedtype ereal sequences derive.
 From mathcomp Require Import measure lebesgue_measure numfun realfun.
 From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import absolute_continuity.
+From mathcomp Require Import absolute_continuity variation_extra.
 
 (**md**************************************************************************)
 (* # interleave                                                               *)
 (*                                                                            *)
-(* seq_of_pair  := reshape sequences of a pair into sequences of sequences    *)
-(*                 which contains two elements.                               *)
-(* interleave s t := A sequence formed by alternating the first (min s t)     *)
-(*                   elements from columns s and t.                           *)
+(* `seq_of_pair`                                                              *)
+(* : reshape a sequences of pairs into a sequence of sequences which contain  *)
+(* : two elements.                                                            *)
+(*                                                                            *)
+(* `interleave s t`                                                           *)
+(* : a sequence formed by alternating the first `min s t` elements from `s`   *)
+(* : and `t`                                                                  *)
+(*                                                                            *)
 (******************************************************************************)
 
 Set Implicit Arguments.
@@ -64,7 +66,7 @@ apply/sortedP/IH2; split => i d.
 exact: (st21 i.+1 d).
 Qed.
 
-(* for le_sorted_interleave. unnecessary? *)
+(* NB: for le_sorted_interleaveP: unnecessary? *)
 Lemma sorted_seq_of_pairP' {T : eqType} (e : rel T) (st : seq (T * T)) :
   reflexive e ->
   transitive e ->
@@ -101,17 +103,15 @@ End interleave_def.
 Section interleave_lemmas.
 
 Lemma size_interleave {T} (s t : seq T) :
-   (size (interleave s t) = (minn (size s) (size t)).*2)%N.
+  (size (interleave s t) = (minn (size s) (size t)).*2)%N.
 Proof.
 by rewrite interleaveE size_flatten shape_seq_of_pairs sumn_nseq size_zip mul2n.
 Qed.
 
-Lemma interleave0s {T} (t : seq T) :
-  interleave [::] t = [::].
+Lemma interleave0s {T} (t : seq T) : interleave [::] t = [::].
 Proof. by []. Qed.
 
-Lemma interleaves0 {T} (s : seq T) :
-  interleave s [::] = [::].
+Lemma interleaves0 {T} (s : seq T) : interleave s [::] = [::].
 Proof. by elim: s. Qed.
 
 Lemma interleave_cons {T} (x y : T) (s t : seq T) :
@@ -119,12 +119,10 @@ Lemma interleave_cons {T} (x y : T) (s t : seq T) :
 Proof. by []. Qed.
 
 Lemma subseq_interleaver {T : eqType} (s t : seq T) :
-  (size s <= size t)%N ->
-   subseq s (interleave s t).
+  (size s <= size t)%N -> subseq s (interleave s t).
 Proof.
-elim: s t.
-  by move=> ? _; apply: sub0seq.
-move=> s0 s1 IHs.
+elim: s t => [? _|s0 s1 IHs].
+  exact: sub0seq.
 case => // t0 t1; rewrite [X in X -> _]/= ltnS => st.
 rewrite interleave_cons -(cat1s s0) -(cat1s s0 (t0 :: _)) subseq_cat2l.
 apply: (@subseq_trans _ (interleave s1 t1)).
@@ -134,14 +132,14 @@ Qed.
 
 Lemma subseq_interleavel {T : eqType} (s t : seq T) :
   (size t <= size s)%N ->
-   subseq t (interleave s t).
+  subseq t (interleave s t).
 Proof.
 elim: s t; first by case.
 move=> s0 s1 IHs.
 case => // t0 t1; rewrite [X in X -> _]/= ltnS => ts.
 rewrite interleave_cons.
 apply: (@subseq_trans _ (t0 :: (interleave s1 t1))).
-  by rewrite /= ifT//; apply: IHs.
+  by rewrite /= ifT// IHs.
 exact: cons_subseq.
 Qed.
 
@@ -169,8 +167,7 @@ rewrite interleave_cons !in_cons => /predU1P[->|xs1].
 by apply/orP; right; apply/orP; right; apply: IHt.
 Qed.
 
-Lemma perm_interleave {T : eqType} (s t : seq T) :
-  size s = size t ->
+Lemma perm_interleave {T : eqType} (s t : seq T) : size s = size t ->
   perm_eq (interleave s t) (s ++ t).
 Proof.
 elim: s t.
@@ -183,22 +180,18 @@ rewrite -[X in _ _ (_ ++ X)]cat1s perm_sym perm_catCA cat1s perm_cons perm_sym.
 exact: IHs.
 Qed.
 
-Lemma mem_interleave {T : eqType} (s t : seq T) :
-  size s = size t ->
+Lemma mem_interleave {T : eqType} (s t : seq T) : size s = size t ->
   interleave s t =i s ++ t.
-Proof.
-move=> st; apply: perm_mem.
-exact: perm_interleave.
-Qed.
+Proof. by move=> st; apply: perm_mem; exact: perm_interleave. Qed.
 
 Lemma le_sorted_interleavel d {T : porderType d} (s t : seq T) :
   (size s <= size t)%N ->
-   sorted <=%O (interleave s t) -> sorted <=%O s.
+  sorted <=%O (interleave s t) -> sorted <=%O s.
 Proof.
 elim: s t => // s0 s1 IH; case => // t0 t1.
 rewrite [X in X -> _]/= ltnS => s1t1; rewrite interleave_cons/= => /andP[s0t0].
 rewrite !le_path_sortedE => /andP[/allP t0st sst]; apply/andP; split.
-  by apply/allP => ? ?; apply: (le_trans s0t0); apply: t0st; apply: mem_interleaver.
+  by apply/allP => ? ?; rewrite (le_trans s0t0)// t0st// mem_interleaver.
 exact: (IH _ s1t1).
 Qed.
 
@@ -209,7 +202,7 @@ Proof.
 elim: t s => // t0 t1 IH; case => // s0 s1.
 rewrite [X in X -> _]/= ltnS => t1s1; rewrite interleave_cons/= => /andP[s0t0].
 rewrite !le_path_sortedE => /andP[/allP t0st sst]; apply/andP; split.
-  by apply/allP => ? ?; apply: t0st; apply: mem_interleavel.
+  by apply/allP => ? ?; apply: t0st; exact: mem_interleavel.
 exact: (IH _ t1s1).
 Qed.
 
@@ -245,10 +238,8 @@ have srts : sorted <=%O s by exact: (le_sorted_interleavel (eq_leq st)).
 have srtt : sorted <=%O t by exact: (le_sorted_interleaver (eq_leq (esym st))).
 move/le_sorted_interleaveP => []// slet tles1.
 apply: le_sorted_eq => //.
-  apply: merge_sorted => //.
-  exact: le_total.
-rewrite perm_sym perm_merge perm_sym.
-exact: perm_interleave.
+  by apply: merge_sorted => //; exact: le_total.
+by rewrite perm_sym perm_merge perm_sym perm_interleave.
 Qed.
 
 Lemma nth_interleaveE {T} (d : T) (s t : seq T) n :
@@ -335,18 +326,7 @@ End flatten_lemmas.
 
 Section flatten_bigop.
 
-(*
-Lemma variation_cat_last {R : realDomainType} a b f (s t : seq R) :
-  variation a b f (s ++ t) =
-  variation a b f s + variation (last a s) b f t.
-Proof.
-elim: s a.
-  by move=> ?; rewrite variation_nil add0r.
-by move=> ? ? IH ?; rewrite !variation_recl IH addrA.
-Qed.
-*)
-
-Print GRing.monoid_morphism.
+(* TODO: rm? *)
 Lemma bigop_flatten_interleave_split
   {T0 : eqType} {T1 : Type} (idx : T1) (op : Monoid.com_law idx) (def : T0)
     (F : seq T0 -> T1) (x : T0) (s t : seq (seq T0)) :
@@ -386,3 +366,122 @@ by congr (_ + _ + (_ + _)); apply: variation_any_ub.
 Abort.
 
 End flatten_bigop.
+
+Section total_variation_sum.
+Context {R : realType} (a b : R) (f : R -> R).
+
+Lemma total_variation_interleave_split (A B : seq R) (d0 d1 : R) :
+  a <= b ->
+  subdivision a b (interleave A B) ->
+  total_variation a b f =
+   \sum_(i < minn (size A) (size B))
+       total_variation (nth d0 (a :: B) i) (nth d1 A i) f +
+   \sum_(i < minn (size A) (size B))
+       total_variation (nth d1 A i) (nth d0 B i) f.
+Proof.
+move=> ab pAB.
+rewrite (total_variation_sum f pAB).
+rewrite size_interleave.
+set n := minn (size A) (size B).
+rewrite -(big_mkord xpredT
+ (fun i => total_variation (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
+rewrite [LHS](bigID [pred n | ~~ odd n] xpredT)//=.
+congr +%E.
+  rewrite -(esum_mul2_even _
+ (fun i => total_variation (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
+  rewrite big_mkord.
+  apply: eq_bigr => i _.
+  have i2AB : (i.*2 < size (interleave A B))%N.
+    rewrite size_interleave -/n; case: i; case => /=.
+      by rewrite double0 double_gt0.
+    move=> i.
+    case: n => // n.
+    by move/ltn_mul2; rewrite -!mul2n.
+  congr total_variation.
+  case: i i2AB; case => //= i i1ltn i12AB.
+    rewrite nth_interleaveE ifT//=.
+      by apply: leq_ltn_trans i12AB; rewrite doubleS.
+    rewrite odd_double/=.
+    rewrite uphalf_double.
+    apply: set_nth_default.
+    apply: (@ltn_leq_trans n).
+      exact: (ltn_trans _ i1ltn).
+    by rewrite /n/minn; case: ifP => //; apply: ltnW.
+  rewrite nth_interleaveE ifT//.
+  rewrite odd_double doubleK.
+  apply: set_nth_default.
+  apply: (@ltn_leq_trans n).
+    exact: (ltn_ord i).
+  rewrite /n/minn; case: ifP => //.
+  by move/negP/negP; rewrite -leqNgt.
+have : n = minn (size A) (size B) by [].
+case: n.
+  by rewrite double0 big_mkord !big_ord0.
+move=> n nE.
+rewrite big_mkcond/=.
+under [LHS]eq_bigr do rewrite negbK.
+rewrite -big_mkcond/=.
+rewrite -esum_mul2_odd.
+rewrite big_mkord.
+apply: eq_bigr => i _/=.
+rewrite !nth_interleaveE size_interleave oddS odd_double/=.
+congr total_variation.
+  rewrite ifT.
+    rewrite -nE -!mul2n ltn_pmul2l//.
+  rewrite doubleK.
+  apply: set_nth_default.
+  apply: (leq_trans (ltn_ord i)).
+  rewrite -ltnS nE /minn; case: ifP => //.
+  by move/negP/negP; rewrite -leqNgt.
+case: ifP.
+  move=> H.
+  rewrite uphalf_double.
+  apply: set_nth_default.
+  apply: (leq_trans (ltn_ord i)).
+  rewrite -ltnS nE /minn; case: ifP => //.
+  rewrite -ltnS.
+  by move/(leq_trans _); apply.
+move/negP/negP; rewrite -leqNgt -nE.
+rewrite ltnS.
+rewrite ltn_double.
+by have := ltn_ord i; rewrite ltnNge => /negP.
+Qed.
+
+End total_variation_sum.
+
+(* NB: used in ene6 *)
+Lemma variation_flatten_interleave_split {R : realType} a b (f : R -> R) (A B : seq (seq R)) :
+  all (fun s => s != [::]) (A ++ B) ->
+  variation a b f (flatten (interleave A B)) =
+    \sum_(i < minn (size A) (size B))
+      variation
+        (nth b [seq last b s | s <- [:: a] :: B] i)
+        (nth b [seq last b s | s <- A] i)
+        f
+        (nth [::] A i) +
+    \sum_(i < minn (size A) (size B))
+      variation
+        (nth b [seq last b s | s <- A] i)
+        (nth b [seq last b s | s <- B] i)
+        f
+        (nth [::] B i).
+Proof.
+rewrite all_cat.
+elim: A B a.
+  case.
+    move=> B a/=.
+    by rewrite variation_nil !big_ord0 addr0.
+  move=> y B a/=.
+  by rewrite variation_nil !big_ord0 addr0.
+move=> x A IH.
+case => /=.
+  move=> a.
+  by rewrite variation_nil !big_ord0 addr0.
+move=> y B a.
+move=> /andP[/andP[x0 A0] /andP[y0 B0]].
+rewrite /= !variation_cat_last.
+have -> : last a x = last b x by case: x x0.
+have -> : last (last b x) y = last b y by case: y y0.
+rewrite (IH B (last b y) _) ?minnSS ?A0 ?B0// !big_ord_recl /= addrA addrACA.
+by congr (_ + _ + (_ + _)); apply: variation_any_ub.
+Qed.

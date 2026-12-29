@@ -51,15 +51,12 @@ Local Notation mu := (@lebesgue_measure R).
 Lemma ene6_direct : measurable_lusinN `[a, b] H.
 Proof.
 apply: contrapT => nl.
-(* use lemma 3 *)
 have [Z [Zab cZ isoZ0 Z0 HZ]] : exists Z : set R,
     [/\ Z `<=` `[a, b], compact Z, isolated Z = set0,
         mu Z = 0 & (0%R < mu [set H x | x in Z])%E].
-  (* lemma3 *)
-  have := image_measure0_Lusin_nondecreasing_isolated0 ab cH ndH.
+  have := ene3 ab cH ndH.
   move/contra_not => /(_ nl).
-  move/existsNP=> [Z /not_implyP [Zab /not_implyP[cZ /not_implyP[isoZ0
-/not_implyP[muZ0]]]]].
+  move/existsNP=> [Z /not_implyP [Zab /not_implyP[cZ /not_implyP[isoZ0/not_implyP[muZ0]]]]].
   move/eqP; rewrite neq_lt ltNge measure_ge0/= => muHZ_gt0.
   by exists Z.
 move: (cZ); rewrite Rcompact_boundE => -[clZ ubZ lbZ].
@@ -949,42 +946,31 @@ have nthu'd_ n (i : 'I_n) : nth d (u' n) i = d_ n i.
   have ni : (i < n.+1)%N by rewrite ltnS ltnW.
   by rewrite (nth_ord_enum ord0 (Ordinal ni))/=.
 have V_tv n : (V_ n <= Vcd)%E.
-  rewrite /V_ /Vcd.
-  rewrite (@total_variationD _ _ _ (c_ n n)).
-  - by rewrite /c_ SeqOfItvs.cbE; case: ifPn => // n0; exact: ContItvs.inf_le_b.
-  - exact: ContItvs.c_le_sup.
-  rewrite (@total_variation_interleave_split _ _ _ f ((u' n)) (v n) d d)//.
-    by apply ContItvs.inf_le_c.
-  rewrite addrAC leeD//.
+  rewrite /Vcd (@total_variationD _ _ _ (c_ n n));
+    [exact: ContItvs.inf_le_c|exact: ContItvs.c_le_sup|].
+  rewrite (@total_variation_interleave_split _ _ _ f (u' n) (v n) d d)//.
+    exact: ContItvs.inf_le_c.
+  rewrite addrAC /V_ leeD//.
     rewrite big_ord_recr/= leeD//.
-      rewrite size_v'v.
-      apply: lee_sum => i _.
-      rewrite nthcc_// nthdd_//.
-      apply: total_variation_ge.
-      exact: ContItvs.c_le_d.
+      rewrite size_v'v; apply: lee_sum => i _.
+      by rewrite nthcc_ nthdd_ total_variation_ge// ContItvs.c_le_d.
     apply: (@le_trans _ _ (total_variation (c_ n n) (d_ n n) f)).
-      apply: total_variation_ge => //.
-      exact: ContItvs.c_le_d.
+      by rewrite total_variation_ge//; exact: ContItvs.c_le_d.
     apply: (@total_variation_nondecreasing _ _ d).
     - by rewrite in_itv/= ContItvs.c_le_d//= ContItvs.d_le_sup.
     - by rewrite bound_itvE ContItvs.c_le_sup.
-    - by rewrite ContItvs.d_le_sup.
+    - exact: ContItvs.d_le_sup.
   rewrite size_v'v lee_sum// => i _.
   rewrite nthdd_ /d_ SeqOfItvs.daE -/a_.
-  rewrite nthvc_.
-  by rewrite /c_ SeqOfItvs.cbE/=.
+  by rewrite nthvc_ /c_ SeqOfItvs.cbE.
 have cdbvf : bounded_variation c d f.
   apply: (bounded_variationl (ltW cd) db).
   apply: bounded_variationr ac _ bvf.
-  by apply: ltW; exact: (lt_le_trans cd).
-have Soo_tv : (S_ n)%:E @[n --> \oo] --> Vcd.
-  exact: ene5 lambda0.
+  exact/ltW/(lt_le_trans cd).
+have Soo_tv : (S_ n)%:E @[n --> \oo] --> Vcd by exact: ene5 lambda0.
 have Voo_V : V_ n @[n --> \oo] --> Vcd.
   apply: (squeeze_cvge _ _ _ _ _ Soo_tv) => //.
-  apply: nearW => n.
-  apply/andP; split.
-    exact: SV.
-  exact: V_tv.
+  by apply: nearW => n; rewrite SV V_tv.
 (* (3) *)
 have eq3 : \forall n \near \oo, (Vcd - alpha / 2 < V_ n)%E.
   have alpha20 : 0 < fine (alpha / 2).
@@ -1031,87 +1017,51 @@ have eq3 : \forall n \near \oo, (Vcd - alpha / 2 < V_ n)%E.
   rewrite -lte_fin !fineK//.
   rewrite fin_numB; apply/andP; split => //.
   by apply/bounded_variationP => //; exact: ltW.
-(* (4) *)
-(* total_variationD? *)
 have eq4 n : total_variation c d f =
-  \sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E +
+   \sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E +
    \sum_(i < n) total_variation (a_ n i) (b_ n i) f.
-  rewrite (@total_variationD _ _ _ (c_ n n)).
-  - exact: ContItvs.inf_le_c.
-  - exact: ContItvs.c_le_sup.
+  rewrite (@total_variationD _ _ _ (c_ n n));
+    [exact: ContItvs.inf_le_c|exact: ContItvs.c_le_sup|].
   rewrite (@total_variation_interleave_split _ _ _ f (u' n) (v n) d d)//.
     exact: ContItvs.inf_le_c.
   rewrite sz_u' sz_v minnn.
-  rewrite /H.
-  transitivity ((\sum_(i < n) total_variation (c_ n i) (d_ n i) f +
-    \sum_(i < n) total_variation (d_ n i) (c_ n i.+1) f)%R +
-    total_variation (c_ n n) d f)%E.
+  transitivity (\sum_(i < n) total_variation (c_ n i) (d_ n i) f +
+      \sum_(i < n) total_variation (d_ n i) (c_ n i.+1) f +
+      total_variation (c_ n n) d f)%E.
     congr (_ + _ + _) => //.
-      apply: eq_bigr => /= i _.
-      by rewrite nthcc_ nthdd_.
-    apply: eq_bigr => /= i _.
-    by rewrite nthu'd_ nthvc_.
-  have lem1 (i : 'I_n.+1) :
-      total_variation (c_ n i) (d_ n i) f \is a fin_num.
+      by under eq_bigr do rewrite nthcc_ nthdd_.
+    by under eq_bigr do rewrite nthu'd_ nthvc_.
+  rewrite /H.
+  have TVcd_fin_num i: total_variation (c_ n i) (d_ n i) f \is a fin_num.
     apply/bounded_variationP; first exact: ContItvs.c_le_d.
-    apply: bounded_variationS cdbvf => //.
-    - exact: ContItvs.c_le_d.
-    - exact: ContItvs.inf_le_c.
-    - exact: ContItvs.d_le_sup.
-  have lem2 (i : 'I_n) :
-      total_variation (c_ n i) (d_ n i) f \is a fin_num.
-    apply/bounded_variationP; first exact: ContItvs.c_le_d.
-    apply: bounded_variationS cdbvf => //.
-    - exact: ContItvs.c_le_d.
-    - exact: ContItvs.inf_le_c.
-    - exact: ContItvs.d_le_sup.
-  have lem3 (i : 'I_n.+1) :
-      total_variation a (d_ n i) f \is a fin_num.
+    by apply: bounded_variationS cdbvf;
+      [exact:ContItvs.c_le_d|exact:ContItvs.inf_le_c|exact:ContItvs.d_le_sup].
+  have TVad_fin_num i : total_variation a (d_ n i) f \is a fin_num.
     apply/bounded_variationP.
       by rewrite (le_trans ac)// ContItvs.inf_le_d.
     apply: bounded_variationS bvf => //.
       by rewrite (le_trans ac)// ContItvs.inf_le_d.
     by rewrite (le_trans _ db)// ContItvs.d_le_sup.
-  transitivity (\sum_(i < n.+1) (fine (total_variation (c_ n i) (d_ n i) f))%:E +
+  transitivity (\sum_(i < n.+1) (total_variation (c_ n i) (d_ n i) f) +
       \sum_(i < n) total_variation (a_ n i) (b_ n i) f); last first.
-    congr (_ + _)%E.
-    apply: eq_bigr => /= i _.
-    rewrite fineK.
-      exact: lem1.
-    rewrite EFinB fineK.
-      exact: lem3.
+    congr (_ + _)%E; apply: eq_bigr => /= i _.
+    rewrite EFinB fineK; first exact: TVad_fin_num.
     rewrite fineK//.
       apply/bounded_variationP.
         by rewrite (le_trans ac)// ContItvs.inf_le_c.
       apply: bounded_variationS bvf => //.
         by rewrite (le_trans ac)// ContItvs.inf_le_c.
       by rewrite (le_trans _ db)// ContItvs.c_le_sup.
-    apply/eqP.
-    rewrite eq_sym sube_eq.
-    - exact: lem3.
-    - rewrite fin_num_adde_defr.
-      exact: lem1.
-      by [].
+    apply/eqP; rewrite eq_sym sube_eq; first exact: TVad_fin_num.
+      by rewrite fin_num_adde_defr.
     rewrite addrC -total_variationD//.
       by rewrite (le_trans ac)//; exact: ContItvs.inf_le_c.
     exact: ContItvs.c_le_d.
-  rewrite big_ord_recr/=.
-  rewrite [in RHS]addrAC.
-  congr (_ + _ + _)%E.
+  rewrite big_ord_recr/= [in RHS]addrAC; congr (_ + _ + _)%E.
   - apply: eq_bigr => i _.
-    rewrite fineK.
-      exact: lem2.
-      by [].
-  - apply: eq_bigr => i _.
-    rewrite /d_ SeqOfItvs.daE -/a_.
-    by rewrite /c_ SeqOfItvs.cbE/= -/b_.
-  - rewrite /d_ SeqOfItvs.daE SeqOfItvs.a_default//.
-    rewrite fineK//.
-    apply/bounded_variationP; first exact: ContItvs.c_le_sup.
-    apply: bounded_variationS cdbvf => //.
-    - exact: ContItvs.c_le_sup.
-    - exact: ContItvs.inf_le_c.
-have absubcd n i : (i < n)%N ->  `[a_ n i, b_ n i] `<=` `[c, d].
+    by rewrite /d_ SeqOfItvs.daE -/a_ /c_ SeqOfItvs.cbE/= -/b_.
+  - by rewrite /d_ SeqOfItvs.daE SeqOfItvs.a_default.
+have absubcd n i : (i < n)%N -> `[a_ n i, b_ n i] `<=` `[c, d].
   move=> iltn.
   rewrite -[in X in X `<=` _]setU_1itvob ?bnd_simp//.
     apply: SeqOfItvs.a_le_b => k _.
@@ -1123,97 +1073,39 @@ have absubcd n i : (i < n)%N ->  `[a_ n i, b_ n i] `<=` `[c, d].
     by rewrite sub1set inE/= in_itv/= ContItvs.inf_le_a//= ContItvs.a_le_sup.
   split; last first.
     by rewrite sub1set inE/= in_itv/= ContItvs.inf_le_b//= ContItvs.b_le_sup.
-  apply: subset_itv; rewrite bnd_simp.
-    exact: ContItvs.inf_le_a.
-  exact: ContItvs.b_le_sup.
-  (*
-  rewrite -contiguous_ooitv//.
-  rewrite -compact_Rhull//.
-  apply: (subset_trans (@contiguous_itvsS _ Z (h1 i))).
-  exact: cplt_hull_subset_Rhull.
-  *)
-have ABbvf n : \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
-  apply/sum_fin_numP => /=.
-  case => i iltn1 _ _.
-  destruct n => //.
-  rewrite -(inord_val (Ordinal _))/= !inordK//.
+  by apply: subset_itv; rewrite bnd_simp;
+    [exact: ContItvs.inf_le_a|exact: ContItvs.b_le_sup].
+have TVab_fin_num n :
+    \sum_(i < n) total_variation (a_ n i) (b_ n i) f \is a fin_num.
+  apply/sum_fin_numP => /= i _ _.
+  case: n i => [[] []//|] n i.
   apply/bounded_variationP.
-    apply: SeqOfItvs.a_le_b => ? _.
+    apply: SeqOfItvs.a_le_b => j _.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
-  apply: (@bounded_variationr _ c).
-  - (* generalize incl_itv_lb? *)
-    (* a < b -> `]a, b[ `<=` `[c, d] -> a < c *)
-    rewrite leNgt; apply/negP => cA.
-    move: (absubcd n.+1 i iltn1).
-    move/disj_setPCl/disj_set2P.
-    apply/eqP/set0P.
-    have [bc|cb] := leP (b_ n.+1 i) c.
-      exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
-        rewrite in_itv/= !midf_le -/(a_ n.+1 i)//.
-          apply: SeqOfItvs.a_le_b => k _.
-          exact: contiguous_itvs1_lt_contiguous_itvs2.
-        rewrite SeqOfItvs.a_le_b// => k _.
-        exact: contiguous_itvs1_lt_contiguous_itvs2.
-      apply/negP; rewrite in_itv/= negb_and -ltNge; apply/orP; left.
-      rewrite -/c (@splitr _ c).
-      rewrite mulrDl.
-      by rewrite ltr_leD ?ltr_pM2r ?ler_pM2r.
-    exists ((a_ n.+1 i + c) / 2) => /=; split; rewrite in_itv/=.
-      rewrite !midf_le// ?ltW// (@splitr _ (b_ n.+1 i)) mulrDl ltrD ?ltr_pM2r//.
-      apply: SeqOfItvs.a_lt_b => // k _.
-      exact: contiguous_itvs1_lt_contiguous_itvs2.
-    apply/negP; rewrite negb_and -ltNge; apply/orP; left.
-    by rewrite -/c midf_lt.
+  have ? : c <= a_ n.+1 i.
+    have /(_ (a_ n.+1 i))/= := absubcd n.+1 i (ltn_ord i).
+    rewrite bound_itvE SeqOfItvs.a_le_b.
+      by move=> j jn; exact: contiguous_itvs1_lt_contiguous_itvs2.
+    by move=> /(_ isT)/itvP ->.
+  apply: (@bounded_variationr _ c) => //.
   - apply: SeqOfItvs.a_le_b => k _.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
   apply: bounded_variationl cdbvf.
-  rewrite leNgt; apply/negP => Bc.
-  move: (absubcd n.+1 i iltn1).
-  move/disj_setPCl/disj_set2P.
-  apply/eqP/set0P.
-  exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
-    rewrite in_itv/= !midf_le// SeqOfItvs.a_le_b// => k _;
-      exact: contiguous_itvs1_lt_contiguous_itvs2.
-    apply/negP; rewrite in_itv/= negb_and -ltNge; apply/orP; left.
-    rewrite -/c (@splitr _ c) mulrDl ltrD ?ltr_pM2r//.
-    rewrite (le_lt_trans _ Bc)//.
-    apply: SeqOfItvs.a_le_b => k _.
+  rewrite (@le_trans _ _ (a_ n.+1 i))//.
+  apply: SeqOfItvs.a_le_b => k _.
     exact: contiguous_itvs1_lt_contiguous_itvs2.
-  (* generalize incl_itv_ub? *)
-  (* a < b -> `]a, b[ `<=` `[c, d] -> b < d *)
-  rewrite leNgt; apply/negP => dB.
-  move: (absubcd n.+1 i iltn1).
-  move/disj_setPCl/disj_set2P.
-  apply/eqP/set0P.
-  have [ad|da] := leP d (a_ n.+1 i).
-    exists (((a_ n.+1 i) + (b_ n.+1 i)) / 2) => /=; split.
-      by rewrite in_itv/= !midf_le// SeqOfItvs.a_le_b// => k _;
-        exact: contiguous_itvs1_lt_contiguous_itvs2.
-    apply/negP; rewrite in_itv/= negb_and -!ltNge; apply/orP; right.
-    rewrite (@splitr _ d).
-    rewrite mulrDl.
-    by rewrite ler_ltD ?ltr_pM2r ?ler_pM2r.
-  exists ((d + b_ n.+1 i) / 2) => /=; split; rewrite in_itv/=.
-    rewrite !midf_le// ?ltW// (@splitr _ (a_ n.+1 i)) mulrDl ltrD ?ltr_pM2r//.
-    rewrite SeqOfItvs.a_lt_b// => k _.
-    exact: contiguous_itvs1_lt_contiguous_itvs2.
-  apply/negP; rewrite negb_and -!ltNge; apply/orP; right.
-  by rewrite midf_lt.
-
-(* (5) *)
+  have /(_ (b_ n.+1 i))/= := absubcd n.+1 i (ltn_ord i).
+  rewrite bound_itvE SeqOfItvs.a_le_b.
+    by move=> j jn; exact: contiguous_itvs1_lt_contiguous_itvs2.
+  by move=> /(_ isT)/itvP ->.
 have eq5 : \forall n \near \oo,
-  (\sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E - (alpha / 2) <
-  \sum_(i < n.+1) `|f (d_ n i) - f (c_ n i)|%:E)%E.
-  move: eq3 => [n0 _/= hyp].
-  exists n0 => // n/= n0n.
-  move: (hyp n n0n) => {hyp}.
-  rewrite /V_ -lteBlDr.
-    by case: n n0n.
-  rewrite /Vcd (eq4 n).
-    apply: le_lt_trans.
-    rewrite addeAC leeB// -addeA leeDl// subre_ge0.
-    exact: ABbvf.
-  done.
+    (\sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E - (alpha / 2) <
+    \sum_(i < n.+1) `|f (d_ n i) - f (c_ n i)|%:E)%E.
+  apply: filterS eq3 => n.
+  rewrite /V_ -lteBlDr; first by case: n.
+  rewrite /Vcd (eq4 n)//.
+  apply: le_lt_trans.
+  by rewrite addeAC leeB// -addeA leeDl// subre_ge0.
 (* (5.5) (between (5) and (6)) *)
 have alphaH n : (alpha <= \sum_(i < n.+1) (H (d_ n i) - H (c_ n i))%:E)%E.
   rewrite /alpha.
@@ -1523,8 +1415,8 @@ have disj_cd n : trivIset (`I_ n.+1) (fun i => `[c_ n i, d_ n i]%classic).
 have ineq7 n : ((\sum_(i < n.+1) `|f (d_ n i) - f (c_ n i)|)%:E <=
   \sum_(n <= i <oo) oscillation f `[A_ i, B_ i])%E.
   have prop65 : forall i : 'I_ n.+1, (`|f (d_ n i) - f (c_ n i)|%:E <=
-    \sum_(n <= j <oo | `[< `[A_ j, B_ j] `<=` `[c_ n i, d_ n i] >])
-     oscillation f `[A_ j, B_ j])%E.
+      \sum_(n <= j <oo | `[< `[A_ j, B_ j] `<=` `[c_ n i, d_ n i] >])
+      oscillation f `[A_ j, B_ j])%E.
     move => i.
 (* change to ene4_cover *)
     have /andP[le1 le2] := @ene4_cover _ _ _ (ContItvs.c_le_d lbZ ubZ h1 cZ Z_nonempty n i) f _

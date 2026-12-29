@@ -1,14 +1,7 @@
-From HB Require Import structures.
-From Stdlib Require Import Bool.
-From mathcomp Require Import boot order interval_inference ssralg ssrnum.
-From mathcomp Require Import ssrint interval archimedean perm finmap.
-#[warning="-warn-library-file-internal-analysis"]
-From mathcomp Require Import unstable.
-From mathcomp Require Import boolp classical_sets functions contra cardinality.
-From mathcomp Require Import reals topology normedtype ereal sequences derive.
-From mathcomp Require Import measure lebesgue_measure numfun realfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra.
+From mathcomp Require Import boot order interval interval_inference ssralg.
+From mathcomp Require Import ssrnum ssrint archimedean perm.
+From mathcomp Require Import boolp classical_sets contra reals.
+From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
 (* # Lemmas to deal with ordering of sequences of interval bounds             *)
@@ -37,7 +30,6 @@ Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
-Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
@@ -248,21 +240,19 @@ by rewrite -!nth_list_b le_sorted_leq_nth ?inE ?size_list_b// sorted_list_b.
 Qed.
 
 Lemma inf_le_a def c : c <= def ->
-  (forall i, A i < B i) ->
   (forall i, c <= A i) ->
   (forall n i, c <= a_ def n i).
 Proof.
-move=> cdef AB cA_ n i.
+move=> cdef cA_ n i.
 have [ni|ni] := leqP n i; first by rewrite a_default.
 by rewrite -[i]/(nat_of_ord (Ordinal ni)) -Aperm_ord; exact: cA_.
 Qed.
 
 Lemma b_le_sup def d : def <= d ->
-  (forall i, A i < B i) ->
   (forall i, B i <= d) ->
   (forall n i, b_ def n i <= d).
 Proof.
-move=> ddef AB B_d n i.
+move=> ddef B_d n i.
 have [ni|ni] := leqP n i; first by rewrite b_default.
 by rewrite -[i]/(nat_of_ord (Ordinal ni)) -Bperm_ord; exact: B_d.
 Qed.

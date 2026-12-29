@@ -1,15 +1,9 @@
-From mathcomp Require Import boot order ssralg ssrnum ssrint interval finmap.
+From mathcomp Require Import boot order ssralg ssrnum ssrint interval.
 From mathcomp Require Import interval_inference archimedean.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
-From mathcomp Require Import boolp contra classical_sets functions.
-From mathcomp Require Import cardinality fsbigop interval set_interval.
-From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import real_interval esum measure.
-From mathcomp Require Import lebesgue_stieltjes_measure lebesgue_measure numfun.
-From mathcomp Require Import measurable_realfun.
-From mathcomp Require Import realfun exp derive.
-From mathcomp Require Import absolute_continuity bz_mathcomp_extra.
+From mathcomp Require Import boolp contra classical_sets.
+From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
 (* # Extensions to the theory of `merge`                                      *)
@@ -21,7 +15,6 @@ Unset Strict Implicit.
 Unset Printing Implicit Defensive.
 
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
-Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
@@ -163,12 +156,12 @@ Qed.
 End merge_lemmas_eqType.
 
 Section lt_merge_lemmas.
-Context {R : realType}.
+Context {d} {R : orderType d}.
 Implicit Types (s t r : seq R) (x : R).
 
-Local Notation sorted := (@sorted R <%R).
-Local Notation path := (@path R <%R).
-Local Notation merge := (@merge R <%R).
+Local Notation sorted := (@sorted R <%O).
+Local Notation path := (@path R <%O).
+Local Notation merge := (@merge R <%O).
 
 Definition udmerge s t := (undup (merge s t)).
 

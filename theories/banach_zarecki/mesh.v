@@ -1,13 +1,10 @@
-From HB Require Import structures.
-From Stdlib Require Import Bool.
-From mathcomp Require Import boot order ssralg ssrnum ssrint interval finmap.
+From mathcomp Require Import boot order ssralg ssrnum ssrint interval.
 From mathcomp Require Import interval_inference archimedean.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp contra classical_sets functions.
-From mathcomp Require Import cardinality fsbigop interval set_interval.
-From mathcomp Require Import reals ereal topology normedtype sequences.
-From mathcomp Require Import numfun.
+From mathcomp Require Import cardinality set_interval.
+From mathcomp Require Import reals topology normedtype sequences numfun.
 From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
@@ -25,6 +22,7 @@ From mathcomp Require Import bz_mathcomp_extra.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
 Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 Import numFieldNormedType.Exports.
 

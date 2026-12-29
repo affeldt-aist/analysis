@@ -1,11 +1,8 @@
-From HB Require Import structures.
-From mathcomp Require Import boot order ssralg ssrnum.
-From mathcomp Require Import cardinality fsbigop interval perm.
+From mathcomp Require Import boot order ssralg ssrnum interval perm.
 From mathcomp Require Import interval_inference.
-From mathcomp Require Import boolp contra functions classical_sets.
+From mathcomp Require Import boolp contra functions cardinality classical_sets.
 From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
-From mathcomp Require Import realfun. (*NB: for total_variation*)
-From mathcomp Require Import sequences. (* NB: for <oo notation *)
+From mathcomp Require Import realfun sequences.
 From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra merge_extra
   variation_extra seq_of_itvs.
 
@@ -1112,7 +1109,7 @@ rewrite le_eqVlt => /predU1P[xb|xb].
   by move/negP in xs.
 have := @variation_merge1_oscillation R a b f s cf abs x.
 rewrite in_itv/= ax xb => /(_ isT xs).
-have := @subdivision_notin_inbetween _ a b s x abs xs.
+have := subdivision_notin_inbetween abs xs.
 rewrite ax xb => /(_ isT)[k ks xk].
 move/(_ k ks xk)/le_trans; apply.
 rewrite leeD2l//.

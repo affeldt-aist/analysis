@@ -11,7 +11,7 @@ From mathcomp Require Import banach_zarecki_lemma2.
 (* # Banach–Zarecki Theorem (lemma 7)                                         *)
 (*                                                                            *)
 (* `set01 b x`                                                                *)
-(* : singleton $\{x\}$ if `b` is true and the empty set o.w.                  *)
+(* : "subsingleton": singleton $\{x\}$ if `b` is true or the empty set o.w.   *)
 (*                                                                            *)
 (******************************************************************************)
 
@@ -27,35 +27,32 @@ Local Open Scope ring_scope.
 Definition set01 {R : realType} (b : bool) (x : R) : set R :=
   if b then [set x] else set0.
 
-Section measure_setU1.
+Section measure_set01.
 Import MeasurableR.
+Local Notation mu := lebesgue_measure.
 
 Let measure_setU1 {R : realType} (a : R) (U : set R) :
-  measurable U -> @lebesgue_measure R U = 0 ->
-  @lebesgue_measure R (U `|` [set a]) = 0.
+  measurable U -> mu U = 0 -> mu (U `|` [set a]) = 0.
 Proof.
 move=> mU mU0.
 have [aU|aU] := boolP (a \in U).
   by rewrite setUidl// => x ->; exact/set_mem.
-rewrite measureU//=; last first.
-  by rewrite mU0 lebesgue_measure_set1 adde0.
+rewrite measureU//=; last by rewrite mU0 lebesgue_measure_set1 adde0.
 by rewrite -subset0 => x [/=] /[swap] -> /mem_set; exact/negP.
 Qed.
 
 Lemma measure_bigsetU_set01 {R : realType} n (b : 'I_n -> bool) (x : 'I_n -> R) :
-  lebesgue_measure (\big[setU/set0]_(i < n) set01 (b i) (x i)) = 0.
+  mu (\big[setU/set0]_(i < n) set01 (b i) (x i)) = 0.
 Proof.
 move: n b x; elim => [|n ih] b x.
   by rewrite big_ord0 measure0.
 rewrite big_ord_recr//=; case: (b ord_max) => /=.
-  rewrite measure_setU1//.
-  apply: bigsetU_measurable => // i _.
-  rewrite /set01.
-  by case: ifPn.
+  rewrite measure_setU1//; apply: bigsetU_measurable => // i _.
+  by rewrite /set01; case: ifPn.
 by rewrite setU0.
 Qed.
 
-End measure_setU1.
+End measure_set01.
 
 (* a convergent series of positive terms for the proof of Ene's Lemma 7 *)
 Module Delta.
@@ -187,77 +184,81 @@ Proof.
 by rewrite [X in X - _](splitr 1) div1r addrK divff.
 Qed.
 
+Let Gdelta :
+  \forall k \near \oo, (cst 0 k <= (mu \o G_) k <= (delta k.-1)%:E)%E.
+Proof.
+near=> k => /=.
+rewrite measure_ge0/=.
+apply: (@le_trans _ _ (\big[+%E/0]_(k <= j <oo) (mu (E_ j))))%E.
+  rewrite (_: G_ k = \bigcup_n G_ (n + k)%N).
+    apply/seteqP; split; first by exists 0%N.
+    apply: bigcup_sub => n _.
+    apply: bigcup_sub => j /= nkj.
+    apply: bigcup_sup => /=.
+    by rewrite (leq_trans _ nkj)// leq_addl.
+  rewrite -nneseries_addn//.
+  apply: measure_sigma_subadditive.
+  - by move=> n; exact: mE.
+  - by apply: bigcup_measurable => n _; exact: mG.
+  move=> x [/= i _] [j /= ikj Ejx].
+  by exists (j - k)%N => //; rewrite subnK// (leq_trans _ ikj)// leq_addl.
+rewrite [leRHS](_ : _ = (\sum_(k <= j <oo) (delta j)%:E)%E).
+  apply/esym/cvg_lim => //.
+  rewrite delta_predn_geo; first by near: k; exists 1%N.
+  rewrite /geometric /= -[X in _ --> (X * _)%:E]halfDIVoneBhalf.
+  rewrite mulrAC -exprS -(cvg_shiftn k) /=.
+  rewrite [X in X @ _ --> _](_ : _ =
+      (fun n => (@series R (geometric (2^-1 ^+ k.+1) 2^-1) n)%:E)).
+    apply/funext => n.
+    rewrite /series /= sumEFin.
+    rewrite -{1}(add0n k) big_addn addnK; congr (_%:E).
+    apply: eq_bigr => i _.
+    by rewrite -exprD addSn addnC /delta -exprVn.
+  apply: cvg_EFin; [exact: nearW|].
+  apply: cvg_geometric_series => //=.
+  by rewrite gtr0_norm// invf_lt1// ltr1n.
+rewrite -nneseries_addn// -[leRHS]nneseries_addn.
+  by move=> i; rewrite lee_fin /delta; exact/ltW/delta_ge0.
+apply: lee_lim.
+- by apply: ereal_nondecreasing_is_cvgn; exact: ereal_nondecreasing_series.
+- apply: ereal_nondecreasing_is_cvgn.
+  apply: ereal_nondecreasing_series => i _ _.
+  by rewrite lee_fin /delta; exact/ltW/delta_ge0.
+apply: nearW => /= n; apply: lee_sum => //= i _.
+exact: mEledelta.
+Unshelve. all: end_near. Qed.
+
 Let mA0 : mu A = 0.
 Proof.
-  have : (mu \o G_) x @[x --> \oo] --> 0%E.
-    have : \forall k \near \oo, (cst 0 k <= (mu \o G_) k <= (delta k.-1)%:E)%E.
-      near=> k => /=.
-      rewrite measure_ge0/=.
-      apply: (@le_trans _ _ (\big[+%E/0]_(k <= j <oo) (mu (E_ j))))%E.
-        rewrite (_: G_ k = \bigcup_n G_ (n + k)%N).
-          apply/seteqP; split; first by exists 0%N.
-          apply: bigcup_sub => n _.
-          apply: bigcup_sub => j /= nkj.
-          apply: bigcup_sup => /=.
-          by rewrite (leq_trans _ nkj)// leq_addl.
-        rewrite -nneseries_addn//.
-        apply: measure_sigma_subadditive.
-        - by move=> n; exact: mE.
-        - by apply: bigcup_measurable => n _; exact: mG.
-        move=> x [/= i _] [j /= ikj Ejx].
-        by exists (j - k)%N => //; rewrite subnK// (leq_trans _ ikj)// leq_addl.
-      rewrite [leRHS](_ : _ = (\sum_(k <= j <oo) (delta j)%:E)%E).
-        apply/esym/cvg_lim => //.
-        rewrite delta_predn_geo; first by near: k; exists 1%N.
-        rewrite /geometric /=.
-        rewrite -[X in _ --> (X * _)%:E]halfDIVoneBhalf mulrAC -exprS.
-        rewrite -(cvg_shiftn k) /=.
-        rewrite [X in X @ _ --> _](_ : _ = (fun n => (@series R (geometric (2^-1 ^+ k.+1) 2^-1) n)%:E)).
-          apply/funext => n.
-          rewrite /series /= sumEFin.
-          rewrite -{1}(add0n k) big_addn addnK; congr (_%:E).
-          apply: eq_bigr => i _.
-          by rewrite -exprD addSn addnC /delta -exprVn.
-        apply: cvg_EFin; [exact: nearW|].
-        by apply: cvg_geometric_series => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
-      rewrite -nneseries_addn; first by [].
-      rewrite -[leRHS]nneseries_addn.
-        by move=> i; rewrite lee_fin /delta; exact/ltW/delta_ge0.
-      apply: lee_lim.
-      - by apply: ereal_nondecreasing_is_cvgn; exact: ereal_nondecreasing_series.
-      - apply: ereal_nondecreasing_is_cvgn.
-        apply: ereal_nondecreasing_series => i _ _.
-        by rewrite lee_fin /delta; exact/ltW/delta_ge0.
-      apply: nearW => /= n; apply: lee_sum => //= i _.
-      exact: mEledelta.
-    move/squeeze_cvge; apply => //.
-    apply: cvg_trans.
-      apply: near_eq_cvg; near=> k.
-      rewrite delta_predn_geo; first by near: k; exists 1%N.
-      reflexivity.
-    apply: cvg_EFin; first by near=> k.
-    by apply: cvg_geometric => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
-  suff: (mu \o G_) x @[x --> \oo] --> mu (\bigcap_n G_ n).
-    by move=> /cvg_unique /[apply]; exact.
-  apply: nonincreasing_cvg_measure => //=.
-  - rewrite (@le_lt_trans _ _ (\sum_(0 <= i <oo) mu (E_ i))%E)//.
-      apply: measure_sigma_subadditive => //.
-      by rewrite /G_; apply: bigcup_sub => i _; exact: bigcup_sup.
-    apply: (@le_lt_trans _ _ 1%E); last exact: ltry.
-    rewrite (_ : 1%E = (\big[+%R/0%R]_(0 <= i <oo) (delta i)%:E)); last first.
-      by apply: lee_nneseries => // n _; exact: mEledelta.
-    rewrite -halfDIVoneBhalf.
-    apply/esym/cvg_lim => //.
-    apply: cvg_EFin.
-      by apply: nearW => n; rewrite sumEFin.
-    under eq_cvg => n.
-      rewrite /= sumEFin.
-      under eq_bigr do rewrite delta_geo.
-      over.
-    by apply: cvg_geometric_series => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
-  - by apply: bigcapT_measurable => ?; exact: mG.
-  - move=> s k sk; rewrite /G_ subsetEset.
-    by apply: bigcup_subset => n/=; exact: leq_trans.
+have : (mu \o G_) x @[x --> \oo] --> 0%E.
+  move: Gdelta => /squeeze_cvge; apply => //.
+  apply: cvg_trans.
+    apply: near_eq_cvg; near=> k.
+    rewrite delta_predn_geo; first by near: k; exists 1%N.
+    reflexivity.
+  apply: cvg_EFin; first by near=> k.
+  by apply: cvg_geometric => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
+suff: (mu \o G_) x @[x --> \oo] --> mu (\bigcap_n G_ n).
+  by move=> /cvg_unique /[apply]; exact.
+apply: nonincreasing_cvg_measure => //=.
+- rewrite (@le_lt_trans _ _ (\sum_(0 <= i <oo) mu (E_ i))%E)//.
+    apply: measure_sigma_subadditive => //.
+    by rewrite /G_; apply: bigcup_sub => i _; exact: bigcup_sup.
+  apply: (@le_lt_trans _ _ 1%E); last exact: ltry.
+  rewrite (_ : 1%E = (\big[+%R/0%R]_(0 <= i <oo) (delta i)%:E)); last first.
+    by apply: lee_nneseries => // n _; exact: mEledelta.
+  rewrite -halfDIVoneBhalf.
+  apply/esym/cvg_lim => //.
+  apply: cvg_EFin.
+    by apply: nearW => n; rewrite sumEFin.
+  under eq_cvg => n.
+    rewrite /= sumEFin.
+    under eq_bigr do rewrite delta_geo.
+    over.
+  by apply: cvg_geometric_series => //=; rewrite gtr0_norm// invf_lt1// ltr1n.
+- by apply: bigcapT_measurable => ?; exact: mG.
+- move=> s k sk; rewrite /G_ subsetEset.
+  by apply: bigcup_subset => n/=; exact: leq_trans.
 Unshelve. all: end_near. Qed.
 
 Lemma ab_absurdo_ene7 : False.
@@ -338,7 +339,8 @@ have H n : (e0%:num%:E <= mu (f @` G_ n))%E.
         - by exists (false, true) => /=; rewrite set0U setUitv1 ?bnd_simp.
       move=> /choice[endpoints Hendpoints].
       under eq_bigr do rewrite Hendpoints//.
-      transitivity (mu (\big[setU/set0]_(i < n_ n) `](f (ab_ n i).1), (f (ab_ n i).2)[%classic)).
+      transitivity (mu (\big[setU/set0]_(i < n_ n)
+          `](f (ab_ n i).1), (f (ab_ n i).2)[%classic)).
         rewrite !big_split/= setUAC measureU//=.
         + by apply: measurableU; rewrite /set01;
             apply: bigsetU_measurable => i _; case: ifPn.
@@ -442,12 +444,12 @@ Lemma ene7 : abs_cont a b f.
 Proof.
 apply/abs_contP; apply: contrapT => /existsNP[e0] /forallNP fe0.
 have {fe0} : forall d : {posnum R},
-    exists n, exists B : nat -> R * R,
-      [/\ (forall i, (i < n)%N -> (B i).1 < (B i).2 /\ `](B i).1, (B i).2[ `<=` `[a, b]),
-          ordered_itvs n (fst \o B) (snd \o B),
-          trivIset `I_n (fun i => `](B i).1, (B i).2[%classic),
-          \sum_(k < n) ((B k).2 - (B k).1) < d%:num &
-          \sum_(k < n) `|f (B k).2 - f (B k).1| >= e0%:num].
+    exists n (AB : (R * R)^nat),
+      [/\ (forall i, (i < n)%N -> (AB i).1 < (AB i).2 /\ `](AB i).1, (AB i).2[ `<=` `[a, b]),
+          ordered_itvs n (fst \o AB) (snd \o AB),
+          trivIset `I_n (fun i => `](AB i).1, (AB i).2[%classic),
+          \sum_(k < n) ((AB k).2 - (AB k).1) < d%:num &
+          \sum_(k < n) `|f (AB k).2 - f (AB k).1| >= e0%:num].
   move=> d; have {fe0} := fe0 d.
   move=> /existsNP[n] /existsNP[A] /existsNP[B].
   move=> /not_implyP[] [H1 H2 H3 H4 H5].

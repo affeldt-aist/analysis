@@ -1,16 +1,15 @@
-From HB Require Import structures.
-From mathcomp Require Import boot order interval_inference ssralg ssrnum.
-From mathcomp Require Import interval archimedean.
+From mathcomp Require Import boot order ssralg ssrnum interval.
+From mathcomp Require Import interval_inference archimedean.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets contra.
 From mathcomp Require Import reals topology ereal normedtype.
 From mathcomp Require Import numfun realfun.
-From mathcomp Require Import bz_mathcomp_extra interleave merge_extra.
+From mathcomp Require Import bz_mathcomp_extra merge_extra.
 From mathcomp Require Import bz_analysis_extra.
 
 (**md**************************************************************************)
-(* # Extensions to the theory of `variation`                                  *)
+(* # Extensions to the theories of `subdivision` and `variation`              *)
 (*                                                                            *)
 (******************************************************************************)
 
@@ -104,7 +103,7 @@ rewrite in_itv/=; apply/andP; split.
   have := in_ab x.
   rewrite mem_rcons in_cons.
   have H : (x == t) || (x \in s) by apply/orP; right.
-  by move/(_ H); rewrite in_itv/= => /andP[ax xb].
+  by move=> /(_ H)/itvP ->.
 have [] := pst.
 rewrite lt_path_pairwise.
 move/pairwiseP => lt_ast.
@@ -131,10 +130,8 @@ Lemma subdivision_lt_nth def a b s : (a < def)%O ->
 Proof.
 move=> ab ps n.
 have [ns|ns] := ltnP n (size s).
-  suff : nth def s n \in `]a, b].
-    by rewrite in_itv/= => /andP[].
-  apply: (subdivision_in_itv ps).
-  exact: mem_nth.
+  suff : nth def s n \in `]a, b] by move=> /itvP ->.
+  exact/(subdivision_in_itv ps)/mem_nth.
 by rewrite nth_default.
 Qed.
 
@@ -142,10 +139,8 @@ Lemma subdivision_ge_nth def a b s :
   subdivision a b s -> forall n, (n < size s)%N -> (nth def s n <= b)%O.
 Proof.
 move=> ps n ns.
-suff : nth def s n \in `]a, b].
-  by rewrite in_itv/= => /andP[].
-apply: (subdivision_in_itv ps).
-by apply/mem_nth.
+suff : nth def s n \in `]a, b] by move=> /itvP ->.
+exact/(subdivision_in_itv ps)/mem_nth.
 Qed.
 
 Lemma subdivision_gt_nth a b s :
@@ -155,11 +150,9 @@ elim/last_ind : s => // s0 s1 _ ps n.
 rewrite size_rcons ltnS => ns0.
 pose s := rcons s0 s1.
 rewrite -/s.
-suff : nth b s n \in `]a, b[.
-  by rewrite in_itv/= => /andP[].
+suff : nth b s n \in `]a, b[ by move=> /itvP ->.
 apply: (@subdivision_rcons_in_itv _ _ s0 s1) => //.
-apply/(nthP b).
-exists n => //.
+apply/(nthP b); exists n => //.
 by rewrite nth_rcons ns0.
 Qed.
 
@@ -175,15 +168,14 @@ Lemma subdivision_inbetween_notin a b s : subdivision a b s ->
   x \notin s.
 Proof.
 elim: s a b => // s0 s1 ih a b abs0s1 x [_/=|k].
-  rewrite in_itv/= => /andP[ax xs0].
+  move=> xas0.
   rewrite inE negb_or; apply/andP; split.
-    apply/negP => /eqP s0x.
-    by rewrite s0x ltxx in xs0.
+    by rewrite neq_lt 2!(itvP xas0).
   apply/negP => xs1.
   case: abs0s1 => /= /andP[as0].
   move/lt_path_min => /allP/(_ x).
   rewrite xs1 => /(_ isT).
-  by rewrite ltNge (ltW xs0).
+  by rewrite ltNge (itvP xas0).
 rewrite /= ltnS => ks1.
 rewrite in_itv/= => /andP[kx xk].
 rewrite inE negb_or; apply/andP; split.
@@ -206,10 +198,9 @@ Qed.
 
 End subdivision_order.
 
-Section variation_merge.
-Context {R : realType}.
-Implicit Type (f : R -> R).
-Implicit Types (s : seq R) (x : R).
+Section subdivision_merge.
+Context {d} {R : orderType d}.
+Implicit Type (f : R -> R) (s : seq R) (x : R).
 
 Lemma merge1E s h : h \notin s -> sorted <%O s ->
   merge <%O s [:: h] = subdivisionL s h ++ subdivisionR s h.
@@ -258,7 +249,7 @@ rewrite merge_ltEle.
 rewrite (@merge_cats1 _ _ s t0 t1).
 - by apply: sorted_ltW; exact: (subdivision_sorted abs).
 - by rewrite cats1 sorted_ltW.
-have sorted_t0 : sorted <%R t0.
+have sorted_t0 : sorted <%O t0.
   move: sorted_t; rewrite sorted_rconsE; first exact: lt_trans.
   by case/andP.
 rewrite -merge_ltEle//.
@@ -296,50 +287,50 @@ rewrite xs0 xb => /(_ isT)[k ks1 memx].
 by exists k.+1.
 Qed.
 
-Lemma subdivision_sorted_rcons a b s (t0 : seq R) (t : R) :
-  a < b -> subdivision a b s ->
-  sorted <%R (rcons t0 t) ->
+Lemma subdivision_sorted_rcons a b s (t0 : list R) (t : R) :
+  (a < b)%O -> subdivision a b s ->
+  sorted <%O (rcons t0 t) ->
   (forall x, x \in rcons t0 t -> (x \in `]a, b[) /\ x \notin s) ->
   exists2 k : nat,
-    (k.+1 < size (a :: merge <%R s t0))%N &
-    t \in `](nth b (a :: merge <%R s t0) k),
-    (nth b (a :: merge <%R s t0) k.+1)[.
+    (k.+1 < size (a :: merge <%O s t0))%N &
+    t \in `](nth b (a :: merge <%O s t0) k),
+    (nth b (a :: merge <%O s t0) k.+1)[.
 Proof.
 move=> ab abs sorted_t0t xnotin.
-have H0 : subdivision a b (merge <%R s t0).
+have H0 : subdivision a b (merge <%O s t0).
   apply: sorted_subdivision_merge => //.
     move: sorted_t0t.
     by rewrite -cats1 => /cat_sorted2[].
   move=> x xt0.
   have := xnotin x.
   by rewrite mem_rcons inE xt0 orbT => /(_ isT).
-have H1 : t \notin merge <%R s t0.
+have H1 : t \notin merge <%O s t0.
   rewrite mem_merge mem_cat negb_or; apply/andP; split.
     by apply xnotin; rewrite mem_rcons mem_head.
-  have := @sorted_uniq_in _ <%R (rcons t0 t).
+  have := @sorted_uniq_in _ <%O (rcons t0 t).
   rewrite rcons_uniq.
   move=> /(_ _ _ sorted_t0t)/andP[||//].
-    move=> ? ? ? ? ? ?.
-    exact: lt_trans.
-  move=> ? ?.
-  by rewrite ltxx.
-have H2 : a < t < b.
+    by move=> ? ? ? ? ? ?; exact: lt_trans.
+  by move=> ? ?; rewrite ltxx.
+have H2 : (a < t < b)%O.
   have := xnotin t.
   rewrite mem_rcons inE eqxx/= => /(_ isT).
   by rewrite in_itv/= => -[].
-have [k K1 K2] := @subdivision_notin_inbetween a b (merge <%R s t0) t H0 H1 H2.
+have [k K1 K2] := @subdivision_notin_inbetween a b (merge <%O s t0) t H0 H1 H2.
 by exists k.
 Qed.
 
-End variation_merge.
+End subdivision_merge.
 
-Lemma itv_partition_mergeS {R : realType} def a b (s t : seq R) : (a < b)%R ->
+(* NB: used in oscillation.v *)
+Lemma itv_partition_mergeS {d} {R : orderType d} def a b (s t : seq R) :
+  (a < b)%O ->
   subdivision a b s ->
-  sorted <%R t ->
+  sorted <%O t ->
   (forall x, x \in t -> (x \in `]a, b[) /\ x \notin s) ->
-  forall i, (i < size (merge <%R s t))%N ->
+  forall i, (i < size (merge <%O s t))%N ->
   exists2 j, (j < size s)%N &
-  `[(nth def (a :: merge <%R s t) i), (nth def (merge <%R s t) i)]
+  `[(nth def (a :: merge <%O s t) i), (nth def (merge <%O s t) i)]
   `<=`
   `[(nth def (a :: s) j), (nth def s j)].
 Proof.
@@ -352,7 +343,7 @@ elim: s t0 t1 ih => //=.
   move: ab => /[swap] ->.
   by rewrite ltxx.
 move=> s0 s1 ih' t0 t1 ih a b ab.
-rewrite -/(merge <%R (s0 :: s1)).
+rewrite -/(merge <%O (s0 :: s1)).
 move=> abs t0t1 abt [_|i].
   exists O => //=.
   have [s0t0|t0s0] := ltP s0 t0.
@@ -361,9 +352,9 @@ move=> abs t0t1 abt [_|i].
   apply: subset_itvl.
   by rewrite bnd_simp.
 have [s0t0|t0s0] := ltP s0 t0.
-  have : s0 <= b.
+  have : (s0 <= b)%O.
     case: abs => /= /andP[as0 s0s1 /eqP <-].
-    by apply: path_lt_le_last.
+    exact: path_lt_le_last.
   rewrite le_eqVlt => /predU1P[?|s0b].
     subst s0.
     destruct s1; last first.
@@ -401,14 +392,13 @@ have [s0t0|t0s0] := ltP s0 t0.
       by rewrite (leq_trans _ it1)//.
     clear ih' ih.
     have : nth def (t0 :: t1) i \in t0 :: t1 by apply/(nthP def); exists i.
-    move/abt => [+ _].
-    by rewrite in_itv/= => /andP[_ /ltW].
+    by move/abt => [+ _] => /itvP ->.
   rewrite /= ltnS => ist.
-  have s0bs1 := itv_partition_cons abs.
+  have s0bs1 := subdivision_cons abs.
   have : exists2 j : nat,
      (j < size s1)%N &
-     `[(nth def (s0 :: merge <%R s1 (t0 :: t1)) i),
-     (nth def (merge <%R s1 (t0 :: t1)) i)]
+     `[(nth def (s0 :: merge <%O s1 (t0 :: t1)) i),
+     (nth def (merge <%O s1 (t0 :: t1)) i)]
      `<=` `[(nth def (s0 :: s1) j), (nth def s1 j)].
     apply: ih' => //.
       exact: s0b.
@@ -418,8 +408,7 @@ have [s0t0|t0s0] := ltP s0 t0.
       split.
         rewrite in_itv/= s0t0/=.
         have := abt t0.
-        rewrite mem_head => /(_ isT).
-        by rewrite in_itv/= => -[/andP[]].
+        by rewrite mem_head => /(_ isT)[] /itvP ->.
       have := abt t0.
       rewrite mem_head => /(_ isT)[_].
       by rewrite inE negb_or => -/andP[].
@@ -432,20 +421,17 @@ have [s0t0|t0s0] := ltP s0 t0.
         move/order_path_min => /(_ lt_trans)/allP.
         by apply.
       have := abt x.
-      rewrite inE xt1 orbT => /(_ isT).
-      by rewrite in_itv/= => -[/andP[]].
+      by rewrite inE xt1 orbT => /(_ isT)[]/itvP ->.
     have := abt x.
     rewrite inE xt1 orbT => /(_ isT)[_].
     by rewrite inE negb_or => /andP[].
   case => j Hj H1.
-  exists j.+1.
-    by rewrite ltnS.
-  by rewrite /=.
+  by exists j.+1.
 rewrite /=.
 rewrite ltnS => ist.
-have : s0 <= b.
+have : (s0 <= b)%O.
   case: abs => /= /andP[as0 s0s1 /eqP <-].
-  by apply: path_lt_le_last.
+  exact: path_lt_le_last.
 rewrite le_eqVlt => /predU1P[?|s0b].
   subst s0.
   destruct s1; last first.
@@ -474,30 +460,26 @@ rewrite le_eqVlt => /predU1P[?|s0b].
     rewrite {ix xi}(le_trans _ ix)//.
     case: i ist => [|i] ist//=.
       have := abt t0.
-      rewrite mem_head => /(_ isT).
-      by rewrite in_itv/= => -[]/andP[/ltW].
+      by rewrite mem_head => /(_ isT)[] /itvP ->.
     clear ih ih'.
-    have : nth def (merge <%R [:: b] t1) i \in b :: t1.
+    have : nth def (merge <%O [:: b] t1) i \in b :: t1.
       rewrite -[X in _ \in X]cat1s.
-      rewrite -(mem_merge <%R).
+      rewrite -(mem_merge <%O).
       apply/(nthP def); exists i => //.
-      by rewrite (leq_trans _ ist)//.
+      by rewrite (leq_trans _ ist).
     rewrite inE => /predU1P[->|h].
       exact/ltW.
-    have := abt (nth def (merge <%R [:: b] t1) i).
-    rewrite inE h orbT => /(_ isT)[].
-    by rewrite in_itv/= => /andP[/ltW].
+    have := abt (nth def (merge <%O [:: b] t1) i).
+    by rewrite inE h orbT => /(_ isT)[] /itvP ->.
   rewrite (le_trans xi)//.
-  have : nth def (merge <%R [:: b] t1) i \in b :: t1.
+  have : nth def (merge <%O [:: b] t1) i \in b :: t1.
     rewrite -[X in _ \in X]cat1s.
-    rewrite -(mem_merge <%R).
+    rewrite -(mem_merge <%O).
     by apply/(nthP def); exists i.
   rewrite inE => /predU1P[->//|h].
-  have := abt (nth def (merge <%R [:: b] t1) i).
-  rewrite inE h orbT => /(_ isT)[].
-  by rewrite in_itv/= => /andP[_ /ltW].
-have sorted_t1 : sorted <%R t1.
-  by apply: path_sorted t0t1.
+  have := abt (nth def (merge <%O [:: b] t1) i).
+  by rewrite inE h orbT => /(_ isT)[] /itvP ->.
+have sorted_t1 : sorted <%O t1 by exact: path_sorted t0t1.
 have Htmp : (forall x, x \in t1 -> (x \in `]a, b[) /\ x \notin (s0 :: s1)).
   move=> x xt2.
   apply: abt.
@@ -507,18 +489,17 @@ exists j => //=.
 apply: subset_trans Hj' => //.
 apply: subset_itvr.
 rewrite bnd_simp/=.
-destruct i => /=.
-  have := abt t0.
-  rewrite mem_head => /(_ isT).
-  by rewrite in_itv/= => -[/andP[]/ltW].
-done.
+destruct i => //=.
+have := abt t0.
+by rewrite mem_head => /(_ isT)[] /itvP ->.
 Qed.
 
-Lemma itv_partition_last_merge {R : realType} (a b : R) (ab : a <= b) s t :
+Lemma itv_partition_last_merge {d} {R : orderType d} (a b : R) (ab : (a <= b)%O)
+    s t :
   subdivision a b s ->
-  sorted <%R t ->
+  sorted <%O t ->
   (forall x, x \in t -> x \in `]a, b]) ->
-  last a (merge <%R s t) = b.
+  last a (merge <%O s t) = b.
 Proof.
 elim: t s a b ab => [s a b ab abs _ _|].
   rewrite merge0r.
@@ -536,61 +517,56 @@ move=> s0 s1 ih' t0 t1 ih a b ab abs sorted_t tab.
 rewrite /=.
 have [s0t0|t0s0] := ltP s0 t0.
   rewrite /= (ih' _ _ _ _ b)//.
-  rewrite (le_trans (ltW s0t0))//.
-  have := tab t0.
-  rewrite mem_head => /(_ isT).
-  by rewrite in_itv/= => /andP[].
-  by apply: itv_partition_cons abs.
+  - rewrite (le_trans (ltW s0t0))//.
+    have := tab t0.
+    by rewrite mem_head => /(_ isT)/itvP ->.
+  - exact: subdivision_cons abs.
   move=> x.
   rewrite inE => /predU1P[->{x}|xt1].
     rewrite in_itv/= s0t0/=.
     have := tab t0.
-    rewrite mem_head => /(_ isT).
-    by rewrite in_itv/= => /andP[].
+    by rewrite mem_head => /(_ isT)/itvP ->.
   have := tab x.
   rewrite inE xt1 orbT !in_itv/= => /(_ isT)/andP[ax xb].
   rewrite xb andbT.
   rewrite (lt_trans s0t0)//.
   move: sorted_t => /= => /order_path_min => /(_ lt_trans)/allP.
-  by apply.
-rewrite -/(merge <%R (s0 :: s1) t1).
-rewrite /=.
-move: t0s0.
-rewrite le_eqVlt => /predU1P[?|t0s0].
+  exact.
+rewrite -/(merge <%O (s0 :: s1) t1)/=.
+move: t0s0; rewrite le_eqVlt => /predU1P[?|t0s0].
   subst s0.
   rewrite merger_cons//=.
     move: sorted_t => /= /order_path_min.
     apply.
     exact: lt_trans.
   rewrite (ih _ _ b)//.
-  have := tab t0.
-  rewrite mem_head => /(_ isT).
-  by rewrite in_itv/= => /andP[].
-  by apply: itv_partition_cons abs.
-  move: sorted_t => /=.
-  by apply: path_sorted.
+  - have := tab t0.
+    by rewrite mem_head => /(_ isT)/itvP ->.
+  - exact: subdivision_cons abs.
+  - move: sorted_t => /=.
+    exact: path_sorted.
   move=> x xt1.
   have := tab x.
-  rewrite inE/= xt1 orbT !in_itv/= => /(_ isT)/andP[ax xb].
+  rewrite inE/= xt1 orbT.
+  rewrite !in_itv/= => /(_ isT)/andP[ax xb].
   rewrite xb andbT.
   move: sorted_t => /= /order_path_min => /(_ lt_trans)/allP.
-  by apply.
+  exact.
 rewrite (ih _ _ b)//.
 - have := tab t0.
-  rewrite mem_head => /(_ isT).
-  by rewrite in_itv/= => /andP[].
+  by rewrite mem_head => /(_ isT)/itvP ->.
 - split => /=.
     rewrite t0s0/=.
     by case: abs => /= /andP[].
-  by case: abs => _ /=.
-- by apply: path_sorted sorted_t.
+  by case: abs.
+- exact: path_sorted sorted_t.
 - move=> x xt1.
   rewrite in_itv/=.
   apply/andP; split.
     move: sorted_t => /=.
     by move/order_path_min => /(_ lt_trans)/allP; apply.
   have := tab x.
-  by rewrite inE xt1 orbT in_itv/= => /(_ isT)/andP[].
+  by rewrite inE xt1 orbT => /(_ isT)/itvP ->.
 Qed.
 
 Section variation_lemmas.
@@ -632,7 +608,7 @@ Lemma variation_recl {R : numDomainType} a b (f : R -> R) x s :
   variation a b f (x :: s) = `|f x - f a| + variation x b f s.
 Proof. by rewrite /variation/= big_nat_recl. Qed.
 
-Lemma variation_undup {R : realType} f (a b : R) (ab : a < b) s :
+Lemma variation_undup {R : numDomainType} f (a b : R) (ab : a < b) s :
   path <=%O a s -> last a s = b ->
   variation a b f s = variation a b f (undup s).
 Proof.
@@ -695,7 +671,7 @@ Lemma variation_nth {R : realDomainType} a b (f : R -> R) s : a < b ->
   variation a (nth b s k) f (subdivisionL s (nth b s k)) <= variation a b f s.
 Proof.
 move=> ab abs k ks.
-rewrite [in leRHS](@in_itv_partition _ _ (nth b s k) s).
+rewrite [in leRHS](@in_subdivision _ _ (nth b s k) s).
   exact: subdivision_sorted abs.
   apply/(nthP b).
   exists k => //.
@@ -713,7 +689,7 @@ rewrite (@variation_cat _ (nth b s k))//.
 - by rewrite lerDl variation_ge0.
 Qed.
 
-Lemma filter_iota d {T : orderType d} (a b : T) s : (a < b)%O ->
+Lemma subdivision_filter_take d {T : orderType d} (a b : T) s : (a < b)%O ->
   subdivision a b s ->
   forall k, (k < size s)%N ->
   [seq x <- s | x < nth b s k]%O = take k s.
@@ -756,9 +732,9 @@ have H : nth b s k < nth b s k.+1.
 have H1 : subdivisionL s (nth b s k.+1) =
     rcons (subdivisionL s (nth b s k)) (nth b s k.+1).
   rewrite /subdivisionL -!cats1; congr cat.
-  rewrite (@filter_iota _ _ a)//.
+  rewrite (@subdivision_filter_take _ _ a)//.
     by rewrite (leq_trans _ ks).
-  rewrite (@filter_iota _ _ a)//.
+  rewrite (@subdivision_filter_take _ _ a)//.
     by rewrite (leq_trans _ ks)// ltnW.
   rewrite (take_nth b) -?cats1//.
   by rewrite (leq_trans _ ks)// ltnW.
@@ -776,7 +752,7 @@ rewrite (@variation_cat _ (nth b s k))//.
   by rewrite lerDl// variation_ge0.
 Qed.
 
-Lemma sorted_variation_subseq {R : realDomainType} a b (f : R -> R) s t :
+Lemma sorted_variation_subseq {R : numDomainType} a b (f : R -> R) s t :
   sorted <=%R s -> sorted <=%R t ->
   subseq s t ->
   variation a b f s <= variation a b f t.
@@ -787,8 +763,8 @@ move=> + + + + t.
 elim: t => // t0 t1 IHt s0 s1 IHs a0 /= ps pt.
 have [s0t0 s1st1|s0t0 st1] := eqVneq s0 t0.
   rewrite s0t0 2!variation_recl lerD2l IHs//.
-  + exact: path_sorted ps.
-  + exact: path_sorted pt.
+  - exact: path_sorted ps.
+  - exact: path_sorted pt.
 rewrite (@le_trans _ _ (variation a0 b f t1))//.
   apply: IHt => //.
   exact: path_sorted pt.
@@ -807,7 +783,7 @@ rewrite /=.
 have [s0x|s0x] := ltP s0 x.
   rewrite variation_recl.
   rewrite ih//.
-    apply: itv_partition_size_neq0 s0bs1.
+    apply: subdivision_size_neq0 s0bs1.
     move: xs1.
     rewrite -index_mem.
     exact: leq_trans.
@@ -819,9 +795,7 @@ Qed.
 
 End variation_lemmas.
 
-Section variation_flatten_sum.
-
-Lemma variation_cat_last {R : realDomainType} a b f (s t : seq R) :
+Lemma variation_cat_last {R : numDomainType} a b f (s t : seq R) :
   variation a b f (s ++ t) =
   variation a b f s + variation (last a s) b f t.
 Proof.
@@ -830,18 +804,19 @@ elim: s a.
 by move=> ? ? IH ?; rewrite !variation_recl IH addrA.
 Qed.
 
-Context {R : realType}.
+Section variation_flatten_sum.
+Context {R : numDomainType}.
 Implicit Types (a b c : R) (f : R -> R).
 
 Lemma variation_flatten_sum a b f (ss : seq (seq R)) :
   all (fun s => s != [::]) ss ->
-  (variation a b f (flatten ss) =
+  variation a b f (flatten ss) =
   \sum_(i < size ss)
     variation
      (nth b [seq last b s | s <- [:: a] :: ss] i)
      (nth b [seq last b s | s <- ss] i)
      f
-     (nth [::] ss i)).
+     (nth [::] ss i).
 Proof.
 elim: ss a.
   move=> ?.
@@ -850,7 +825,6 @@ move=> s.
 case => //.
   rewrite /= => IH a.
   rewrite andbT => s0.
-  (* rewrite big_ord1. *)
   rewrite big_ord_recl big_ord0/= addr0 cats0.
   exact: variation_any_ub.
 move=> s' ss IH a/=.
@@ -867,43 +841,6 @@ congr +%R => //=.
 exact: variation_any_ub.
 Qed.
 
-(* NB: used in ene6 *)
-Lemma variation_flatten_interleave_split a b f (A B : seq (seq R)) :
-  all (fun s => s != [::]) (A ++ B) ->
-  variation a b f (flatten (interleave A B)) =
-    \sum_(i < minn (size A) (size B))
-      variation
-        (nth b [seq last b s | s <- [:: a] :: B] i)
-        (nth b [seq last b s | s <- A] i)
-        f
-        (nth [::] A i) +
-    \sum_(i < minn (size A) (size B))
-      variation
-        (nth b [seq last b s | s <- A] i)
-        (nth b [seq last b s | s <- B] i)
-        f
-        (nth [::] B i).
-Proof.
-rewrite all_cat.
-elim: A B a.
-  case.
-    move=> B a/=.
-    by rewrite variation_nil !big_ord0 addr0.
-  move=> y B a/=.
-  by rewrite variation_nil !big_ord0 addr0.
-move=> x A IH.
-case => /=.
-  move=> a.
-  by rewrite variation_nil !big_ord0 addr0.
-move=> y B a.
-move=> /andP[/andP[x0 A0] /andP[y0 B0]].
-rewrite /= !variation_cat_last.
-have -> : last a x = last b x by case: x x0.
-have -> : last (last b x) y = last b y by case: y y0.
-rewrite (IH B (last b y) _) ?minnSS ?A0 ?B0// !big_ord_recl /= addrA addrACA.
-by congr (_ + _ + (_ + _)); apply: variation_any_ub.
-Qed.
-
 End variation_flatten_sum.
 
 Section variations_lemmas.
@@ -914,7 +851,7 @@ Lemma variations_eq0 (a b : R) (f : R -> R) :
   b < a -> variations a b f = set0.
 Proof.
 move=> ba.
-rewrite -subset0 => /= x [s /itv_partition_le].
+rewrite -subset0 => /= x [s /subdivision_le].
 by rewrite leNgt ba.
 Qed.
 
@@ -944,7 +881,7 @@ move: a; elim: s => [a'|x s IH a' ps].
   move/subdivision_nil ->.
   by rewrite total_variationxx big_ord0.
 rewrite big_ord_recl/=.
-have pxs := itv_partition_cons ps.
+have pxs := subdivision_cons ps.
 have a'x : a' <= x by apply: ltW; have [/andP[]] := ps.
 have xb : x <= b by exact: (@subdivision_nth_le _ _ _ _ s 0).
 rewrite (total_variationD f a'x xb).
@@ -962,8 +899,7 @@ split=> [abf|abf].
   contra: abf.
   by move/bounded_variationP; apply.
 move/bounded_variationP => /(_ ab).
-apply/negP.
-by apply/total_variationP.
+exact/negP/total_variationP.
 Qed.
 
 Lemma bounded_variationS {R : numDomainType} [a c b d : R] [f : R -> R] :
@@ -1123,89 +1059,6 @@ Qed.
 
 End odd_even_reindexing.
 
-Section total_variation_sum.
-Context {R : realType}.
-Variables (a b : R) (f : R -> R).
-
-Lemma total_variation_interleave_split (A B : seq R) (d0 d1 : R) :
-  a <= b ->
-  subdivision a b (interleave A B) ->
-  total_variation a b f =
-   \sum_(i < minn (size A) (size B))
-       total_variation (nth d0 (a :: B) i) (nth d1 A i) f +
-   \sum_(i < minn (size A) (size B))
-       total_variation (nth d1 A i) (nth d0 B i) f.
-Proof.
-move=> ab pAB.
-rewrite (total_variation_sum f pAB).
-rewrite size_interleave.
-set n := minn (size A) (size B).
-rewrite -(big_mkord xpredT
- (fun i => total_variation (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
-rewrite [LHS](bigID [pred n | ~~ odd n] xpredT)//=.
-congr +%E.
-  rewrite -(esum_mul2_even _
- (fun i => total_variation (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
-  rewrite big_mkord.
-  apply: eq_bigr => i _.
-  have i2AB : (i.*2 < size (interleave A B))%N.
-    rewrite size_interleave -/n; case: i; case => /=.
-      by rewrite double0 double_gt0.
-    move=> i.
-    case: n => // n.
-    by move/ltn_mul2; rewrite -!mul2n.
-  congr total_variation.
-  case: i i2AB; case => //= i i1ltn i12AB.
-    rewrite nth_interleaveE ifT//=.
-      by apply: leq_ltn_trans i12AB; rewrite doubleS.
-    rewrite odd_double/=.
-    rewrite uphalf_double.
-    apply: set_nth_default.
-    apply: (@ltn_leq_trans n).
-      exact: (ltn_trans _ i1ltn).
-    by rewrite /n/minn; case: ifP => //; apply: ltnW.
-  rewrite nth_interleaveE ifT//.
-  rewrite odd_double doubleK.
-  apply: set_nth_default.
-  apply: (@ltn_leq_trans n).
-    exact: (ltn_ord i).
-  rewrite /n/minn; case: ifP => //.
-  by move/negP/negP; rewrite -leqNgt.
-have : n = minn (size A) (size B) by [].
-case: n.
-  by rewrite double0 big_mkord !big_ord0.
-move=> n nE.
-rewrite big_mkcond/=.
-under [LHS]eq_bigr do rewrite negbK.
-rewrite -big_mkcond/=.
-rewrite -esum_mul2_odd.
-rewrite big_mkord.
-apply: eq_bigr => i _/=.
-rewrite !nth_interleaveE size_interleave oddS odd_double/=.
-congr total_variation.
-  rewrite ifT.
-    rewrite -nE -!mul2n ltn_pmul2l//.
-  rewrite doubleK.
-  apply: set_nth_default.
-  apply: (leq_trans (ltn_ord i)).
-  rewrite -ltnS nE /minn; case: ifP => //.
-  by move/negP/negP; rewrite -leqNgt.
-case: ifP.
-  move=> H.
-  rewrite uphalf_double.
-  apply: set_nth_default.
-  apply: (leq_trans (ltn_ord i)).
-  rewrite -ltnS nE /minn; case: ifP => //.
-  rewrite -ltnS.
-  by move/(leq_trans _); apply.
-move/negP/negP; rewrite -leqNgt -nE.
-rewrite ltnS.
-rewrite ltn_double.
-by have := ltn_ord i; rewrite ltnNge => /negP.
-Qed.
-
-End total_variation_sum.
-
 Section bounded_variation_lemmas.
 
 Lemma sup_not_bounded_variation {R : realType} (A : set R) f :
@@ -1255,13 +1108,13 @@ Qed.
 
 End bounded_variation_lemmas.
 
+Lemma variation_consE {R : numDomainType} a b (f : R -> R) x s :
+  variation a b f (x :: s) = `|f x - f a| + variation x b f s.
+Proof. by rewrite /variation big_nat_recl. Qed.
+
 Section variation_lemmas.
 Context {R : realType}.
 Implicit Types (a b : R) (f : R -> R) (x : R) (s : seq R).
-
-Lemma variation_consE a b f x s :
-  variation a b f (x :: s) = `|f x - f a| + variation x b f s.
-Proof. by rewrite /variation big_nat_recl. Qed.
 
 Lemma variation_le_total_variation a b s f :
   path <=%R a s -> last a s <= b ->
