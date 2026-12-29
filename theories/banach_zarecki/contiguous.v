@@ -759,11 +759,6 @@ rewrite le_eqVlt => /predU1P[//|ab].
 by rewrite lebesgue_measure_itv/= lte_fin ab -EFinD => -[] /subr0_eq.
 Qed.
 
-(* PR 2021 *)
-Lemma infS (A B : set R) : has_inf A -> B !=set0 -> B `<=` A -> inf A <= inf B.
-Proof.
-Admitted.
-
 Lemma finite_set_isolated (P : set R) : finite_set P ->
   forall p, P p -> (isolated P) p.
 Proof.
