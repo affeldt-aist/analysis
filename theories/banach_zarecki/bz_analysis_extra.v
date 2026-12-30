@@ -62,8 +62,8 @@ move: AB; rewrite properEneq => -[+ AB].
 by move/negP; apply; exact/eqP/seteqP.
 Qed.
 
-Lemma proper_itvoo_cc {R : realType} (a b c d : R) : a < b ->
-  (c <= a) /\ (b <= d) -> [set` `]a, b[ ] `<` [set` `[c, d] ].
+Lemma proper_itvoo_cc {R : realFieldType} (a b c d : R) : (a < b)%O ->
+  (c <= a)%O /\ (b <= d)%O -> [set` `]a, b[ ] `<` [set` `[c, d] ].
 Proof.
 move=> ab.
 move=> [ca bd].
@@ -79,7 +79,7 @@ rewrite ltNge => /negP; apply.
 by rewrite midf_le.
 Qed.
 
-Lemma proper_itvoo {R : realType} (a b c d : R) : a < b ->
+Lemma proper_itvoo {R : realFieldType} (a b c d : R) : a < b ->
   (c <= a) /\ (b < d) \/ (c < a) /\ (b <= d) ->
   [set` `]a, b[ ] `<` [set` `]c, d[ ].
 Proof.
@@ -107,31 +107,7 @@ rewrite ltNge => /negP; apply.
 by rewrite midf_le// ltW.
 Qed.
 
-Lemma bigsetU_open {d} {T : topologicalType d} n (F : (set T)^nat) :
-  (forall i, open (F i)) -> open (\big[setU/set0]_(i < n) F i).
-Proof. by move=> oF; rewrite -(bigcup_mkord n F); exact: bigcup_open. Qed.
-
-Lemma is_subset1P (T : Type) (A : set T) : is_subset1 A ->
-  A = set0 \/ exists a, A = [set a].
-Proof.
-move=> A1.
-have [|/set0P[x Ax]] := eqVneq A set0; first by left.
-right; exists x.
-apply/seteqP; split => [y|y ->//].
-by move/A1; exact.
-Qed.
-
-Lemma is_subset1_set1 {R : realType} (A : set R) : A !=set0 -> is_subset1 A ->
-  A = [set xget point A].
-Proof.
-move=> A0 A1.
-case: xgetP => /= [_ -> Aget|].
-  apply/seteqP; split => [x Ax/=|x/= ->//].
-  exact: A1.
-by case: A0 => s As /(_ s).
-Qed.
-
-Lemma disjoint_itv_le {R : realType } (a b c d : R) : (a < b)%R -> (c < d)%R ->
+Lemma disjoint_itv_le {R : realFieldType} (a b c d : R) : (a < b)%R -> (c < d)%R ->
   `]a, b[%classic `&` `]c, d[%classic = set0 -> (b <= c \/ d <= a)%R.
 Proof.
 move=> ab cd abcd.
@@ -166,6 +142,41 @@ case: ifPn => [bd|].
   by rewrite (le_lt_trans _ bd)// midf_le// ltW.
 rewrite -leNgt => bd.
 by rewrite (le_lt_trans ac) midf_lt.
+Qed.
+
+Lemma set1_not_open {R : realType} (x : R) : ~ open [set x].
+Proof. by rewrite openE/= interior_set1 => /(_ x); exact. Qed.
+
+Lemma bigsetU_open {d} {T : topologicalType d} n (F : (set T)^nat) :
+  (forall i, open (F i)) -> open (\big[setU/set0]_(i < n) F i).
+Proof. by move=> oF; rewrite -(bigcup_mkord n F); exact: bigcup_open. Qed.
+
+Lemma is_subset1P (T : Type) (A : set T) : is_subset1 A ->
+  A = set0 \/ exists a, A = [set a].
+Proof.
+move=> A1.
+have [|/set0P[x Ax]] := eqVneq A set0; first by left.
+right; exists x.
+apply/seteqP; split => [y|y ->//].
+by move/A1; exact.
+Qed.
+
+Lemma is_subset1_set1 {R : pointedType} (A : set R) : A !=set0 -> is_subset1 A ->
+  A = [set xget point A].
+Proof.
+move=> A0 A1.
+case: xgetP => /= [_ -> Aget|].
+  apply/seteqP; split => [x Ax/=|x/= ->//].
+  exact: A1.
+by case: A0 => s As /(_ s).
+Qed.
+
+Lemma is_subset1_countable {R : pointedType} (A : set R) : is_subset1 A -> countable A.
+Proof.
+move=> A1.
+have[->//|] := eqVneq A set0.
+move/set0P/is_subset1_set1/(_ A1) ->.
+exact: countable1.
 Qed.
 
 Lemma image_bigcup_disjoint T U (f : T -> U) I (D : set I)
@@ -213,7 +224,21 @@ move/is_subset1_set1 => /(_ A0) ->.
 by rewrite inf1 sup1.
 Qed.
 
-(* TODO: PR? *)
+(* TODO: PR *)
+Lemma hasNlb_ereal_inf {R : realType} (A : set R) :
+  ~ has_lbound A -> A !=set0 -> (ereal_inf (EFin @` A) = -oo)%E.
+Proof.
+move=> hasNlbA A0.
+rewrite ereal_infEN [X in (- ereal_sup X = _)%E](_ : _ = EFin @` (-%R @` A)).
+  rewrite eqEsubset; split.
+  - by move=> _ [_ [r Ar <-] <-]; exists (- r)%R.
+  - by move=> _ [_ [r Ar <-] <-]; exists r%:E.
+rewrite hasNub_ereal_sup//.
+- by rewrite -has_lb_ubN.
+- exact: image_nonempty.
+Qed.
+
+(* TODO: PR *)
 Lemma ereal_inf_sup {R : realType} (A : set (\bar R)) : A !=set0 ->
   (ereal_inf A <= ereal_sup A)%E.
 Proof.
@@ -235,11 +260,7 @@ Qed.
 
 (* TODO: generalize and PR *)
 Section bounded_set_lemmas.
-(*
-Context {K : realType}.
-Context {V : normedModType K}.
- *)
-Context {R : realType}.
+Context {R : realFieldType}.
 Implicit Types (A : set R).
 
 Lemma bounded_has_ubound A : bounded_set A -> has_ubound A.
@@ -279,23 +300,23 @@ rewrite ler_norml; apply/andP; split.
   by rewrite ler_normr; apply/orP; left; exact: Au.
 Qed.
 
-Lemma Rcompact_boundE :
+End bounded_set_lemmas.
+
+Lemma Rcompact_boundE {R : realType} :
   @compact _ R = [set A | [/\ closed A, has_ubound A & has_lbound A]].
 Proof.
 rewrite eqEsubset.
 split.
 - move=> A; split.
   + exact: compact_closed.
-  + apply: bounded_has_ubound; exact: compact_bounded.
-  + apply: bounded_has_lbound; exact: compact_bounded.
+  + by apply: bounded_has_ubound; exact: compact_bounded.
+  + by apply: bounded_has_lbound; exact: compact_bounded.
 - move=> A [cA haslbA hasubA].
   apply: Rbounded_closed_compact => //.
   by rewrite Rbounded_setE.
 Qed.
 
-End bounded_set_lemmas.
-
-Lemma ereal_le_bigmax_seq2 {R : realType} {T : eqType} (r s : seq T) (F F' : T -> \bar R) :
+Lemma ereal_le_bigmax_seq2 {R : realFieldType} {T : eqType} (r s : seq T) (F F' : T -> \bar R) :
   (forall i, i \in r -> exists2 j, j \in s & (F i <= F' j)%O) ->
   (\big[maxe/-oo%E]_(i <- r) F i <=
         \big[maxe/-oo%E]_(i <- s) F' i)%O.
@@ -318,8 +339,7 @@ by rewrite size_tuple.
 Qed.
 
 Section continuous_interval.
-Context {R : realType}.
-Variables (D : set R) (f : R -> R).
+Context {R : realType} (D : set R) (f : R -> R).
 Hypothesis cf : {within D, continuous f}.
 
 Lemma is_interval_image_cc a b : `[a, b] `<=` D ->
@@ -371,16 +391,12 @@ Proof. by rewrite cplt_hull0. Qed.
 Lemma cplt_hull_subset_Rhull A : cplt_hull A `<=` [set` Rhull A].
 Proof. exact: subDsetl. Qed.
 
-(* NB: PR in progress *)
-Lemma not_nonemptyP A : ~ (A !=set0) <-> A = set0.
-Proof. by split; [|move=> ->]; move/set0P/negP; [move/negbNE/eqP|]. Qed.
-
 Lemma has_ubound_cplt_hull A :
   has_ubound A -> has_ubound (cplt_hull A).
 Proof.
 move=> /[dup]/asboolP u [ub ubAub]; exists ub => x [+ _].
 have [|/=/contrapT A0] := pselect (~ (A !=set0)).
-  by move/not_nonemptyP ->; rewrite RhullK ?inE.
+  by move/nonemptyPn ->; rewrite RhullK ?inE.
 by rewrite in_itv/= u => /andP[_]/lteifW/le_trans; apply; exact: ge_sup.
 Qed.
 
@@ -665,6 +681,14 @@ split.
   by exists (- y) => //; rewrite opprK.
 Qed.
 
+(* TODO: PR *)
+Lemma closure_inf {R : realType} (A : set R) : A !=set0 -> has_lbound A -> closure A (inf A).
+Proof.
+move=> /nonemptyN A0 /has_lb_ubN lbndA.
+have /closureN := closure_sup A0 lbndA.
+by rewrite -/(inf A) setNK.
+Qed.
+
 (* StackExchange :
   https://math.stackexchange.com/questions/195311/
   union-of-closure-of-sets-is-the-closure-of-the-union-true-for-finite-false-for
@@ -808,6 +832,89 @@ apply/seteqP; split => [z [Bz Az]|].
   by rewrite -VAx; split => //; exact: BV.
 move=> z/= ?; subst z.
 by move/seteqP : VAx => [_ /(_ x erefl)[Vx Ax]].
+Qed.
+
+Lemma is_subset1_isolated {d} {K : numDomainType} {R : pseudoMetricType d K} (r : R) :
+  isolated [set r] = [set r].
+Proof.
+apply/seteqP; split; first exact: isolatedS.
+move=> _/= ->; split => /=.
+  by rewrite inE.
+exists (ball r 1) => //.
+  exact: nbhsx_ballx.
+rewrite setIidr// => _ ->.
+exact: ballxx.
+Qed.
+
+Lemma perfect_set1 {d} {K : numDomainType} {R : pseudoMetricType d K} (r : R) :
+  ~ perfect_set [set r].
+Proof.
+move/perfectP => -[_].
+rewrite is_subset1_isolated.
+move=> /eqP; apply/negP/set0P.
+by exists r.
+Qed.
+
+Lemma finite_set_isolated {R : realFieldType} (P : set R) :
+  finite_set P -> forall p, P p -> (isolated P) p.
+Proof.
+move=> /finite_seqP_new[/= s us Ps].
+have [s0|s0 p Pp] := eqVneq s [::].
+  by move: Ps; rewrite s0 => ->/= p; rewrite inE.
+rewrite /isolated/=; split; first exact/mem_set.
+have ps : p \in s by move: Pp; rewrite Ps.
+have [sp|sp] := eqVneq s [:: p].
+  exists setT; first exact: filterT.
+  by rewrite setIidr// Ps sp/= set_cons1.
+have [q qs qp] : exists2 q, q \in s & p != q.
+  rewrite {Pp Ps P}.
+  move: s s0 us ps sp => [//| q [_ _|h t ih us]].
+    by rewrite mem_seq1 => /eqP ->; rewrite eqxx.
+  rewrite !inE => /predU1P[->{p} _|/predU1P[->{p} _|pt _]].
+  - exists h; first by rewrite !inE eqxx orbT.
+    by move: us; rewrite -cat1s -(cat1s h) cat_uniq/= inE negb_or eq_sym => /and3P[/andP[]].
+  - exists q; first by rewrite !inE eqxx.
+    by move: us; rewrite -cat1s -(cat1s h) cat_uniq/= inE negb_or eq_sym => /and3P[/andP[]].
+  - exists q; first by rewrite !inE eqxx.
+    move: us; rewrite -cat1s cat_uniq/= inE negb_or eq_sym/= => /and3P[/andP[qh H ht ut]].
+    apply/eqP => pq; move/negP : H; apply; apply/hasP; exists q.
+      by rewrite -pq.
+    by rewrite mem_seq1.
+pose e := \big[minr/`|p - q|]_(i <- s | i != p) `|p - i|.
+have e0 : 0 < e.
+  apply: lt_bigmin => //.
+    by rewrite normr_gt0 subr_eq0.
+  move=> i ip.
+  by rewrite normr_gt0 subr_eq0 eq_sym.
+exists (ball p (e / 2)).
+  apply: nbhsx_ballx.
+  by rewrite divr_gt0//.
+apply/seteqP; split=> [x|x /= px]; last first.
+  split.
+    rewrite px.
+    apply: ballxx.
+    by rewrite divr_gt0.
+  by rewrite px.
+move=> [].
+rewrite /ball/= => px Px.
+absurd_not => xp.
+have : e < e / 2.
+  rewrite (le_lt_trans _ px)//.
+  apply: ge_bigmin_seq => //.
+  by move: Px; rewrite Ps/=.
+rewrite ltNge => /negP; apply.
+by rewrite ler_piMr ?invf_le1 ?ler1n// ltW.
+Qed.
+
+Lemma perfect_set_infinite {R : realFieldType} (P : set R) :
+  P !=set0 -> perfect_set P -> infinite_set P.
+Proof.
+move=> P0 psP finP.
+have isoP : isolated P = set0 by move/perfectP : psP => -[].
+case: P0 => p Pp.
+apply/eqP : isoP.
+apply/set0P; exists p.
+exact: finite_set_isolated.
 Qed.
 
 Section move_to_realfun.

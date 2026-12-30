@@ -2,7 +2,7 @@ From mathcomp Require Import boot order ssralg ssrnum interval perm.
 From mathcomp Require Import interval_inference.
 From mathcomp Require Import boolp contra functions cardinality classical_sets.
 From mathcomp Require Import reals ereal esum topology normedtype numfun derive.
-From mathcomp Require Import realfun sequences.
+From mathcomp Require Import realfun sequences measure real_measure.
 From mathcomp Require Import bz_mathcomp_extra bz_analysis_extra merge_extra
   variation_extra seq_of_itvs.
 
@@ -37,6 +37,35 @@ Section oscillation_lemmas.
 Context (R : realType).
 Local Open Scope ereal_scope.
 Implicit Types (f : R -> R) (A : set R).
+
+Lemma measure_le_oscillation (f : R -> R) (X : set R) :
+  lebesgue_measure (f @` X) <= oscillation f X.
+Proof.
+rewrite /oscillation; case: ifPn => [/eqP ->|/set0P X0].
+  by rewrite image_set0 measure0.
+have fX0 : f @` X !=set0 by move: X0 => [x Xx]; exists (f x).
+have [|] := pselect (has_ubound (f @` X)); last first.
+  move/hasNub_ereal_sup/(_ fX0); rewrite image_comp => ->.
+  rewrite addye ?leey// -ltNye.
+  have [|] := pselect (has_lbound (f @` X)).
+    move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
+    by rewrite -EFinN ltNyr.
+  by move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
+move/[dup] => hasub_fX; move/ereal_sup_EFin/(_ fX0); rewrite image_comp => ->.
+have [|] := pselect (has_lbound (f @` X)); last first.
+  move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
+  by rewrite lee_suber_addr// addeNy leNye.
+move/[dup] => haslb_fX; move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
+have <- : lebesgue_measure [set` Rhull (f @` X)] =
+      (sup [set f x | x in X])%:E - (inf [set f x | x in X])%:E.
+  rewrite /Rhull !ifT; [exact/asboolP..|].
+  rewrite lebesgue_measure_itv => /=; case: ifPn => //.
+  rewrite -leNgt => si.
+  rewrite -EFinB (_ : 0 = 0%:E)//; congr EFin.
+  apply/esym/eqP; rewrite subr_eq0 eq_le; apply/andP; split => //.
+  exact: has_bound_inf_sup.
+by rewrite le_outer_measure//; exact: sub_Rhull.
+Qed.
 
 Lemma oscillationE (A : set R) (f : R -> R) :
   A !=set0 ->
@@ -1072,55 +1101,3 @@ by rewrite lee_pmul// lee_fin ler_nat size_filter count_size.
 Qed.
 
 End variation_merge.
-
-Section variation_merge_omega_max.
-Context {R : realType} (a b : R) (f : R -> R).
-Hypothesis ab : a < b.
-Hypothesis cf : {within `[a, b], continuous f}.
-Implicit Types (s : seq R) (x : R).
-
-(* TODO: not used? *)
-Lemma variation_merge1_omega_max s : subdivision a b s ->
-  forall x, x \in `[a, b] ->
-    ((variation a b f (merge <%R s [:: x]))%:E <=
-       (variation a b f s)%:E + 2 * omega_max a s f)%E.
-Proof.
-move=> abs.
-case: (abs) => pas lsb x.
-have [xs|xs] := boolP (x \in s).
-  move=> _.
-  rewrite in_variation_merge1// leeDl// mule_ge0// omega_max_ge0//.
-  rewrite -size_eq0 -lt0n.
-  by move: xs; rewrite -index_mem; exact: leq_trans.
-rewrite in_itv/= => /andP[].
-rewrite le_eqVlt => /predU1P[ax|ax].
-  rewrite le_eqVlt => /predU1P[xb|xb].
-    by move: ab; rewrite ax xb ltxx.
-  subst x.
-  rewrite lt_merge_min.
-    by move/order_path_min : pas => /(_ lt_trans).
-  rewrite variationxx leeDl// mule_ge0// omega_max_ge0//.
-  destruct s => //.
-  move/eqP : lsb xb => /= ->.
-  by rewrite ltxx.
-rewrite le_eqVlt => /predU1P[xb|xb].
-  subst x.
-  have bs := last_mem_subdivision abs ab.
-  by move/negP in xs.
-have := @variation_merge1_oscillation R a b f s cf abs x.
-rewrite in_itv/= ax xb => /(_ isT xs).
-have := subdivision_notin_inbetween abs xs.
-rewrite ax xb => /(_ isT)[k ks xk].
-move/(_ k ks xk)/le_trans; apply.
-rewrite leeD2l//.
-rewrite lee_pmul ?oscillation_ge0//.
-rewrite /omega_max.
-rewrite (set_nth_default 0 b)/=.
-  by rewrite (leq_trans ks).
-rewrite (set_nth_default 0 b)//=.
-pose h := fun k => oscillation f `[(a :: s)`_k, s`_k].
-apply: (le_bigmax_seq -oo%E k xpredT h) => //.
-by rewrite mem_index_iota ks.
-Qed.
-
-End variation_merge_omega_max.

@@ -96,15 +96,14 @@ Qed.
 End ene4_preliminaries.
 
 Section ene4.
-Context {R: realType} (a b : R).
+Context {R : realType} (a b : R).
 Hypothesis ab : a <= b.
 Local Notation mu := (@lebesgue_measure R).
 Local Open Scope ereal_scope.
 
 Lemma ene4 (f : R -> R) (P : set R) :
   is_interval (f @` `[a, b]) ->
-  (* perfect_set P *) closed P ->
- (*  a = inf P -> b = sup P -> *)
+  closed P ->
   Rhull P = `[a, b] ->
   let a_ := contiguous_itvs1 P in
   let b_ := contiguous_itvs2 P in
@@ -147,7 +146,7 @@ have H1 : f @` `[a, b] = (f @` P) `|` \bigcup_i f @` `](a_ i), (b_ i)[.
     apply: (subset_trans (@contiguous_itvsS _ P i)).
     exact: cplt_hull_subset_Rhull.
   rewrite /a_.
-  rewrite -bigcup_contiguous_itvs_fine//.
+  rewrite -cplt_hull_bigcup_contiguous_itvs//.
   rewrite setDUK; first exact: sub_Rhull.
   by rewrite Pab.
 apply/andP; split.
@@ -251,48 +250,11 @@ Local Close Scope ereal_scope.
 End ene4.
 
 Section ene4_cover.
-Context {R: realType}.
-Variables a b : R.
+Context {R : realType} (a b : R).
 Hypothesis ab : a <= b.
 Local Notation mu := (@lebesgue_measure R).
 
 Local Open Scope ereal_scope.
-
-Lemma measure_le_oscillation (f : R -> R) (X : set R) :
-   mu (f @` X) <= oscillation f X.
-Proof.
-rewrite /oscillation; case: ifPn.
-  move/eqP ->.
-  by rewrite image_set0 measure0.
-move/set0P => X0.
-have fX0 : f @` X !=set0.
-  move: X0 => [x Xx].
-  by exists (f x).
-have [|] := pselect (has_ubound (f @` X)); last first.
-  move/hasNub_ereal_sup/(_ fX0); rewrite image_comp => ->.
-  rewrite addye ?leey// -ltNye.
-  have [|] := pselect (has_lbound (f @` X)).
-    move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
-    by rewrite -EFinN ltNyr.
-  by move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
-move/[dup] => hasub_fX; move/ereal_sup_EFin/(_ fX0); rewrite image_comp => ->.
-have [|] := pselect (has_lbound (f @` X)); last first.
-  move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
-  by rewrite lee_suber_addr// addeNy leNye.
-move/[dup] => haslb_fX; move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
-have <- : mu [set` Rhull (f @` X)] =
-      (sup [set f x | x in X])%:E - (inf [set f x | x in X])%:E.
-  rewrite /Rhull.
-  rewrite !ifT.
-  - exact/asboolP.
-  - exact/asboolP.
-  rewrite lebesgue_measure_itv => /=; case: ifPn => //.
-  rewrite -leNgt => si.
-  rewrite -EFinB (_ : 0 = 0%:E)//; congr EFin.
-  apply/esym/eqP; rewrite subr_eq0 eq_le; apply/andP; split => //.
-  exact: has_bound_inf_sup.
-by rewrite le_outer_measure//; apply: sub_Rhull.
-Qed.
 
 Lemma ene4_cover (f : R -> R) (P : set R) (xy : nat -> R * R) :
   {within `[a, b], continuous f} ->
