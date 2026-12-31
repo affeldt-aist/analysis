@@ -558,7 +558,9 @@ rewrite (@total_variation_sum _ _ _ f J).
   exact: subdivision_uniform_subdivision.
 apply: lte_sum_pinfty; case; case.
   rewrite /= => _ _.
+  rewrite /J uniform_subdivision.unlock/=.
   rewrite (nth_map 0) ?size_enum_ord//.
+  rewrite /uniform_subdivision_f.
   rewrite nth_enum_ord// mulr1.
   apply: (@le_lt_trans _ _ (1%:R%:E)); last exact: ltry.
   apply/ereal_supP => _ /= [_ [s + <-] <-].
@@ -568,8 +570,8 @@ apply: lte_sum_pinfty; case; case.
   rewrite lte_fin.
   rewrite big_mkord.
   apply: (acf1 (size s)
-  (fun i => (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i))
-  (fun i => (nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) (a :: s) i.+1))).
+  (fun i => (nth (a + (b - a) / (uniform_subdivision_nb a b d%:num)%:R) (a :: s) i))
+  (fun i => (nth (a + (b - a) / (uniform_subdivision_nb a b d%:num)%:R) (a :: s) i.+1))).
   split.
   - move=> i ilts; split => /=.
       have [/pathP + _] := ps.
@@ -584,8 +586,8 @@ apply: lte_sum_pinfty; case; case.
   - rewrite /=.
     have [/path_ltW paths _] := ps.
     exact: (@le_path_trivIset_itvoo _ _ _
-  (fun i => ((a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R),
-             (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R)))
+  (fun i => ((a + (b - a) / (uniform_subdivision_nb a b d%:num)%:R),
+             (a + (b - a) / (uniform_subdivision_nb a b d%:num)%:R)))
       paths).
   have : (0 < size s)%N.
     by rewrite (subdivisionNnil _ ps)// ltrDl divr_gt0 ?subr_gt0.
@@ -603,7 +605,7 @@ apply: lte_sum_pinfty; case; case.
     rewrite -big_nat_cond.
     rewrite telescope_sumr//.
     rewrite addrCA addrA addrAC addrA subrK.
-    rewrite (_ :nth (a + (b - a) / (truncn ((b - a) / d%:num)).+1%:R) s ss
+    rewrite (_ :nth (a + (b - a) / (uniform_subdivision_nb a b d%:num)%:R) s ss
                  = nth a
               (a :: s) ss.+1).
       rewrite /=.
@@ -619,6 +621,7 @@ move=> n n1J _.
 apply: (@le_lt_trans _ _ (1%:R%:E)); last exact: ltry.
 apply/ereal_supP => _ /= [_ [s + <-] <-].
 move: (n1J); rewrite size_tuple => n1J'.
+rewrite /J uniform_subdivision.unlock/=.
 rewrite (nth_map 0) ?size_enum_ord//.
   exact: ltn_trans n1J'.
 rewrite nth_enum_ord.
@@ -631,10 +634,9 @@ rewrite lte_fin.
 rewrite big_mkord.
 apply: (acf1 (size s)
 (fun n0 =>
- (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
-           (a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R :: s) n0))
+ (nth (uniform_subdivision_f a b d%:num n.+1) ((uniform_subdivision_f a b d%:num n) :: s) n0))
 (fun n0 =>
- (nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s n0))).
+ (nth (uniform_subdivision_f a b d%:num n.+1) s n0))).
 rewrite/=; split.
 - have [paths /eqP lasts] := ps.
   case => [s0|i ilts]; split.
@@ -654,14 +656,15 @@ rewrite/=; split.
       apply: ltW.
       apply: (le_lt_trans _ (subdivision_lt_nth _ ps i)).
         by rewrite lerDl !mulr_ge0// subr_ge0.
+      rewrite /uniform_subdivision_f/= /uniform_subdivision_nb/=.
       by rewrite ltrD2l ltr_pM2r// ltr_pM2l ?subr_gt0// ltr_nat.
     apply: (le_trans (subdivision_ge_nth _ ps ilts)).
     rewrite -lerBrDl -mulrA ler_piMr ?subr_ge0//.
     by rewrite ler_pdivrMr// mul1r ler_nat.
 - have [/path_ltW paths _] := ps.
   exact: (@le_path_trivIset_itvoo _ _ _
-  (fun i => ((a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R),
-             (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)))
+  (fun i => (uniform_subdivision_f a b d%:num n.+1,
+             uniform_subdivision_f a b d%:num n.+1))
       paths).
 have : (0 < size s)%N.
   apply: (subdivisionNnil _ ps).
@@ -683,12 +686,13 @@ under eq_bigr.
 rewrite -big_nat_cond.
 rewrite telescope_sumr//.
 rewrite addrCA addrA addrAC addrA subrK.
-rewrite (_ :nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R) s ss
-   = nth (a + (b - a) * n.+2%:R / (truncn ((b - a) / d%:num)).+1%:R)
-((a + (b - a) * n.+1%:R / (truncn ((b - a) / d%:num)).+1%:R) :: s) ss.+1)//.
+rewrite (_ : nth (uniform_subdivision_f a b d%:num n.+1) s ss
+   = nth (uniform_subdivision_f a b d%:num n.+1)
+(uniform_subdivision_f a b d%:num n :: s) ss.+1)//.
 rewrite ss_size.
 rewrite -last_nth.
 have [_ /eqP ->] := ps.
+rewrite /uniform_subdivision_f.
 rewrite (addrC a) addrKA.
 rewrite -mulrBl -mulrBr -natrB// subSnn mulr1.
 rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr//.

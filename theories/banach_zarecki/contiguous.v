@@ -1274,14 +1274,6 @@ move: r => [[|]r|[|]]; move: s => [[|]s|[|]]//= rs x/=; rewrite ?in_itv//=.
 - by move=> /andP[] /lt_trans /[apply]; rewrite ltxx.
 Qed.
 
-Lemma Rull_fst_snd (A : set R) : (Rhull A).1 <= (Rhull A).2.
-Proof.
-rewrite /Rhull; case: ifPn => /asboolP lA; case: ifPn => // /asboolP uA /=.
-- by rewrite lee_fin has_bound_inf_sup//; exact/set0P.
-- by rewrite leey.
-- by rewrite leNye.
-Qed.
-
 Lemma trivIset_contiguous_itvs (P : set R) :
   has_lbound P -> has_ubound P ->
   let a_ := contiguous_itvs1 P in
@@ -1308,7 +1300,6 @@ apply: subsetI_eq0. (* TODO: generalize this lemma to trivIset *)
 Qed.
 
 End lemma4_preliminaries.
-
 
 (*
 Z : set R

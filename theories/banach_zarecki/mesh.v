@@ -1,3 +1,4 @@
+From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrnum ssrint interval.
 From mathcomp Require Import interval_inference archimedean.
 #[warning="-warn-library-file-internal-analysis"]
@@ -158,58 +159,63 @@ Qed.
 
 End mesh_lemmas.
 
+Section uniform_subdivision_def.
+Context {R : realType} (a b l : R).
+
+Definition uniform_subdivision_nb := (truncn ((b - a) / l)).+1.
+
+Definition uniform_subdivision_f i :=
+  a + (b - a) * i.+1%:R / uniform_subdivision_nb%:R.
+
+End uniform_subdivision_def.
+
+HB.lock Definition uniform_subdivision {R : realType} (a b l : R) :=
+  [tuple uniform_subdivision_f a b l i | i < uniform_subdivision_nb a b l].
+Canonical locked_uniform_subdivision := Unlockable uniform_subdivision.unlock.
+
 Section uniform_subdivision.
 Context {R : realType} (a b l : R).
 
-Let nb := (truncn ((b - a) / l)).+1.
+Lemma uniform_subdivision_nb_gt0 : (0 < uniform_subdivision_nb a b l)%N.
+Proof. by []. Qed.
 
-Let f i := a + (b - a) * i.+1%:R / nb%:R.
+Lemma uniform_subdivision_f_gt : a < b -> a < uniform_subdivision_f a b l 0.
+Proof.
+move=> ab; rewrite /uniform_subdivision_f ltrDl mulr_gt0 ?mulr1 ?subr_gt0//.
+by rewrite invr_gt0.
+Qed.
 
-Definition uniform_subdivision := [tuple f i | i < nb].
+Local Notation up := (uniform_subdivision a b l).
 
-Local Notation up := uniform_subdivision.
-
-Let nb_gt0 : (0 < nb)%N. Proof. by []. Qed.
-
-Lemma uniform_subdivision_gt0 : a < b -> 0 < l ->
-  (0 < size up)%N.
-Proof. by move=> ab l0; rewrite size_tuple nb_gt0. Qed.
+Lemma uniform_subdivision_gt0 : a < b -> 0 < l -> (0 < size up)%N.
+Proof. by move=> ab l0; rewrite size_tuple uniform_subdivision_nb_gt0. Qed.
 
 Lemma uniform_subdivision_mesh : a < b -> 0 < l -> mesh a up < l.
 Proof.
 move=> ab l0.
-rewrite /mesh.
-have : forall i : nat, (0 <= i < nb)%N ->
- `|(a :: up)`_i.+1 - (a :: up)`_ i|%:nng < NngNum (ltW l0).
+have : forall i : nat, (0 <= i < uniform_subdivision_nb a b l)%N ->
+   `|(a :: up)`_i.+1 - (a :: up)`_ i|%:nng < NngNum (ltW l0).
   move=> i /andP[_ il]; rewrite -num_lt.
-  rewrite /up/= nth_map_tuple//.
-  case: i il.
-    move=> _ /=.
-    rewrite /f.
-    rewrite mulr1 addrAC subrr add0r ger0_norm.
+  rewrite !uniform_subdivision.unlock/=.
+  rewrite nth_map_tuple//.
+  case: i il => [_ /=|n].
+    rewrite /uniform_subdivision_f mulr1 addrAC subrr add0r ger0_norm.
       by rewrite mulr_ge0// subr_ge0 ltW.
-    rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr//.
-    exact: truncnS_gt.
-  move=> n.
+    by rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr// truncnS_gt.
   rewrite ltnS => nbal.
-  rewrite [X in _ - X] (_: _ = f n).
-    transitivity ([tuple f i | i < nb]`_ n).
-      by [].
+  rewrite [X in _ - X](_ : _ = uniform_subdivision_f a b l n).
+    rewrite -[LHS]/([tuple uniform_subdivision_f a b l i | i < uniform_subdivision_nb a b l]`_ n).
     by rewrite nth_map_tuple// ltnW// ltnS.
   rewrite opprD addrACA subrr add0r.
   rewrite -nat1r mulrDr mulrDl addrK mulr1.
-  rewrite ger0_norm.
-    by rewrite mulr_ge0// subr_ge0 ltW.
-  rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr//.
-  exact: truncnS_gt.
+  rewrite ger0_norm; first by rewrite mulr_ge0// subr_ge0 ltW.
+  by rewrite ltr_pdivrMr// mulrC -ltr_pdivrMr// truncnS_gt.
 have l0_nng : 0%:nng < NngNum (ltW l0) by rewrite -num_lt.
 move/(bigmax_lt (iota 0 (size up - 0)) l0_nng).
 rewrite -num_lt//.
 apply: le_lt_trans.
-rewrite num_le.
-rewrite big_nat_cond.
-apply: sub_bigmax.
-move=> n; rewrite andbT => /andP[-> ]/leq_trans; apply.
+rewrite /mesh num_le big_nat_cond.
+apply: sub_bigmax => n; rewrite andbT => /andP[-> ]/leq_trans; apply.
 by rewrite size_tuple.
 Qed.
 
@@ -218,9 +224,9 @@ Proof.
 move=> ab l0.
 rewrite (last_nth b).
 rewrite -(@prednK (size _)) ?size_tuple//.
-rewrite /up/=.
+rewrite uniform_subdivision.unlock/=.
 rewrite nth_map_tuple//.
-rewrite /f.
+rewrite /uniform_subdivision_f.
 by rewrite -mulrA divff// mulr1 addrCA subrr addr0.
 Qed.
 
@@ -229,26 +235,24 @@ Proof.
 move=> ab l0.
 rewrite lt_path_pairwise.
 apply/(pairwiseP 0) => i j; rewrite !inE size_tuple.
-case: i j => //.
+case: i j => [|i].
   case => // j _; rewrite ltnS => jl _.
-  rewrite /up/=.
+  rewrite uniform_subdivision.unlock/=.
   rewrite nth_map_tuple// ltrDl.
   by rewrite divr_gt0 ?mulr_gt0 ?subr_gt0.
-move=> i; case => // j.
+case => // j.
 rewrite ltnS => il; rewrite ltnS => jl; rewrite ltnS => ij/=.
+rewrite uniform_subdivision.unlock/=.
 rewrite !nth_map_tuple//.
-rewrite /f ltrD2l ltr_pM2r ?invr_gt0// ltr_pM2l//.
+rewrite /uniform_subdivision_f ltrD2l ltr_pM2r ?invr_gt0// ltr_pM2l//.
   by rewrite subr_gt0.
 by rewrite ltr_nat ltnS.
 Qed.
 
 Lemma sorted_uniform_subdivision : a < b -> 0 < l -> sorted <%R up.
-Proof.
-by move=> ab l0; exact: path_sorted (path_uniform_subdivision ab l0).
-Qed.
+Proof. by move=> ab l0; exact: path_sorted (path_uniform_subdivision ab l0). Qed.
 
-Lemma lb_uniform_subdivision : a < b -> 0 < l ->
-  forall x : R, x \in up -> a < x.
+Lemma lb_uniform_subdivision : a < b -> 0 < l -> forall x : R, x \in up -> a < x.
 Proof.
 move=> ab l0 /= x slp.
 by have/lt_path_min/allP := path_uniform_subdivision ab l0; apply.

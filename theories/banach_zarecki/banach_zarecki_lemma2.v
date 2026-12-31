@@ -347,7 +347,7 @@ have Gab_cc i : G_ i `<=` `[a, b].
 have mFG k : measurable (f @` G_ k).
   by apply: measurable_image_open_nondecreasing_fun => //; exact: subIsetl.
 have [eq1 eq2] := (@ene1 _ _ _ f nat G_ homof Gab_cc).
-apply: measure_squeeze_measurable eq1 eq2.
+apply: measurable_squeeze_measurable eq1 eq2.
 - by apply: measurableD; [exact: bigcap_measurable|exact: ene2ib].
 - exact: bigcap_measurable.
 - rewrite setDD.

@@ -38,35 +38,6 @@ Context (R : realType).
 Local Open Scope ereal_scope.
 Implicit Types (f : R -> R) (A : set R).
 
-Lemma measure_le_oscillation (f : R -> R) (X : set R) :
-  lebesgue_measure (f @` X) <= oscillation f X.
-Proof.
-rewrite /oscillation; case: ifPn => [/eqP ->|/set0P X0].
-  by rewrite image_set0 measure0.
-have fX0 : f @` X !=set0 by move: X0 => [x Xx]; exists (f x).
-have [|] := pselect (has_ubound (f @` X)); last first.
-  move/hasNub_ereal_sup/(_ fX0); rewrite image_comp => ->.
-  rewrite addye ?leey// -ltNye.
-  have [|] := pselect (has_lbound (f @` X)).
-    move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
-    by rewrite -EFinN ltNyr.
-  by move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
-move/[dup] => hasub_fX; move/ereal_sup_EFin/(_ fX0); rewrite image_comp => ->.
-have [|] := pselect (has_lbound (f @` X)); last first.
-  move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
-  by rewrite lee_suber_addr// addeNy leNye.
-move/[dup] => haslb_fX; move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
-have <- : lebesgue_measure [set` Rhull (f @` X)] =
-      (sup [set f x | x in X])%:E - (inf [set f x | x in X])%:E.
-  rewrite /Rhull !ifT; [exact/asboolP..|].
-  rewrite lebesgue_measure_itv => /=; case: ifPn => //.
-  rewrite -leNgt => si.
-  rewrite -EFinB (_ : 0 = 0%:E)//; congr EFin.
-  apply/esym/eqP; rewrite subr_eq0 eq_le; apply/andP; split => //.
-  exact: has_bound_inf_sup.
-by rewrite le_outer_measure//; exact: sub_Rhull.
-Qed.
-
 Lemma oscillationE (A : set R) (f : R -> R) :
   A !=set0 ->
   let B := [set (EFin \o f) x | x in A] in
@@ -212,9 +183,90 @@ rewrite /oscillation (negbTE i0) (negbTE j0) leeB//.
 - by apply: ereal_inf_le; exact: image_subset.
 Qed.
 
+Lemma measure_le_oscillation (f : R -> R) (X : set R) :
+  lebesgue_measure (f @` X) <= oscillation f X.
+Proof.
+rewrite /oscillation; case: ifPn => [/eqP ->|/set0P X0].
+  by rewrite image_set0 measure0.
+have fX0 : f @` X !=set0 by move: X0 => [x Xx]; exists (f x).
+have [|] := pselect (has_ubound (f @` X)); last first.
+  move/hasNub_ereal_sup/(_ fX0); rewrite image_comp => ->.
+  rewrite addye ?leey// -ltNye.
+  have [|] := pselect (has_lbound (f @` X)).
+    move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
+    by rewrite -EFinN ltNyr.
+  by move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
+move/[dup] => hasub_fX; move/ereal_sup_EFin/(_ fX0); rewrite image_comp => ->.
+have [|] := pselect (has_lbound (f @` X)); last first.
+  move/hasNlb_ereal_inf/(_ fX0); rewrite image_comp => ->.
+  by rewrite lee_suber_addr// addeNy leNye.
+move/[dup] => haslb_fX; move/ereal_inf_EFin/(_ fX0); rewrite image_comp => ->.
+have <- : lebesgue_measure [set` Rhull (f @` X)] =
+      (sup [set f x | x in X])%:E - (inf [set f x | x in X])%:E.
+  rewrite /Rhull !ifT; [exact/asboolP..|].
+  rewrite lebesgue_measure_itv => /=; case: ifPn => //.
+  rewrite -leNgt => si.
+  rewrite -EFinB (_ : 0 = 0%:E)//; congr EFin.
+  apply/esym/eqP; rewrite subr_eq0 eq_le; apply/andP; split => //.
+  exact: has_bound_inf_sup.
+by rewrite le_outer_measure//; exact: sub_Rhull.
+Qed.
+
+Lemma measure_image_le_oscillation (f : R -> R) (a b : R) :
+  (a <= b)%R ->
+  (wlength idfun)^*%mu (f @` `]a, b[ ) <= oscillation f `[a, b].
+Proof.
+move=> ab.
+rewrite /oscillation; case: ifPn => [/eqP ab0|ab0].
+  have anbn : (a > b)%R.
+    rewrite ltNge; contra: ab0 => anbn.
+    apply/set0P; exists a.
+    by rewrite /= bound_itvE.
+  rewrite set_itv_ge ?bnd_simp -?leNgt//; first exact/ltW.
+  by rewrite image_set0 mu_ext0.
+rewrite [leRHS](_ : _ = lebesgue_measure [set` Rhull (f @` `[a, b])]); last first.
+  apply: le_outer_measure.
+  apply: subset_trans (@sub_Rhull _ _).
+  by apply: image_subset; exact: subset_itv_oo_cc.
+rewrite lebesgue_measure_itv.
+have fab0 : f @` `[a, b] !=set0.
+  exists (f a), a => //=.
+  by rewrite bound_itvE.
+have [hasubf|hasNubf] := pselect (has_ubound (f @` `[a, b])); last first.
+  rewrite -image_comp hasNub_ereal_sup// addye.
+    apply/eqP => /eqe_oppLRP => /=.
+    move/ereal_inf_pinfty.
+    apply/not_forallP; rewrite not_notE.
+    have [y [x/= xab fax]] := fab0.
+    by exists y%:E; rewrite ?not_implyP; split => //; exists y => //; exists x.
+  rewrite ifT.
+    rewrite /=; move/asboolF : (hasNubf) => ->.
+    by case: ifP => // _; exact: ltry.
+  rewrite /=; move/asboolF : (hasNubf) => ->.
+  by case: ifP.
+have [haslbf|hasNlbf] := pselect (has_lbound (f @` `[a, b])); last first.
+  rewrite -[X in _ - ereal_inf X = _]image_comp hasNlb_ereal_inf//; last first.
+  rewrite ifT.
+    rewrite /=; move/asboolF: (hasNlbf) => ->.
+    by move/asboolP: (hasubf) => ->; exact: ltNyr.
+  rewrite /=; move/asboolF: (hasNlbf) => -> /=.
+  have supNy: ereal_sup ((EFin \o f) @` `[a, b]) != -oo.
+    apply/eqP; move/ereal_sup_ninfty; apply/not_forallP; rewrite not_notE.
+    have [y [x/= xab fax]] := fab0.
+    by exists y%:E; rewrite ?not_implyP; split => //; exists x=> //; congr EFin.
+  by case: ifP; rewrite addey.
+rewrite /Rhull; move/asboolP: (hasubf) ->; move/asboolP: (haslbf) -> => //.
+case: ifP => /=.
+- by move=> _; rewrite EFinN -ereal_sup_EFin -?ereal_inf_EFin// 2?image_comp.
+- move/negP/negP; rewrite -leNgt le_eqVlt => /predU1P[|]; last first.
+  + rewrite lte_fin ltNge => /negP Ninfsup.
+    by have := has_bound_inf_sup haslbf hasubf.
+  + rewrite -ereal_sup_EFin -?ereal_inf_EFin// image_comp => ->;
+    by rewrite subee// -image_comp ereal_inf_EFin.
+Qed.
+
 Lemma closure_image (A : set R) (f : R -> R) :
-    {within (closure A), continuous f} ->
-  f @` (closure A) `<=` closure (f @` A).
+  {within (closure A), continuous f} -> f @` (closure A) `<=` closure (f @` A).
 Proof.
 move=> cf.
 rewrite image_sub.
@@ -251,47 +303,40 @@ have [hasubfA|hasNubfA] := pselect (has_ubound (f @` A)); last first.
 have [haslbfA|hasNlbfA] := pselect (has_lbound (f @` A)); last first.
   rewrite !oscillation_hasNlb//.
   by move/(subset_has_lbound imf_cl).
-have ubfA : has_ubound [set f x | x in closure A].
+have ubfA : has_ubound (f @` closure A).
   apply: (subset_has_ubound cl_imf).
-  apply: closure_has_ubound => //.
-  exact/set0P.
-have lbfA : has_lbound [set f x | x in closure A].
+  by apply: closure_has_ubound => //; exact/set0P.
+have lbfA : has_lbound (f @` closure A).
   apply: (subset_has_lbound cl_imf).
-  apply: closure_has_lbound => //.
-  exact/set0P.
-rewrite /oscillation.
-rewrite ifF.
-  by apply/negP; move/eqP/closure_eq0/eqP; apply/negP.
+  by apply: closure_has_lbound => //; exact/set0P.
+rewrite /oscillation ifF.
+  by apply/negP; move/eqP/closure_eq0/eqP; exact/negP.
 rewrite -image_comp.
 rewrite -[in RHS]image_comp.
-have ? : [set f x | x in closure A] !=set0.
+have ? : f @` (closure A) !=set0.
   apply: image_nonempty.
   move/set0P : A0.
   apply: subset_nonempty.
   exact: subset_closure.
-have fA0 : [set f x | x in A] !=set0.
+have fA0 : f @` A !=set0.
   apply: image_nonempty.
   by move/set0P : A0.
 rewrite (negbTE A0).
 congr (_ - _)%E.
-  rewrite !ereal_sup_EFin//; congr EFin.
+- rewrite !ereal_sup_EFin//; congr EFin.
   apply/eqP; rewrite eq_le.
   apply/andP; split; last exact: supS.
   apply: (@le_trans _ _ (sup (closure (f @` A)))).
     apply: supS => //.
-    apply: closure_has_sup => //.
-    exact/set0P.
-  rewrite -sup_closure//.
-  exact/set0P.
-rewrite !ereal_inf_EFin//; congr EFin.
-apply/eqP; rewrite eq_le.
-apply/andP; split; first exact: infS.
-apply: (@le_trans _ _ (inf (closure (f @` A)))); last first.
-  apply: infS => //.
-  apply: closure_has_inf => //.
-  exact/set0P.
-rewrite -inf_closure//.
-exact/set0P.
+    by apply: closure_has_sup => //; exact/set0P.
+  by rewrite -sup_closure//; exact/set0P.
+- rewrite !ereal_inf_EFin//; congr EFin.
+  apply/eqP; rewrite eq_le.
+  apply/andP; split; first exact: infS.
+  apply: (@le_trans _ _ (inf (closure (f @` A)))); last first.
+    apply: infS => //.
+    by apply: closure_has_inf => //; exact/set0P.
+  by rewrite -inf_closure//; exact/set0P.
 Qed.
 
 Lemma bounded_set_oscillation_le_total_variations (A : set R) f :
@@ -300,9 +345,7 @@ Lemma bounded_set_oscillation_le_total_variations (A : set R) f :
 Proof.
 move=> boundA.
 have [->|/set0P A0] := eqVneq A set0.
-  rewrite oscillation0.
-  rewrite total_variation_ge0//.
-  by rewrite inf0 sup0.
+  by rewrite oscillation0 total_variation_ge0// inf0 sup0.
 have [supfin|] := boolP (ereal_sup ((EFin \o f) @` A) \is a fin_num); last first.
   move=> /fin_numPn[|].
     move=> /ereal_sup_ninfty/subset_set1[|].

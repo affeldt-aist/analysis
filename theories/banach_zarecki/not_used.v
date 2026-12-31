@@ -1,5 +1,5 @@
 From mathcomp Require Import boot order interval_inference ssralg ssrnum.
-From mathcomp Require Import ssrint interval archimedean perm finmap.
+From mathcomp Require Import ssrint rat interval archimedean perm finmap.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions contra cardinality.
@@ -17,6 +17,24 @@ Import numFieldNormedType.Exports.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Section Rsecond_countable.
+Context {R : realType}.
+
+Lemma oobasis_basis : basis (@oobasis R).
+Proof.
+split; first by move=> A [[a b]] _/= <-; exact: itv_open.
+move=> r V; rewrite nbhsE/= => -[U [oU /mem_set Ur] UV].
+have [a [b [_ [rB BU]]]] := open_subball_rat oU Ur.
+exists (@ball _ _ R (ratr a) (ratr b)) => /=; last exact: subset_trans UV.
+split; last exact/set_mem.
+by exists (a - b, a + b)%R => //=; rewrite ball_itv raddfB/= raddfD.
+Qed.
+
+Lemma Rsecond_countable : @second_countable _ R.
+Proof. by exists oobasis; [exact: oobasis_countable|exact: oobasis_basis]. Qed.
+
+End Rsecond_countable.
 
 Section merge_lemmas_eqType.
 Context {T : eqType} {r : rel T}.
@@ -999,6 +1017,14 @@ exact: convex_is_inverval.
 Qed.
 
 End convex.
+
+Lemma Rhull_fst_snd {R : realType} (A : set R) : ((Rhull A).1 <= (Rhull A).2)%E.
+Proof.
+rewrite /Rhull; case: ifPn => /asboolP lA; case: ifPn => // /asboolP uA /=.
+- by rewrite lee_fin has_bound_inf_sup//; exact/set0P.
+- by rewrite leey.
+- by rewrite leNye.
+Qed.
 
 Section closed_Rhull.
 
