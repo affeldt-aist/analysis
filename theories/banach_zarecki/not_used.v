@@ -770,6 +770,22 @@ have /nonsubset[/= x [[aex Ax] /eqP xa]] := aAa (PosNum e0).
 by exists x; split => //; exact: aeV.
 Qed.
 
+Lemma interval_ooS_old {R : realType} (A : interval R) : (A.1 <= A.2)%E ->
+  `](fine A.1), (fine A.2)[ `<=` [set` A].
+Proof.
+move: A => [r s].
+move: r => [[|]r|[|]]; move: s => [[|]s|[|]]//= rs x/=; rewrite ?in_itv//=.
+- by move=> /andP[/ltW -> ->].
+- by move=> /andP[/ltW -> /ltW ->].
+- by move=> /andP[/ltW ->].
+- by move=> /andP[-> /ltW ->].
+- by move=> /andP[->].
+- by move=> /andP[_ ->].
+- by move=> /andP[_ /ltW ->].
+- by move=> /andP[] /lt_trans /[apply]; rewrite ltxx.
+- by move=> /andP[] /lt_trans /[apply]; rewrite ltxx.
+Qed.
+
 Section interior_lemmas.
 Context {R : realType}.
 
@@ -1018,6 +1034,56 @@ Qed.
 
 End convex.
 
+
+Lemma continuous_increasing_set_bij {R : realType} (f : R -> R) a b (ab : a < b) :
+  {within `[a, b], continuous f} ->
+  {in `[a, b] &, {homo f : x y / x < y}} ->
+  set_bij `[a, b] `[f a, f b] f.
+Proof.
+move=> cf incf.
+split.
+- move=> x/=; rewrite 2!in_itv/= => /andP[ax xb]; apply/andP; split.
+  + move: ax; rewrite le_eqVlt => /predU1P[-> //|ax].
+    apply/ltW/incf; rewrite ?in_itv//=.
+    * by rewrite lexx (ltW ab).
+    * by rewrite xb andbT ltW.
+  + move: xb; rewrite le_eqVlt => /predU1P[-> //|xb].
+    apply/ltW/incf; rewrite ?in_itv//=.
+    * by rewrite ax/= ltW.
+    * by rewrite lexx (ltW ab).
+- move=> x y; rewrite 2!inE/= 2!in_itv/= => /andP[ax xb]/andP[ay yb].
+  move/eqP; rewrite eq_le => /andP[fxy fyx].
+  apply/not_notP => /eqP.
+  rewrite neq_lt => /orP[xy|yx].
+  + move: fyx => /not_notP; apply.
+    apply/negP; rewrite lt_geF//.
+    apply: incf; rewrite ?in_itv//=.
+    * by rewrite ax xb.
+    * by rewrite ay yb.
+  + move: fxy => /not_notP; apply.
+    apply/negP; rewrite lt_geF//.
+    apply: incf; rewrite ?in_itv//=.
+    * by rewrite ay yb.
+    * by rewrite ax xb.
+- apply: segment_continuous_le_surjective => //.
+  + exact: ltW.
+  + by apply/ltW/incf; rewrite //?boundl_in_itv ?boundr_in_itv bnd_simp/= ltW.
+Qed.
+
+Lemma continuous_increasing_image_itv {R : realType} (f : R -> R) a b (ab : a < b) :
+  {within `[a, b], continuous f} ->
+  {in `[a, b] &, {homo f : x y / x < y}} ->
+  f @` `[a, b] = `[f a, f b]%classic.
+Proof.
+move=> cf incf.
+rewrite eqEsubset; split.
+  apply: set_bij_sub.
+  exact: continuous_increasing_set_bij.
+rewrite -surjE.
+apply: set_bij_surj.
+exact: continuous_increasing_set_bij.
+Qed.
+
 Lemma Rhull_fst_snd {R : realType} (A : set R) : ((Rhull A).1 <= (Rhull A).2)%E.
 Proof.
 rewrite /Rhull; case: ifPn => /asboolP lA; case: ifPn => // /asboolP uA /=.
@@ -1127,6 +1193,14 @@ Lemma completed_lebesgue_measureT {R : realType} :
 Proof.
 by rewrite -set_itvNyy completed_lebesgue_measure_itv.
 Qed.
+
+Lemma near_at_right_in_itv {R : realFieldType} [a b : R] :
+  {in `[a, b[, forall y, \forall x \near y^'+, x \in `]a, b[}.
+Proof.
+move=> x; rewrite in_itv/= => /andP[ax xb].
+near=> y; rewrite in_itv/=; apply/andP; split => //.
+by rewrite (le_lt_trans ax).
+Unshelve. all: by end_near. Qed.
 
 Lemma discontinuityP1 {R : realType} (f : R -> R) (r : R) :
   discontinuity f r -> ~ {for r, continuous f}.

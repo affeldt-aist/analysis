@@ -41,21 +41,6 @@ Import numFieldNormedType.Exports.
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 
-Section interval_lemmas.
-
-Lemma mem_interval_le (R : realDomainType) (x y a b : R) :
-  x \in `[a, b] -> y \in `[a, b] -> `|x - y| <= `|a - b|.
-Proof.
-rewrite !in_itv/= => /andP[ax xb] /andP[ay yb].
-rewrite (@ler0_norm _ (a - b)); first by rewrite subr_le0 (le_trans ax).
-rewrite opprB.
-have [xy|yx] := leP x y.
-  by rewrite ler0_norm ?subr_le0// opprB lerB.
-by rewrite gtr0_norm ?subr_gt0// lerB.
-Qed.
-
-End interval_lemmas.
-
 Section completed_algebra_lemmas.
 Context {d : measure_display} {T : semiRingOfSetsType d} {R : realType}
   (mu : measure T R).
@@ -74,130 +59,6 @@ Abort.
 
 End completed_algebra_lemmas.
 
-Section lim_set_lemmas.
-
-(* PR? *)
-Lemma ball_is_interval (R : realType) (x e : R) :
-  0 < e -> is_interval (ball x e).
-Proof. by move=> e0; rewrite ball_itv; exact: interval_is_interval. Abort.
-
-Lemma big_nat_setUP T (n : nat) (F : nat -> _) (x : T) :
-reflect (exists2 i, (i < n)%N & x \in F i) (x \in \big[setU/set0]_(0 <= i < n) F i).
-Proof.
-apply: (iffP idP) => [|[i Pi]]; last first.
-  rewrite !inE.
-  rewrite big_mkord.
-  by apply: bigsetU_sup.
-rewrite inE.
-elim: n.
-  by rewrite big_nil.
-move => n IH.
-rewrite big_nat_recr //=; case.
-  move/IH => [k kn xFk].
-  exists k => //.
-  by rewrite ltnS ltnW.
-move=> Fnx.
-exists n => //.
-by rewrite inE.
-Qed.
-
-Lemma big_ord_setUP T (n : nat) (F : 'I_n -> _) (x : T) :
-  reflect (exists i, x \in F i) (x \in \big[setU/set0]_(i < n) F i).
-Proof.
-apply: (iffP idP) => [xFi|[i xFi]]; last first.
-  move: n => [[//]|n] in i F xFi *.
-  have /big_nat_setUP : (exists2 i, (i < n.+1)%N & x \in (F \o inord) i).
-    by exists i => //=; rewrite inord_val.
-  rewrite big_mkord /=.
-  by under eq_bigr do rewrite inord_val.
-move: n => [|n] in F xFi *.
-  by move: xFi; rewrite big_ord0 inE.
-suff: exists2 i, (i < n.+1)%N & x \in F (inord i).
-  move=> [i ni] xFi'.
-  by exists (inord i).
-apply/big_nat_setUP.
-rewrite big_mkord.
-by under eq_bigr do rewrite inord_val.
-Qed.
-
-(* already in sequences.v as a Let *)
-Lemma near_eq_lim (R : realFieldType) (f g : nat -> \bar R) :
-  cvgn g -> {near \oo, f =1 g} -> limn f = limn g.
-Proof.
-move=> cg fg; suff: f @ \oo --> limn g by exact/cvg_lim.
-by apply: cvg_trans cg; apply: near_eq_cvg; near do apply/esym.
-Unshelve. all: by end_near. Qed.
-
-(* already in sequences.v as a Let *)
-Lemma lim_shift_cst (R : realFieldType) (u : (\bar R) ^nat) (l : \bar R) :
-    cvgn u -> (forall n, 0 <= u n)%E -> (-oo < l)%E ->
-  limn (fun x => l + u x) = l + limn u.
-Proof.
-move=> cu u0 hl; apply/cvg_lim => //; apply: cvgeD (cu); last first.
-  exact: cvg_cst.
-rewrite ltninfty_adde_def// inE (@lt_le_trans _ _ 0%E)//.
-by apply: lime_ge => //; exact: nearW.
-Qed.
-
-Lemma near_at_right_in_itv {R : realFieldType} [a b : R] :
-  {in `[a, b[, forall y, \forall x \near y^'+, x \in `]a, b[}.
-Proof.
-move=> x; rewrite in_itv/= => /andP[ax xb].
-near=> y; rewrite in_itv/=; apply/andP; split => //.
-by rewrite (le_lt_trans ax).
-Unshelve. all: by end_near. Qed.
-
-End lim_set_lemmas.
-
-Lemma continuous_increasing_set_bij {R : realType} (f : R -> R) a b (ab : a < b) :
-  {within `[a, b], continuous f} ->
-  {in `[a, b] &, {homo f : x y / x < y}} ->
-  set_bij `[a, b] `[f a, f b] f.
-Proof.
-move=> cf incf.
-split.
-- move=> x/=; rewrite 2!in_itv/= => /andP[ax xb]; apply/andP; split.
-  + move: ax; rewrite le_eqVlt => /predU1P[-> //|ax].
-    apply/ltW/incf; rewrite ?in_itv//=.
-    * by rewrite lexx (ltW ab).
-    * by rewrite xb andbT ltW.
-  + move: xb; rewrite le_eqVlt => /predU1P[-> //|xb].
-    apply/ltW/incf; rewrite ?in_itv//=.
-    * by rewrite ax/= ltW.
-    * by rewrite lexx (ltW ab).
-- move=> x y; rewrite 2!inE/= 2!in_itv/= => /andP[ax xb]/andP[ay yb].
-  move/eqP; rewrite eq_le => /andP[fxy fyx].
-  apply/not_notP => /eqP.
-  rewrite neq_lt => /orP[xy|yx].
-  + move: fyx => /not_notP; apply.
-    apply/negP; rewrite lt_geF//.
-    apply: incf; rewrite ?in_itv//=.
-    * by rewrite ax xb.
-    * by rewrite ay yb.
-  + move: fxy => /not_notP; apply.
-    apply/negP; rewrite lt_geF//.
-    apply: incf; rewrite ?in_itv//=.
-    * by rewrite ay yb.
-    * by rewrite ax xb.
-- apply: segment_continuous_le_surjective => //.
-  + exact: ltW.
-  + by apply/ltW/incf; rewrite //?boundl_in_itv ?boundr_in_itv bnd_simp/= ltW.
-Qed.
-
-Lemma continuous_increasing_image_itv {R : realType} (f : R -> R) a b (ab : a < b) :
-  {within `[a, b], continuous f} ->
-  {in `[a, b] &, {homo f : x y / x < y}} ->
-  f @` `[a, b] = `[f a, f b]%classic.
-Proof.
-move=> cf incf.
-rewrite eqEsubset; split.
-  apply: set_bij_sub.
-  exact: continuous_increasing_set_bij.
-rewrite -surjE.
-apply: set_bij_surj.
-exact: continuous_increasing_set_bij.
-Qed.
-
 (* TODO unused *)
 Section locally_finite.
 Context {d} {T : topologicalType d}.
@@ -207,7 +68,7 @@ Definition restr_sets (F : set (set T)) (U : set T) :=
   [set A | F A /\ A `&` U !=set0].
 
 Definition locally_finite :=
-  [set F : (set (set T)) | forall x : T, exists U : set T, nbhs x U /\
+  [set F : set_system T | forall x : T, exists U : set T, nbhs x U /\
      finite_set (restr_sets F U)].
 
 Let open_disj_set (F : set (set T)) :=
@@ -283,7 +144,7 @@ exact: interior_subset.
 Qed.
 
 Definition open_coverT :=
-  [set F : set (set T) |
+  [set F : set_system T |
       (forall A, F A -> open A) /\ (\bigcup_(A in F) A = [set: T])].
 
 Lemma open_coverTP (F : set (set T)) : open_coverT F <->
@@ -516,7 +377,7 @@ apply: h; split => //.
   rewrite /a_ -SeqOfItvs.Aperm /b_ -SeqOfItvs.Bperm.
   exact: (BS _ _).2.
 - by apply: SeqOfItvs.ordered_itvs => // i /BS[].
-- exact: SeqOfItvs.sort_keep_trivIset.
+- exact: SeqOfItvs.trivIset_AB_trivIset_ab.
 - rewrite [ltLHS](_ : _ = \sum_(k < n) (B k - A k))//.
   rewrite [RHS](reindex_onto g g^-1%g)//=; first by move=> i _; rewrite permKV.
   apply/eq_big; first by move=> i; rewrite /= permK eqxx.
@@ -539,7 +400,7 @@ Definition measurable_lusinN (A : set R) (f : R -> R) :=
 
 Import MeasurableR.
 
-(* NB: I am pretty sure we have already proved something like that somewhere... *)
+(* NB: check whether we haven't proved something like that somewhere... *)
 (* "a measurable set is always contained in a G_delta-set having the same outer measure" (Ene, p.71, Remark 2.18.1) *)
 Lemma null_approx (E : set R) : mu E = 0%E ->
   exists2 G, R.-open.-measurable G & E `<=` G /\ mu G = 0%E.

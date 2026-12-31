@@ -147,6 +147,18 @@ move: fcfd; rewrite le_eqVlt => /predU1P[<-|fcfd].
 by rewrite ifT.
 Qed.
 
+Lemma lebesgue_measure_gt0 (P : set R) :
+  compact P -> is_interval P -> P !=set0 -> ~ is_subset1 P ->
+  (0 < mu P)%E.
+Proof.
+rewrite Rcompact_boundE => /= -[closedP ubndP lbndP].
+move/is_intervalP => PE P0 P1.
+rewrite PE compact_Rhull//; first by rewrite Rcompact_boundE.
+rewrite lebesgue_measure_itv/= lte_fin -EFinD.
+rewrite has_bound_not_subset1_inf_sup//.
+by rewrite lte_fin subr_gt0 has_bound_not_subset1_inf_sup.
+Qed.
+
 End measure_image.
 
 (* https://math.stackexchange.com/questions/520209/removing-isolated-points-to-get-a-perfect-set *)

@@ -1,6 +1,6 @@
 From mathcomp Require Import boot order interval interval_inference ssralg.
 From mathcomp Require Import ssrnum ssrint archimedean perm.
-From mathcomp Require Import boolp classical_sets contra reals.
+From mathcomp Require Import boolp classical_sets set_interval contra reals.
 From mathcomp Require Import bz_mathcomp_extra.
 
 (**md**************************************************************************)
@@ -33,6 +33,108 @@ Import Order.TTheory GRing.Theory Num.Def Num.Theory.
 
 Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
+
+Lemma setD_bigcup_itvoo {R : realType} (A B : R^nat) (c d : R) n :
+  (forall i, (i < n.+1)%N -> A i \in `[c, d]) ->
+  (forall i, (i < n.+1)%N -> B i \in `[c, d]) ->
+  sorted <=%R [seq A i | i <- iota 0 n.+1] ->
+  sorted <=%R [seq B i | i <- iota 0 n.+1] ->
+  (forall i, (i < n)%N -> B i <= A i.+1) ->
+  `[c, d] `\` \big[setU/set0]_(i < n.+1) `]A i, B i[%classic =
+  `[c, A 0]  `|`
+  \big[setU/set0]_(i < n) `[B i, A i.+1]%classic `|`
+  `[B n, d].
+Proof.
+elim: n c d A B => [c d A B acd bcd sorteda sortedb blea|].
+  rewrite big_ord0 setU0 big_ord_recl/= big_ord0 setU0.
+  rewrite setDE setCitv/= setIUr; congr setU.
+  - rewrite -itv_setI/=.
+    rewrite /Order.meet/=.
+    rewrite meet_r ?bnd_simp//.
+    by rewrite (itvP (acd 0 _)).
+  - rewrite -itv_setI/=.
+    rewrite /Order.meet/=.
+    rewrite meet_l//.
+    rewrite join_r ?bnd_simp//.
+    by rewrite (itvP (bcd 0 _)).
+move=> n ih c d A B acd bcd sorteda sortedb blea.
+rewrite big_ord_recr/=.
+rewrite setDE.
+rewrite setCU.
+rewrite setIA.
+rewrite setIAC.
+rewrite (_ : `[c, d] `&` _ = `[c, A n.+1] `|` `[B n.+1, d]).
+  rewrite setCitv//= setIUr.
+  rewrite -!itv_setI/=.
+  rewrite /Order.meet/=.
+  rewrite meet_r ?bnd_simp//.
+    by rewrite (itvP (acd _ _)).
+  rewrite join_l//.
+  rewrite meet_l ?bnd_simp//.
+  rewrite join_r// bnd_simp.
+  by rewrite (itvP (bcd _ _)).
+rewrite setIUl.
+rewrite -setDE.
+rewrite ih//.
+- move=> i ni.
+  rewrite in_itv/=.
+  rewrite (itvP (acd _ _))/=; first by rewrite (ltn_trans ni).
+  have := sorted_leq_nth le_trans lexx 0 sorteda i n.+1.
+  rewrite !inE !size_map size_iota.
+  move=> /(_ (ltnW ni) ltac:(by []) (ltnW ni)).
+  rewrite (nth_map 0) ?size_iota; first exact: ltnW.
+  rewrite nth_iota//; first exact: ltnW.
+  by rewrite (nth_map 0) ?size_iota// nth_iota//.
+- move=> i ni.
+  rewrite in_itv/=.
+  rewrite (itvP (bcd _ _))/=; first by rewrite ltnS ltnW.
+  rewrite (le_trans (blea i _))//.
+  have [->//|] := eqVneq i n.
+  rewrite eq_le negb_and -!ltNge => /orP[|].
+    rewrite ltEnat/= => ltni.
+    have := leq_trans ni ltni.
+    by rewrite ltnn.
+  rewrite ltEnat/= => ltni.
+  have := sorted_leq_nth le_trans lexx 0 sorteda i.+1 n.+1.
+  rewrite !inE !size_map size_iota.
+  move=> /(_ (ltnSE ni) ltac:(by []) ni).
+  rewrite (nth_map 0) ?size_iota; first exact: ltnW.
+  rewrite nth_iota//.
+  by rewrite (nth_map 0) ?size_iota// nth_iota//.
+- apply: subseq_sorted sorteda.
+    exact: le_trans.
+  apply: map_subseq.
+  rewrite -(addn1 n.+1).
+  rewrite iotaD.
+  exact: prefix_subseq.
+- apply: subseq_sorted sortedb.
+    exact: le_trans.
+  apply: map_subseq.
+  rewrite -(addn1 n.+1) iotaD.
+  exact: prefix_subseq.
+- move=> k kn.
+  apply: blea.
+  by rewrite ltnS ltnW.
+rewrite [in RHS]big_ord_recr/=.
+rewrite -!setUA.
+congr setU.
+congr setU.
+congr setU.
+rewrite setIidl//.
+apply: subsetCr.
+rewrite -[X in X `<=` _](bigcup_mkord _ (fun i => `]A i, B i[%classic)).
+move=> r [i ni/= rab].
+rewrite in_itv/=.
+apply/negP; rewrite negb_and; apply/orP; left.
+rewrite -ltNge.
+rewrite (@lt_le_trans _ _ (B i))//.
+  by rewrite (itvP rab).
+have := sorted_leq_nth le_trans lexx 0 sortedb i n.+1.
+rewrite !inE !size_map size_iota.
+move=> /(_ (ltnW ni) ltac:(by []) (ltnW ni)).
+rewrite !(nth_map 0) ?size_iota//; first exact: ltnW.
+by rewrite !nth_iota//; last exact: ltnW.
+Qed.
 
 Definition ordered_itvs {R : realType} n (A B : R^nat) :=
   forall i j : 'I_n, (i < j)%N -> B i <= A j.
@@ -188,7 +290,8 @@ have [ni|ni] := leqP n i; first by rewrite a_default// b_default.
 exact/ltW/a_lt_b.
 Qed.
 
-Lemma sort_keep_trivIset def n : trivIset `I_n (fun i => `]A i, B i[%classic) ->
+Lemma trivIset_AB_trivIset_ab def n :
+  trivIset `I_n (fun i => `]A i, B i[%classic) ->
   trivIset `I_n (fun i => `]a_ def n i, b_ def n i[%classic).
 Proof.
 move=> /trivIsetP trAB; apply/trivIsetP => /= i j ni nj ij.
@@ -208,7 +311,7 @@ move=> ni nj /(@a_lt_b def n) a_b_ trab Ha_.
 have [->//|ij] := eqVneq i j.
 have H2 := a_b_ j nj.
 rewrite leNgt; apply/negP => abs.
-have /trivIsetP/(_ i j ni nj ij) := @sort_keep_trivIset def n trab.
+have /trivIsetP/(_ i j ni nj ij) := @trivIset_AB_trivIset_ab def n trab.
 pose x := (a_ def n j + b_ def n j) / 2.
 rewrite -subset0 => /(_ x)[].
 split.
@@ -269,7 +372,7 @@ have ni : (i < n)%N := ltnW i1n.
 have ai := a_nondecreasing d ni i1n (leqnSn i).
 have bi := b_nondecreasing d AB trAB ni i1n (leqnSn i).
 rewrite leNgt; apply/negP => abi.
-have := @sort_keep_trivIset d n trAB.
+have := @trivIset_AB_trivIset_ab d n trAB.
 move=> /trivIsetP/(_ i i.+1 ni i1n (negbT (ltn_eqF (ltnSn i)))).
 rewrite -subset0 => /(_ ((a_ d n i.+1 + b_ d n i) / 2))[].
 split.
@@ -310,6 +413,34 @@ have H : (size (rcons (list_a n) d) <= size (c :: list_b n))%N.
 rewrite /d_ /list_d /list_cd (unzip2_zip H) nth_rcons size_list_a.
 case: (ltnP j n) => [jn|nj]; first exact: nth_list_a.
 by rewrite /= if_same a_default.
+Qed.
+
+Lemma trivIset_cd (Z : set R) c d :
+  let c_ := c_ c d in
+  let d_ := d_ c d in
+  forall n, (forall i, (i < n)%N -> A i < B i) ->
+    trivIset [set: 'I_n.+1] (fun i => `[c_ n i, d_ n i]%classic).
+Proof.
+move=> c_ d_ n AB.
+move=> i j _ _ [x/= [xi xj]]/=.
+apply/eqP/not_notP => /negP => ij.
+wlog : i j x xi xj ij / (i < j)%N.
+  move=> H.
+  move: (ij); rewrite neq_ltn => /orP[iltj|jlti].
+    exact: (H i j x).
+  by apply: (H j i x) => //; rewrite eq_sym.
+move=> {}ij.
+move: xi xj.
+rewrite !in_itv/= => /andP[_ +] /andP[+ _].
+move/[swap]/le_trans => H /H {H}.
+apply/negP; rewrite -ltNge.
+rewrite /d_ daE /c_ cbE.
+have [j0|j0] := eqVneq (j : nat) O.
+  by rewrite j0 in ij.
+case: j ij j0 => -[//|j/= /[!ltnS] jn ij _].
+apply: (@le_lt_trans _ _ (a_ d n j)).
+  by rewrite a_nondecreasing// (leq_ltn_trans ij).
+by rewrite -Aperm// -Bperm AB.
 Qed.
 
 End interval_bounds.

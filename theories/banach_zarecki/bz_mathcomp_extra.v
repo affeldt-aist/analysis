@@ -1,4 +1,4 @@
-From mathcomp Require Import boot order path.
+From mathcomp Require Import boot order path algebra interval_inference.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 
@@ -36,7 +36,6 @@ Proof.
 by move=> iltn; rewrite (nth_map 0%N) ?nth_iota; first by rewrite size_iota.
 Qed.
 
-(* TODO: mv *)
 Lemma nth_map_tuple {T} (x : T) (n : nat) (f : nat -> T) (i : nat) :
   (i < n)%N ->
   nth x [tuple f k | k < n] i = f i.
@@ -49,7 +48,6 @@ suff: tnth [tuple f k | k < n] (Ordinal iltn) = f i.
 by rewrite tnth_mktuple.
 Qed.
 
-(* TODO: generalize *)
 Lemma sorted_catP disp {R : orderType disp} (d : R) (s t : seq R) :
   s != [::] -> t != [::] ->
   [/\ sorted <=%O s, sorted <=%O t & (last d s <= head d t)%O] <->
@@ -60,6 +58,19 @@ split.
   move=> [s01 t01 s1t0].
   by rewrite cat_path; apply/andP; split => //=; apply/andP; split.
 by rewrite cat_path/= => /and3P[s01 s1t0 t01]; split.
+Qed.
+
+Lemma sort_sorted_fst_iota {R : numDomainType} (p : seq (R * R)) n :
+  let le1 := (fun x y : R * R => x.1 <= y.1)%O in
+  sorted le1 p ->
+  size p = n ->
+  sorted <=%O [seq (p`_i).1 | i <- iota 0 n].
+Proof.
+move=> le1 le1p pn.
+rewrite (map_comp fst).
+rewrite sorted_map.
+rewrite -/lt1 -pn.
+by rewrite map_nth_iota ?subn0// drop0 take_size.
 Qed.
 
 End seq_lemmas.

@@ -189,6 +189,45 @@ apply/seteqP; split => [_ [x [i Di Six <-]]|_ [i Di [x Six <-]]].
 by exists x => //; exists i.
 Qed.
 
+Lemma big_nat_setUP T (n : nat) (F : nat -> _) (x : T) :
+  reflect (exists2 i, (i < n)%N & x \in F i) (x \in \big[setU/set0]_(0 <= i < n) F i).
+Proof.
+apply: (iffP idP) => [|[i Pi]]; last first.
+  rewrite !inE.
+  rewrite big_mkord.
+  by apply: bigsetU_sup.
+rewrite inE.
+elim: n.
+  by rewrite big_nil.
+move => n IH.
+rewrite big_nat_recr //=; case.
+  move/IH => [k kn xFk].
+  exists k => //.
+  by rewrite ltnS ltnW.
+move=> Fnx.
+exists n => //.
+by rewrite inE.
+Qed.
+
+Lemma big_ord_setUP T (n : nat) (F : 'I_n -> _) (x : T) :
+  reflect (exists i, x \in F i) (x \in \big[setU/set0]_(i < n) F i).
+Proof.
+apply: (iffP idP) => [xFi|[i xFi]]; last first.
+  move: n => [[//]|n] in i F xFi *.
+  have /big_nat_setUP : (exists2 i, (i < n.+1)%N & x \in (F \o inord) i).
+    by exists i => //=; rewrite inord_val.
+  rewrite big_mkord /=.
+  by under eq_bigr do rewrite inord_val.
+move: n => [|n] in F xFi *.
+  by move: xFi; rewrite big_ord0 inE.
+suff: exists2 i, (i < n.+1)%N & x \in F (inord i).
+  move=> [i ni] xFi'.
+  by exists (inord i).
+apply/big_nat_setUP.
+rewrite big_mkord.
+by under eq_bigr do rewrite inord_val.
+Qed.
+
 Lemma has_bound_not_subset1_inf_sup {R : realType} (S : set R) :
   has_lbound S -> has_ubound S -> ~ (is_subset1 S) ->
   inf S < sup S.
@@ -336,6 +375,17 @@ Proof.
 move=> InD s12.
 apply: perm_eq_trivIset => //.
 by rewrite size_tuple.
+Qed.
+
+Lemma mem_interval_le (R : realDomainType) (x y a b : R) :
+  x \in `[a, b] -> y \in `[a, b] -> `|x - y| <= `|a - b|.
+Proof.
+rewrite !in_itv/= => /andP[ax xb] /andP[ay yb].
+rewrite (@ler0_norm _ (a - b)); first by rewrite subr_le0 (le_trans ax).
+rewrite opprB.
+have [xy|yx] := leP x y.
+  by rewrite ler0_norm ?subr_le0// opprB lerB.
+by rewrite gtr0_norm ?subr_gt0// lerB.
 Qed.
 
 Section continuous_interval.
@@ -689,6 +739,16 @@ have /closureN := closure_sup A0 lbndA.
 by rewrite -/(inf A) setNK.
 Qed.
 
+Lemma compact_Rhull {R : realType} (Z : set R) : compact Z -> Z !=set0 -> Rhull Z = `[inf Z, sup Z].
+Proof.
+rewrite Rcompact_boundE/= => -[closedZ ubndZ lbndZ] Z0.
+rewrite /Rhull !(introT (@asboolP _) _)//.
+- rewrite {1}((closure_id _).1 closedZ).
+  exact: closure_inf.
+- rewrite {1}((closure_id _).1 closedZ).
+  exact: closure_sup.
+Qed.
+
 (* StackExchange :
   https://math.stackexchange.com/questions/195311/
   union-of-closure-of-sets-is-the-closure-of-the-union-true-for-finite-false-for
@@ -817,6 +877,26 @@ apply/seteqP; split.
   by rewrite -image_comp closureN.
 move=> x /= fAx; exists (- x)%R; last by rewrite opprK.
 by  rewrite -closureN opprK image_comp.
+Qed.
+
+(* already in sequences.v as a Let *)
+Lemma near_eq_lim (R : realFieldType) (f g : nat -> \bar R) :
+  cvgn g -> {near \oo, f =1 g} -> limn f = limn g.
+Proof.
+move=> cg fg; suff: f @ \oo --> limn g by exact/cvg_lim.
+by apply: cvg_trans cg; apply: near_eq_cvg; near do apply/esym.
+Unshelve. all: by end_near. Qed.
+
+(* already in sequences.v as a Let *)
+Lemma lim_shift_cst (R : realFieldType) (u : (\bar R) ^nat) (l : \bar R) :
+    cvgn u -> (forall n, 0 <= u n)%E -> (-oo < l)%E ->
+  limn (fun x => l + u x) = l + limn u.
+Proof.
+move=> cu u0 hl; apply/cvg_lim => //; apply: cvgeD (cu); last first.
+  exact: cvg_cst.
+rewrite ltninfty_adde_def// inE (@lt_le_trans _ _ 0%E)//.
+  by rewrite ltNyr.
+by apply: lime_ge => //; exact: nearW.
 Qed.
 
 Lemma isolatedP {d} {T : topologicalType d} (A : set T) (x : T) :

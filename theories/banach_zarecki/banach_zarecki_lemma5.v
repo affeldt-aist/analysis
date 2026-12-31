@@ -56,17 +56,6 @@ Qed.
 
 End twice.
 
-Lemma mem_interval_le (R : realDomainType) (x y a b : R) :
-  x \in `[a, b] -> y \in `[a, b] -> `|x - y| <= `|a - b|.
-Proof.
-rewrite !in_itv/= => /andP[ax xb] /andP[ay yb].
-rewrite (@ler0_norm _ (a - b)); first by rewrite subr_le0 (le_trans ax).
-rewrite opprB.
-have [xy|yx] := leP x y.
-  by rewrite ler0_norm ?subr_le0// opprB lerB.
-by rewrite gtr0_norm ?subr_gt0// lerB.
-Qed.
-
 Section ene5.
 Context {R : realType} (a b : R) (f : R -> R).
 Hypothesis (ab : a < b).

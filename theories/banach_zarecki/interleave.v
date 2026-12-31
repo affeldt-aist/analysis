@@ -383,8 +383,8 @@ move=> ab pAB.
 rewrite (total_variation_sum f pAB).
 rewrite size_interleave.
 set n := minn (size A) (size B).
-rewrite -(big_mkord xpredT
- (fun i => total_variation (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
+rewrite -(big_mkord xpredT (fun i => total_variation
+  (nth a (a :: interleave A B) i) (nth b (interleave A B) i) f)).
 rewrite [LHS](bigID [pred n | ~~ odd n] xpredT)//=.
 congr +%E.
   rewrite -(esum_mul2_even _

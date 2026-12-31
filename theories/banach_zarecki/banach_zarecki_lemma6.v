@@ -47,43 +47,6 @@ Import MeasurableR.
 
 Local Notation mu := (@lebesgue_measure R).
 
-Lemma trivIset_contiguous_itvs_cd (Z : set R) :
-  has_lbound Z -> has_ubound Z ->
-  let c := inf Z in let d := sup Z in
-  let supp := contiguous_itvs_supp Z in
-  forall h1 : {splitbij [set: nat] >-> supp},
-  let A_ := contiguous_itvs1 Z \o h1 in
-  let B_ := contiguous_itvs2 Z \o h1 in
-  let c_ := SeqOfItvs.c_ A_ B_ c d in
-  let d_ := SeqOfItvs.d_ A_ B_ c d in
-  forall n, trivIset [set: 'I_n.+1] (fun i => `[c_ n i, d_ n i]%classic).
-Proof.
-move=> lbZ ubZ c d supp h1 A_ B_ c_ d_ n.
-have ne_cgitvs m : contiguous_itvs Z (h1 m) !=set0.
-  have : h1 m \in supp by exact/mem_set/(@funS _ _ _ _ h1).
-  by rewrite inE.
-move=> i j _ _ [x/= [xi xj]]/=.
-apply/eqP/not_notP => /negP => ij.
-wlog : i j x xi xj ij / (i < j)%N.
-  move=> H.
-  move: (ij); rewrite neq_ltn => /orP[iltj|jlti].
-    exact: (H i j x).
-  by apply: (H j i  x) => //; rewrite eq_sym.
-move=> {}ij.
-move: xi xj.
-rewrite !in_itv/= => /andP[_ +] /andP[+ _].
-move/[swap]/le_trans => H /H {H}.
-apply/negP; rewrite -ltNge.
-rewrite /d_ SeqOfItvs.daE /c_ SeqOfItvs.cbE.
-have [j0|j0] := eqVneq (j : nat) O.
-  by rewrite j0 in ij.
-case: j ij j0 => -[//|j/= /[!ltnS] jn ij _].
-apply: (@le_lt_trans _ _ (SeqOfItvs.a_ A_ d n j)).
-  by rewrite SeqOfItvs.a_nondecreasing// (leq_ltn_trans ij).
-rewrite -SeqOfItvs.Aperm// -SeqOfItvs.Bperm.
-exact: contiguous_itvs1_lt_contiguous_itvs2.
-Qed.
-
 Lemma AB_subset_cd (Z : set R) (x : R) (n : nat) (i : 'I_n.+1) :
   has_lbound Z -> has_ubound Z ->
   let c := inf Z in let d := sup Z in
@@ -337,7 +300,8 @@ have lambda0 : (fine \o lambda) @ \oo --> 0%R.
       apply: setDidl.
       exact: ContItvs.disj_abcd.
     rewrite bigcup_mkord measure_semi_additive_ord//=.
-      exact: trivIset_contiguous_itvs_cd.
+      apply: SeqOfItvs.trivIset_cd => //.
+      by move=> i _; exact: contiguous_itvs1_lt_contiguous_itvs2.
     exact: bigsetU_measurable.
   have <- : mu (\bigcap_n ([set` Rhull Z] `\` contiguous_itvs Z (h1 n))) = 0%:E.
     rewrite -setD_bigcupr//.
