@@ -47,7 +47,7 @@ have compactP : compact P.
   apply: Rbounded_closed_compact => //.
   by rewrite Rbounded_setE.
 have step1 : f @` `[a, b] = (f @` P) `|` \bigcup_i f @` `](a_ i), (b_ i)[.
-  rewrite -image_bigcup_disjoint; first exact: trivIset_contiguous_itvs.
+  rewrite -image_bigcup_disjoint; first exact: trivIset_contiguous_itvs12.
   rewrite -image_setU; congr (f @` _).
   apply/seteqP; split.
     rewrite /a_ -cplt_hull_bigcup_contiguous_itvs//.

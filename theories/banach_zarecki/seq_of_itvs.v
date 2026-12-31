@@ -333,7 +333,7 @@ apply: (@a_nondecreasing_b_nondecreasing 0 n i i.+1 ni i1n AB trAB).
 exact: (a_nondecreasing 0 ni i1n (leqnSn i)).
 Qed.
 
-Lemma b_nondecreasing def n i j : (forall i, A i < B i) ->
+Lemma b_nondecreasing def n i j : (forall i, (i < n)%N -> A i < B i) ->
   trivIset `I_n (fun i => `]A i, B i[%classic) ->
   (i < n)%N -> (j < n)%N -> (i <= j)%N ->
   b_ def n i <= b_ def n j.
@@ -360,7 +360,7 @@ have [ni|ni] := leqP n i; first by rewrite b_default.
 by rewrite -[i]/(nat_of_ord (Ordinal ni)) -Bperm_ord; exact: B_d.
 Qed.
 
-Lemma b_le_a d n : (forall i, A i < B i) ->
+Lemma b_le_a d n : (forall i, (i < n)%N -> A i < B i) ->
   trivIset `I_n (fun i => `]A i, B i[%classic) ->
   (forall i, B i <= d) ->
   forall i, b_ d n i <= a_ d n i.+1.
@@ -415,7 +415,7 @@ case: (ltnP j n) => [jn|nj]; first exact: nth_list_a.
 by rewrite /= if_same a_default.
 Qed.
 
-Lemma trivIset_cd (Z : set R) c d :
+Lemma trivIset_cd c d :
   let c_ := c_ c d in
   let d_ := d_ c d in
   forall n, (forall i, (i < n)%N -> A i < B i) ->
@@ -441,6 +441,23 @@ case: j ij j0 => -[//|j/= /[!ltnS] jn ij _].
 apply: (@le_lt_trans _ _ (a_ d n j)).
   by rewrite a_nondecreasing// (leq_ltn_trans ij).
 by rewrite -Aperm// -Bperm AB.
+Qed.
+
+Lemma d_lt_c c d n i j : (forall i, (i < n)%N -> A i < B i) ->
+  trivIset `I_n (fun i => `]A i, B i[%classic) ->
+  (j.-1 < n)%N -> (i < j)%N -> d_ c d n i < c_ c d n j.
+Proof.
+move=> A_lt_B tAB nj ij.
+rewrite daE cbE.
+case: ifPn => [/eqP j0|j0]; first by rewrite j0 in ij.
+have ni : (i < n)%N.
+  rewrite (leq_trans ij)//.
+  move: nj.
+  by rewrite prednK// lt0n.
+apply: (@lt_le_trans _ _ (b_ d n i)).
+  exact: a_lt_b.
+rewrite -/b_ b_nondecreasing//.
+by rewrite -ltnS prednK// lt0n.
 Qed.
 
 End interval_bounds.

@@ -61,50 +61,12 @@ rewrite /contiguous_itvs; case: pselect => cA//.
 exact: open_disjoint_itv_is_interval.
 Qed.
 
-Lemma disjoint_contiguous_itvs A : trivIset [set: nat] (contiguous_itvs A).
-Proof.
-rewrite /contiguous_itvs; case: pselect => cA//.
-  exact: open_disjoint_itv_trivIset.
-exact: trivIset_set0.
-Qed.
-
-Lemma contiguous_itvs_not_nested A m n : contiguous_itvs A m !=set0 ->
-  ~ contiguous_itvs A m `<` contiguous_itvs A n.
-Proof.
-move=> m0.
-have [->|mn] := eqVneq m n.
-  exact: properxx.
-rewrite properEneq.
-apply/not_andP.
-have /trivIsetP/(_ m n Logic.I Logic.I mn) mn0 := @disjoint_contiguous_itvs A.
-right.
-move/setIidPl.
-rewrite mn0 => /esym/eqP.
-exact/negP/set0P.
-Qed.
-
 Lemma cplt_hull_contiguous_itvs A : closed A ->
   cplt_hull A = \bigcup_k (contiguous_itvs A) k.
 Proof.
 move=> cA.
 rewrite /contiguous_itvs; case: pselect => ? //.
 by rewrite -open_disjoint_itv_bigcup.
-Qed.
-
-Lemma contiguous_itvs_Rhull (A : set R) : closed A ->
-  \bigcup_k contiguous_itvs A k `|` A = [set` Rhull A].
-Proof.
-move=> cA.
-by rewrite -cplt_hull_contiguous_itvs// /cplt_hull setDKU//; exact: sub_Rhull.
-Qed.
-
-Lemma contiguous_itvs_subsetC A n : contiguous_itvs A n `<=` ~` A.
-Proof.
-rewrite /contiguous_itvs; case: pselect => cA//=.
-apply: (@subset_trans _ (cplt_hull A)); last first.
-  exact: cplt_hull_complement.
-rewrite [in X in _ `<=` X](open_disjoint_itv_bigcup (closed_open_cplt_hull cA)).
-exact: bigcup_sup.
 Qed.
 
 Lemma contiguous_itvsS A n : contiguous_itvs A n `<=` cplt_hull A.
@@ -127,6 +89,74 @@ Lemma has_ubound_contiguous_itvs A :
 Proof.
 move/cplt_hull_lt_sup => lbA i; exists (sup A) => r.
 by move/contiguous_itvsS/lbA => /= /ltW.
+Qed.
+
+Lemma contiguous_itvsE A : has_ubound A -> has_lbound A ->
+  forall i, contiguous_itvs A i = `]contiguous_itvs1 A i, contiguous_itvs2 A i[%classic.
+Proof.
+move=> /[dup] hasubA [u Au] /[dup] haslbA [l Al] i.
+rewrite /contiguous_itvs1/contiguous_itvs2.
+rewrite -{1}(@RhullK _ (contiguous_itvs A i)).
+  by rewrite inE; exact: is_interval_contiguous_itvs.
+rewrite /Rhull.
+rewrite 2?ifT/=.
+- exact/asboolP/has_lbound_contiguous_itvs.
+- exact/asboolP/has_ubound_contiguous_itvs.
+have : ~ contiguous_itvs A i (contiguous_itvs1 A i).
+  apply: open_haslb_memNinf.
+    exact: has_lbound_contiguous_itvs.
+  exact: open_contiguous_itvs.
+have : ~ contiguous_itvs A i (contiguous_itvs2 A i).
+  apply: open_hasub_memNsup.
+    exact: has_ubound_contiguous_itvs.
+  exact: open_contiguous_itvs.
+by move=> /asboolF -> /asboolF ->//=.
+Qed.
+
+Lemma trivIset_contiguous_itvs A : trivIset [set: nat] (contiguous_itvs A).
+Proof.
+rewrite /contiguous_itvs; case: pselect => cA//.
+  exact: open_disjoint_itv_trivIset.
+exact: trivIset_set0.
+Qed.
+
+Lemma trivIset_contiguous_itvs12 (P : set R) :
+  has_lbound P -> has_ubound P ->
+  trivIset [set: nat] (fun i => `](contiguous_itvs1 P i), (contiguous_itvs2 P i)[%classic).
+Proof.
+move=> lP uP; apply/trivIsetP => i j _ _ ij.
+have /trivIsetP/(_ i j Logic.I Logic.I ij) := @trivIset_contiguous_itvs P.
+by rewrite ![in X in X = _ -> _]contiguous_itvsE.
+Qed.
+
+Lemma contiguous_itvs_not_nested A m n : contiguous_itvs A m !=set0 ->
+  ~ contiguous_itvs A m `<` contiguous_itvs A n.
+Proof.
+move=> m0.
+have [->|mn] := eqVneq m n; first exact: properxx.
+rewrite properEneq.
+apply/not_andP.
+have /trivIsetP/(_ m n Logic.I Logic.I mn) mn0 := @trivIset_contiguous_itvs A.
+right.
+move/setIidPl.
+rewrite mn0 => /esym/eqP.
+exact/negP/set0P.
+Qed.
+
+Lemma contiguous_itvs_Rhull (A : set R) : closed A ->
+  \bigcup_k contiguous_itvs A k `|` A = [set` Rhull A].
+Proof.
+move=> cA.
+by rewrite -cplt_hull_contiguous_itvs// /cplt_hull setDKU//; exact: sub_Rhull.
+Qed.
+
+Lemma contiguous_itvs_subsetC A n : contiguous_itvs A n `<=` ~` A.
+Proof.
+rewrite /contiguous_itvs; case: pselect => cA//=.
+apply: (@subset_trans _ (cplt_hull A)); last first.
+  exact: cplt_hull_complement.
+rewrite [in X in _ `<=` X](open_disjoint_itv_bigcup (closed_open_cplt_hull cA)).
+exact: bigcup_sup.
 Qed.
 
 Lemma contiguous_itvs1_le_contiguous_itvs2 A n :
@@ -159,8 +189,8 @@ have hasubA : has_ubound A.
 have [haslbciA hasubciA citvAinf citvAsup] :
   [/\ has_lbound (contiguous_itvs A n),
        has_ubound (contiguous_itvs A n),
-       ~ contiguous_itvs A n (inf (contiguous_itvs A n))&
-       ~ contiguous_itvs A n (sup (contiguous_itvs A n))].
+       ~ contiguous_itvs A n (contiguous_itvs1 A n) &
+       ~ contiguous_itvs A n (contiguous_itvs2 A n)].
   split.
   - exact: has_lbound_contiguous_itvs.
   - exact: has_ubound_contiguous_itvs.
@@ -173,29 +203,6 @@ have [haslbciA hasubciA citvAinf citvAsup] :
 rewrite /contiguous_itvs1/contiguous_itvs2/Rhull/=.
 move/asboolP: haslbciA ->; move/asboolP: hasubciA ->.
 by move/asboolF: citvAinf ->;move/asboolF: citvAsup ->.
-Qed.
-
-(* unused *)
-Lemma contiguous_ooitv A : has_ubound A -> has_lbound A ->
-  forall i, contiguous_itvs A i = `]contiguous_itvs1 A i, contiguous_itvs2 A i[%classic.
-Proof.
-move=> /[dup] hasubA [u Au] /[dup] haslbA [l Al] i.
-rewrite /contiguous_itvs1/contiguous_itvs2.
-rewrite -{1}(@RhullK _ (contiguous_itvs A i)).
-  by rewrite inE; exact: is_interval_contiguous_itvs.
-rewrite /Rhull.
-rewrite 2?ifT/=.
-- exact/asboolP/has_lbound_contiguous_itvs.
-- exact/asboolP/has_ubound_contiguous_itvs.
-have : ~ contiguous_itvs A i(inf (contiguous_itvs A i)).
-  apply: open_haslb_memNinf.
-    exact: has_lbound_contiguous_itvs.
-  exact: open_contiguous_itvs.
-have : ~ contiguous_itvs A i (sup (contiguous_itvs A i)).
-  apply: open_hasub_memNsup.
-    exact: has_ubound_contiguous_itvs.
-  exact: open_contiguous_itvs.
-by move=> /asboolF -> /asboolF ->//=.
 Qed.
 
 End contiguous_intervals_lemmas.
@@ -230,28 +237,28 @@ rewrite in_itv/=.
 rewrite negb_and -[X in _ || X]leNgt -implybE; apply/implyP => lj.
 rewrite leNgt; apply/negP => jl.
 have H : contiguous_itvs Z j `&` contiguous_itvs Z l = set0.
-  have /trivIsetP := @disjoint_contiguous_itvs _ Z.
+  have /trivIsetP := @trivIset_contiguous_itvs _ Z.
   exact.
 move: (H).
 apply/eqP/set0P.
-have ? : inf (contiguous_itvs Z j) < sup (contiguous_itvs Z j).
+have ? : contiguous_itvs1 Z j < contiguous_itvs2 Z j.
   exact: contiguous_itvs1_lt_contiguous_itvs2.
-have H1 : inf (contiguous_itvs Z j) < inf (contiguous_itvs Z l).
+have H1 : contiguous_itvs1 Z j < contiguous_itvs1 Z l.
   rewrite ltNge; apply/negP => lj'.
   move: H.
   apply/eqP/set0P.
-  pose m := (inf (contiguous_itvs Z j) + sup (contiguous_itvs Z j)) / 2.
+  pose m := (contiguous_itvs1 Z j + contiguous_itvs2 Z j) / 2.
   exists m; split.
-    by rewrite contiguous_ooitv//= in_itv/= !midf_lt.
-  rewrite contiguous_ooitv//= in_itv/=.
+    by rewrite contiguous_itvsE//= in_itv/= !midf_lt.
+  rewrite contiguous_itvsE//= in_itv/=.
   apply/andP; split.
     by rewrite /m (le_lt_trans lj')// midf_lt.
   by rewrite (le_lt_trans _ jl)// midf_le// ltW.
-pose m : R := (inf (contiguous_itvs Z l) + sup (contiguous_itvs Z j)) / 2.
+pose m : R := (contiguous_itvs1 Z l + contiguous_itvs2 Z j) / 2.
 exists m; split.
-  rewrite contiguous_ooitv//= in_itv/= !midf_lt// andbT.
+  rewrite contiguous_itvsE//= in_itv/= !midf_lt// andbT.
   by rewrite /m (lt_le_trans H1)// midf_le// ltW.
-rewrite contiguous_ooitv//= in_itv/=.
+rewrite contiguous_itvsE//= in_itv/=.
 by rewrite !midf_lt//= (le_lt_trans _ jl)// midf_le// ltW.
 Qed.
 
@@ -274,10 +281,10 @@ have cpltZE := cplt_hull_contiguous_itvs closedZ.
 have H1 : (cplt_hull Z) =
     \bigcup_k `]contiguous_itvs1 Z k, contiguous_itvs2 Z k[%classic.
   rewrite [in LHS]cpltZE; apply: eq_bigcup => // i _.
-  by rewrite contiguous_ooitv.
-have : (~` (cplt_hull Z)) (sup (contiguous_itvs Z j)).
+  by rewrite contiguous_itvsE.
+have : (~` (cplt_hull Z)) (contiguous_itvs2 Z j).
   move=> H2.
-  have : (cplt_hull Z) (sup (contiguous_itvs Z j)).
+  have : (cplt_hull Z) (contiguous_itvs2 Z j).
     by [].
   rewrite H1 => -[l _].
   apply/negP.
@@ -286,8 +293,8 @@ have : (~` (cplt_hull Z)) (sup (contiguous_itvs Z j)).
   apply: contiguous_itvs2_notin' => //.
   by rewrite eq_sym.
 rewrite /cplt_hull setCD => -[/=|//].
-have : sup (contiguous_itvs Z j) \in [set` Rhull Z].
-  have H3 : (closure (contiguous_itvs Z j)) (sup (contiguous_itvs Z j)).
+have : contiguous_itvs2 Z j \in [set` Rhull Z].
+  have H3 : (closure (contiguous_itvs Z j)) (contiguous_itvs2 Z j).
     apply: closure_sup => //.
     exact: has_ubound_contiguous_itvs.
   have H4 : closure (contiguous_itvs Z j) `<=` [set` Rhull Z].
@@ -315,28 +322,28 @@ rewrite in_itv//=.
 rewrite negb_and -[X in _ || X]leNgt -implybE; apply/implyP => lj.
 rewrite leNgt; apply/negP => jl.
 have H : contiguous_itvs Z j `&` contiguous_itvs Z l = set0.
-  have /trivIsetP := @disjoint_contiguous_itvs _ Z.
+  have /trivIsetP := @trivIset_contiguous_itvs _ Z.
   exact.
 move: (H).
 apply/eqP/set0P.
-have ? : inf (contiguous_itvs Z j) < sup (contiguous_itvs Z j).
+have ? : contiguous_itvs1 Z j < contiguous_itvs2 Z j.
   exact: contiguous_itvs1_lt_contiguous_itvs2.
-have H1 : sup (contiguous_itvs Z l) < sup (contiguous_itvs Z j).
+have H1 : contiguous_itvs2 Z l < contiguous_itvs2 Z j.
   rewrite ltNge; apply/negP => lj'.
   move: H.
   apply/eqP/set0P.
-  pose m := (inf (contiguous_itvs Z j) + sup (contiguous_itvs Z j)) / 2.
+  pose m := (contiguous_itvs1 Z j + contiguous_itvs2 Z j) / 2.
   exists m; split.
-    by rewrite contiguous_ooitv//= in_itv/= !midf_lt//=.
-  rewrite contiguous_ooitv//= in_itv/=.
+    by rewrite contiguous_itvsE//= in_itv/= !midf_lt//=.
+  rewrite contiguous_itvsE//= in_itv/=.
   apply/andP; split.
     by rewrite /m (lt_le_trans lj)// midf_le// ltW.
   by rewrite /m (lt_le_trans _ lj')// midf_lt.
-pose m : R := (inf (contiguous_itvs Z j) + sup (contiguous_itvs Z l)) / 2.
+pose m : R := (contiguous_itvs1 Z j + contiguous_itvs2 Z l) / 2.
 exists m; split.
-  rewrite contiguous_ooitv//= in_itv/= !midf_lt//=.
+  rewrite contiguous_itvsE//= in_itv/= !midf_lt//=.
   by rewrite /m (le_lt_trans _ H1)// midf_le// ltW.
-rewrite contiguous_ooitv//= in_itv/= !midf_lt//= andbT.
+rewrite contiguous_itvsE//= in_itv/= !midf_lt//= andbT.
 by rewrite /m (lt_le_trans lj)// midf_le// ltW.
 Qed.
 
@@ -351,10 +358,10 @@ have cpltZE := cplt_hull_contiguous_itvs closedZ.
 have H1 : (cplt_hull Z) =
     \bigcup_k `]contiguous_itvs1 Z k, contiguous_itvs2 Z k[%classic.
   rewrite [in LHS]cpltZE; apply: eq_bigcup => // i _.
-  by rewrite contiguous_ooitv.
-have : (~` (cplt_hull Z)) (inf (contiguous_itvs Z j)).
+  by rewrite contiguous_itvsE.
+have : (~` (cplt_hull Z)) (contiguous_itvs1 Z j).
   move=> H2.
-  have : (cplt_hull Z) (inf (contiguous_itvs Z j)).
+  have : (cplt_hull Z) (contiguous_itvs1 Z j).
     by [].
   rewrite H1 => -[l _].
   apply/negP.
@@ -363,8 +370,8 @@ have : (~` (cplt_hull Z)) (inf (contiguous_itvs Z j)).
   apply: contiguous_itvs1_notin' => //.
   by rewrite eq_sym.
 rewrite /cplt_hull setCD => -[/=|//].
-have : inf (contiguous_itvs Z j) \in [set` Rhull Z].
-  have H3 : (closure (contiguous_itvs Z j)) (inf (contiguous_itvs Z j)).
+have : contiguous_itvs1 Z j \in [set` Rhull Z].
+  have H3 : (closure (contiguous_itvs Z j)) (contiguous_itvs1 Z j).
     apply: closure_inf => //.
     exact: has_lbound_contiguous_itvs.
   have H4 : closure (contiguous_itvs Z j) `<=` [set` Rhull Z].
@@ -419,20 +426,18 @@ have H2 : contiguous_itvs1 P j <= contiguous_itvs2 P j.
 have [->//|ij] := eqVneq i j.
 move: H2; rewrite le_eqVlt => /predU1P[H2|H2].
   move: Pj0.
-  by rewrite contiguous_ooitv// H2 set_itv_ge ?bnd_simp// => -[].
+  by rewrite contiguous_itvsE// H2 set_itv_ge ?bnd_simp// => -[].
 rewrite leNgt; apply/negP => abs.
-have /trivIsetP/(_ i j Logic.I Logic.I ij) := @disjoint_contiguous_itvs _ P.
+have /trivIsetP/(_ i j Logic.I Logic.I ij) := @trivIset_contiguous_itvs _ P.
 pose x := (contiguous_itvs1 P j + contiguous_itvs2 P j) / 2.
 rewrite -subset0.
 move=> /(_ x)[].
 split.
-  rewrite contiguous_ooitv//= in_itv/= /x.
+  rewrite contiguous_itvsE//= in_itv/= /x.
   apply/andP; split.
-    rewrite (le_lt_trans infsupi)//.
-    by rewrite midf_lt//.
-  rewrite (le_lt_trans _ abs)//.
-  by rewrite midf_le// ltW.
-rewrite contiguous_ooitv//= in_itv/= /x.
+    by rewrite (le_lt_trans infsupi)// midf_lt.
+  by rewrite (le_lt_trans _ abs)// midf_le// ltW.
+rewrite contiguous_itvsE//= in_itv/= /x.
 by rewrite midf_lt//= midf_lt.
 Qed.
 
@@ -696,19 +701,13 @@ have sorted_bnds_inj : forall i : nat, (i.+1 < size p)%N ->
     apply/eqP/negPn/negP => xy.
     rewrite !(nth_map 0)// in Hxy.
     have {}xy : p`_x != p`_y by rewrite (nth_uniq 0).
-    have /trivIsetP/(_ _ _ Logic.I Logic.I xy) := @disjoint_contiguous_itvs _ P.
-    rewrite (contiguous_ooitv).
-      exact: (subset_has_ubound Pab).
-      exact: (subset_has_lbound Pab).
-    rewrite (contiguous_ooitv).
-      exact: (subset_has_ubound Pab).
-      exact: (subset_has_lbound Pab).
+    have /trivIsetP/(_ _ _ Logic.I Logic.I xy) := @trivIset_contiguous_itvs _ P.
+    rewrite contiguous_itvsE; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)|].
+    rewrite contiguous_itvsE; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)|].
     case: Hxy => -> ->.
     rewrite setIid => /eqP.
     apply/negP/set0P.
-    rewrite -(contiguous_ooitv).
-      exact: (subset_has_ubound Pab).
-      exact: (subset_has_lbound Pab).
+    rewrite -contiguous_itvsE; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)|].
     move: Pp.
     rewrite /contiguous_itvs_supp/= => /(congr1 (fun x => x p`_y))/= ->.
     by apply/(nthP 0); exists y.
@@ -720,8 +719,8 @@ have sorted_bnds_inj : forall i : nat, (i.+1 < size p)%N ->
   rewrite -addn1.
   rewrite -{2}(addn0 i).
   by rewrite eqn_add2l.
-have sorted_bnds12 : forall i : nat, (i < (size p).-1)%N -> (sorted_bnds`_i).2 <= (sorted_bnds`_i.+1).1.
-  move=> i pi.
+have sorted_bnds12 i : (i < (size p).-1)%N -> (sorted_bnds`_i).2 <= (sorted_bnds`_i.+1).1.
+  move=> pi.
   have pi' : (i < size p)%N by rewrite (leq_trans pi)// leq_pred.
   have ? : (i.+1 < size p)%N by rewrite -(@prednK (size p)) ?lt0n ?size_eq0.
   have H2 : (sorted_bnds`_i).1 <= (sorted_bnds`_i.+1).1.
@@ -756,10 +755,10 @@ have sorted_bnds12 : forall i : nat, (i < (size p).-1)%N -> (sorted_bnds`_i).2 <
     rewrite leNgt; apply/negP => i1i.
     pose m := ((contiguous_itvs1 P p`_k) + (contiguous_itvs2 P p`_j)) / 2.
     have : m \in contiguous_itvs P p`_j `&` contiguous_itvs P p`_k.
-      rewrite contiguous_ooitv//.
+      rewrite contiguous_itvsE//.
       by move: compactP; rewrite Rcompact_boundE/= => -[].
       by move: compactP; rewrite Rcompact_boundE/= => -[].
-      rewrite contiguous_ooitv//.
+      rewrite contiguous_itvsE//.
       by move: compactP; rewrite Rcompact_boundE/= => -[].
       by move: compactP; rewrite Rcompact_boundE/= => -[].
       rewrite !inE/= !in_itv/=; split.
@@ -771,7 +770,7 @@ have sorted_bnds12 : forall i : nat, (i < (size p).-1)%N -> (sorted_bnds`_i).2 <
       rewrite /m.
       rewrite (lt_le_trans _ H3)//.
       by rewrite midf_lt//.
-    have /trivIsetP/(_ _ _ Logic.I Logic.I jk) := @disjoint_contiguous_itvs _ P.
+    have /trivIsetP/(_ _ _ Logic.I Logic.I jk) := @trivIset_contiguous_itvs _ P.
     move=> ->.
     by rewrite in_set0.
   exfalso.
@@ -791,9 +790,7 @@ have {}UE : [set` Rhull P] `\` U = `[inf P, (nth 0 sorted_bnds 0).1]%classic
     rewrite /= => /mapP[/= i ip ->/=].
     have : contiguous_itvs_supp P i by rewrite Pp/=.
     rewrite /contiguous_itvs_supp/=.
-    rewrite -contiguous_ooitv//.
-      exact: (subset_has_ubound Pab).
-    exact: (subset_has_lbound Pab).
+    by rewrite -contiguous_itvsE//; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)].
   have sort1 : [seq (sorted_bnds`_i).1 | i <- iota 0 (size p)] =
                sort <=%R [seq contiguous_itvs1 P i | i <- p].
     rewrite (map_comp fst).
@@ -822,9 +819,7 @@ have {}UE : [set` Rhull P] `\` U = `[inf P, (nth 0 sorted_bnds 0).1]%classic
     rewrite ij -compact_Rhull//.
     apply/sub_Rhull => /=.
     apply: mem_contiguous_itvs1 => //.
-    rewrite contiguous_ooitv//.
-      exact: (subset_has_ubound Pab).
-      exact: (subset_has_lbound Pab).
+    rewrite contiguous_itvsE//; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)|].
     have : (contiguous_itvs1 P j, contiguous_itvs2 P j) \in unsorted_bnds.
       rewrite -ij sorted_bndsE (nth_map 0).
         by rewrite (perm_size hsorted_bnds)// size_iota size_map.
@@ -842,9 +837,7 @@ have {}UE : [set` Rhull P] `\` U = `[inf P, (nth 0 sorted_bnds 0).1]%classic
     rewrite ij -compact_Rhull//.
     apply/sub_Rhull => /=.
     apply: mem_contiguous_itvs2 => //.
-    rewrite contiguous_ooitv//.
-      exact: (subset_has_ubound Pab).
-      exact: (subset_has_lbound Pab).
+    rewrite contiguous_itvsE//; [exact: (subset_has_ubound Pab)|exact: (subset_has_lbound Pab)|].
     have : (contiguous_itvs1 P j, contiguous_itvs2 P j) \in unsorted_bnds.
       rewrite -ij sorted_bndsE (nth_map 0).
         by rewrite (perm_size hsorted_bnds)// size_iota size_map.
@@ -1115,33 +1108,6 @@ rewrite in_itv/= negbK.
 have [Asup|Asup]/= := boolP (`[< A (sup A) >]); by rewrite !(itvP rA).
 Qed.
 
-Local Open Scope ereal_scope.
-
-Lemma trivIset_contiguous_itvs (P : set R) :
-  has_lbound P -> has_ubound P ->
-  let a_ := contiguous_itvs1 P in
-  let b_ := contiguous_itvs2 P in
-  trivIset [set: nat] (fun i : nat => `](a_ i), (b_ i)[%classic).
-Proof.
-move=> lP uP.
-rewrite /= /contiguous_itvs1 /contiguous_itvs2.
-apply/trivIsetP => i j _ _ ij.
-have /trivIsetP/(_ i j Logic.I Logic.I ij) := @disjoint_contiguous_itvs _ P.
-apply: subsetI_eq0. (* TODO: generalize this lemma to trivIset *)
-- have /is_intervalP H := @is_interval_contiguous_itvs _ P i.
-  rewrite [X in _ `<=` X]H.
-   apply: interval_ooS.
-   rewrite has_bound_inf_sup//.
-   + exact: has_lbound_contiguous_itvs.
-   + exact: has_ubound_contiguous_itvs.
-- have /is_intervalP H := @is_interval_contiguous_itvs _ P j.
-  rewrite [X in _ `<=` X]H.
-  apply: interval_ooS.
-  rewrite has_bound_inf_sup//.
-  + exact: has_lbound_contiguous_itvs.
-  + exact: has_ubound_contiguous_itvs.
-Qed.
-
 End lemma4_preliminaries.
 
 (*
@@ -1174,8 +1140,8 @@ Qed.
 Lemma trivIsetAB : trivIset [set: nat] (fun i => `]A i, B i[%classic).
 Proof.
 apply/trivIsetP => i j _ _ ij.
-have /trivIsetP := trivIset_contiguous_itvs lbZ ubZ.
-move=> /(_ (h1 i) (h1 j)); apply => //.
+have /trivIsetP/(_ (h1 i) (h1 j)) := @trivIset_contiguous_itvs _ Z.
+rewrite -!contiguous_itvsE//; apply => //.
 contra: ij => ij.
 have [_ + _] := @bij _ _ _ _ h1.
 by apply => //; rewrite in_setT.
@@ -1188,7 +1154,7 @@ Let b_ := SeqOfItvs.b_ A B d.
 
 Lemma AB_subset_cd i : `]A i, B i[ `<=` `[c, d].
 Proof.
-rewrite -contiguous_ooitv//.
+rewrite -contiguous_itvsE//.
 apply: (@subset_trans  _ [set` Rhull Z]).
   apply: (subset_trans (@contiguous_itvsS _ _ _)).
   exact: cplt_hull_subset_Rhull.
@@ -1322,6 +1288,20 @@ have [{}jn|j1n] := eqVneq j.+1 n.
 by rewrite SeqOfItvs.a_nondecreasing// ltn_neqAle j1n.
 Qed.
 
+Lemma d_lt_c n i j : (j.-1 < n)%N -> (i < j)%N -> d_ n i < c_ n j.
+Proof.
+move=> nj ij; apply: SeqOfItvs.d_lt_c => //.
+by apply: (sub_trivIset (subsetT _)); exact: trivIsetAB.
+Qed.
+
+Lemma trivIset_cd_nat n :
+  trivIset `I_ n.+1 (fun i => `[c_ n i, d_ n i]%classic).
+Proof.
+apply/trivIsetP => /= i j ni nj ij.
+have /trivIsetP := @SeqOfItvs.trivIset_cd R A B c d n (fun i _ => A_lt_B i).
+by move=> /(_ (Ordinal ni) (Ordinal nj) I I); exact.
+Qed.
+
 Lemma Zcd n : c < d -> compact Z -> Z !=set0 ->
   Z `<=` \bigcup_(i < n.+1) `[c_ n i, d_ n i]%classic.
 Proof.
@@ -1392,7 +1372,7 @@ rewrite (_ : \bigcup_(k in supp) contiguous_itvs Z k =
 move=> x [i /= iltn].
 rewrite /a_ /b_ -SeqOfItvs.Aperm// -SeqOfItvs.Bperm// => aAB.
 exists (SeqOfItvs.perm_idx A n (Ordinal iltn)) => //.
-by rewrite contiguous_ooitv.
+by rewrite contiguous_itvsE.
 Qed.
 
 Lemma citv_mem_smaller_cocitv n x : compact Z -> Z !=set0 ->
@@ -1434,12 +1414,10 @@ have : d_ m p < x.
     rewrite SeqOfItvs.daE => xamp.
     move: (xn).
     rewrite xamp.
-    rewrite contiguous_ooitv//= in_itv/= => /andP[_ ].
+    rewrite contiguous_itvsE//= in_itv/= => /andP[_ ].
     rewrite -/(B _).
     rewrite /a_ -SeqOfItvs.Aperm => AmpBn.
-    have := @disjoint_contiguous_itvs _ Z.
-    move/trivIsetP/(_ (h1 permAp) (h1 n)).
-    move/(_ I I).
+    have /trivIsetP/(_ (h1 permAp) (h1 n) I I):= @trivIset_contiguous_itvs _ Z.
     (* lemma *)
     have pn : h1 permAp != h1 n.
       have [_ injh1 _] := @bij _ _ _ _ h1.
@@ -1451,11 +1429,11 @@ have : d_ m p < x.
     move/eqP; apply/negP/set0P.
     have : A n < B permAp.
       apply: (@lt_trans _ _ x).
-        by move: xn; rewrite contiguous_ooitv//= => /itvP ->.
+        by move: xn; rewrite contiguous_itvsE//= => /itvP ->.
       by rewrite xamp -SeqOfItvs.Aperm.
     move=> AB.
     exists ((A permAp + B n) / 2); split.
-      rewrite contiguous_ooitv//= in_itv/=.
+      rewrite contiguous_itvsE//= in_itv/=.
       rewrite midf_lt//=.
       rewrite -/(B permAp) mulrDl.
       rewrite (splitr (B permAp)).
@@ -1463,30 +1441,28 @@ have : d_ m p < x.
         by rewrite ltr_pM2r.
       rewrite ler_pM2r//.
       rewrite leNgt; apply/negP => mpn.
-      have := @disjoint_contiguous_itvs _ Z.
-      move/trivIsetP/(_ (h1 permAp) (h1 n)) => /=.
-      move/(_ I I pn)/eqP.
+      have /trivIsetP/(_ (h1 permAp) (h1 n) I I pn)/eqP := @trivIset_contiguous_itvs _ Z.
       apply/negP/set0P.
       exists ((A permAp + B permAp) / 2); split.
-        rewrite contiguous_ooitv//= in_itv/=; rewrite !midf_lt//.
+        rewrite contiguous_itvsE//= in_itv/=; rewrite !midf_lt//.
         apply: contiguous_itvs1_lt_contiguous_itvs2 => //.
         suff: supp (h1 permAp) by [].
         exact: (@funS _ _ _ _ h1).
-      rewrite contiguous_ooitv//= in_itv/=; apply/andP; split.
+      rewrite contiguous_itvsE//= in_itv/=; apply/andP; split.
         rewrite -/(A n) (splitr (A n)) mulrDl ltrD//.
           rewrite ltr_pM2r//.
           move: xn.
-          rewrite contiguous_ooitv//= in_itv/= => /andP[+ _].
+          rewrite contiguous_itvsE//= in_itv/= => /andP[+ _].
           by rewrite xamp /a_ -SeqOfItvs.Aperm.
         by rewrite ltr_pM2r.
       rewrite -/(B n) (splitr (B n)) mulrDl.
       by apply: ltrD; rewrite ltr_pM2r.
-    rewrite contiguous_ooitv//= in_itv/=; apply/andP; split.
+    rewrite contiguous_itvsE//= in_itv/=; apply/andP; split.
       rewrite -/(A n) (splitr (A n)) mulrDl.
       apply: ltrD.
         rewrite ltr_pM2r//.
         move: xn.
-        rewrite contiguous_ooitv//= in_itv/= => /andP[+ _].
+        rewrite contiguous_itvsE//= in_itv/= => /andP[+ _].
         by rewrite xamp /a_ -SeqOfItvs.Aperm.
       by rewrite ltr_pM2r.
     rewrite -/(B n) [in ltRHS](splitr (B n)) mulrDl.
@@ -1502,11 +1478,9 @@ have np : h1 n != h1 permAp.
   apply/eqP; move/injh1; rewrite inE/= => /(_ I I).
   move/eqP.
   by rewrite gtn_eqF// (@ltn_leq_trans m).
-have := @disjoint_contiguous_itvs _ Z.
-move/trivIsetP/(_ (h1 n) (h1 permAp)).
-move/(_ I I np).
+have /trivIsetP/(_ (h1 n) (h1 permAp) I I np) := @trivIset_contiguous_itvs _ Z.
 apply/eqP/set0P; exists x; split => //.
-rewrite contiguous_ooitv//= in_itv/=.
+rewrite contiguous_itvsE//= in_itv/=.
 by rewrite Apx/= xBp.
 Qed.
 
@@ -1538,7 +1512,7 @@ apply/seteqP; split => [r|r].
       rewrite /a_ -SeqOfItvs.Aperm// Ord_ltn permKV.
       rewrite /b_ -SeqOfItvs.Bperm// Ord_ltn permKV.
       move: (Zir).
-      by rewrite (contiguous_ooitv ubZ lbZ) /A /B !h1h// inE; exists r.
+      by rewrite (contiguous_itvsE ubZ lbZ) /A /B !h1h// inE; exists r.
     left.
     have ih1hi : i = h1 (h i) by rewrite h1h// inE; exists r.
     have nhi : (n <= h i)%N.
@@ -1571,7 +1545,7 @@ Lemma disj_abcd n :
 Proof.
 rewrite eqEsubset; split => x//=.
 move=> [[i/= iltn2 xcidi] [j/= jltn1]].
-rewrite contiguous_ooitv//= -/(A j) -/(B j).
+rewrite contiguous_itvsE//= -/(A j) -/(B j).
 destruct n => //.
 set j' : 'I_ n.+1 := Ordinal jltn1.
 have -> : j = nat_of_ord j' by [].
@@ -1602,63 +1576,6 @@ rewrite ltnS => iltn.
 by rewrite -/a_ SeqOfItvs.a_nondecreasing.
 Qed.
 
-Lemma dltc n i j : (j.-1 < n)%N -> (i < j)%N -> d_ n i < c_ n j.
-Proof.
-move=> nj ij.
-rewrite SeqOfItvs.daE SeqOfItvs.cbE.
-case: ifPn => [/eqP j0|j0]; first by rewrite j0 in ij.
-have ni : (i < n)%N.
-  rewrite (leq_trans ij)//.
-  move: nj.
-  by rewrite prednK// lt0n.
-apply: (@lt_le_trans _ _ (b_ n i)).
-  exact: SeqOfItvs.a_lt_b.
-rewrite -/b_ SeqOfItvs.b_nondecreasing//.
-  exact: sub_trivIset trivIsetAB.
-by rewrite -ltnS prednK// lt0n.
-Qed.
-
-Lemma disj_cd n :
-  trivIset [set: nat] (fun i1 : nat => `]A i1, B i1[%classic) ->
-  trivIset (`I_ n.+1) (fun i => `[c_ n i, d_ n i]%classic).
-Proof.
-move=> trAB.
-apply/trivIsetP => i j /= in1 jn1 ij.
-wlog : i j in1 jn1 ij / (i < j)%N.
-  move=> wlg.
-  move: ij; rewrite neq_lt => /orP[|] ij.
-    by rewrite wlg// lt_eqF.
-  by rewrite setIC wlg// lt_eqF.
-move=> {}ij.
-rewrite !SeqOfItvs.cbE !SeqOfItvs.daE.
-case: ifPn => [/eqP ->|i0].
-  rewrite ifF.
-    by contra: ij => ->.
-  rewrite -subset0 => x [/=] /[!in_itv]/= /andP[cx xai] /andP[j1x xaj].
-  have : b_ n j.-1 <= a_ n 0.
-    by rewrite (le_trans _ xai).
-  apply/negP; rewrite -ltNge.
-  rewrite (@le_lt_trans _ _ (a_ n j.-1))//.
-    rewrite SeqOfItvs.a_nondecreasing//.
-      by rewrite (@ltn_leq_trans j)// (leq_ltn_trans _ ij).
-    by rewrite prednK// (leq_ltn_trans _ ij).
-  by rewrite SeqOfItvs.a_lt_b// prednK// (leq_ltn_trans _ ij).
-rewrite ifF.
-  contra: i0 => j0.
-  by move: ij; rewrite j0.
-rewrite -subset0 => x [/=] /[!in_itv]/= /andP[bi1x xai] /andP[j1x xaj].
-have : b_ n j.-1 <= a_ n i by rewrite (le_trans _ xai).
-apply/negP; rewrite -ltNge.
-rewrite (@lt_le_trans _ _ (b_ n i))//.
-  apply: SeqOfItvs.a_lt_b => //.
-  by rewrite (ltn_leq_trans ij).
-rewrite SeqOfItvs.b_nondecreasing//.
-- exact: (sub_trivIset (subsetT _)).
-- by rewrite (ltn_leq_trans ij).
-- by rewrite prednK// (leq_ltn_trans _ ij).
-- by rewrite -ltnS prednK// (leq_ltn_trans _ ij).
-Qed.
-
 Lemma citv_subset_smaller_cocitv k : compact Z -> Z !=set0 ->
   forall n, (n <= k)%N ->
   exists p, (p < n.+1)%N /\
@@ -1670,7 +1587,7 @@ have [i in1 cdix/=] := citv_mem_smaller_cocitv cZ Z_nonempty kx nk.
 exists i; split => //.
 (* lemma *)
 move=> z /[dup] ABkz.
-rewrite /A /B -contiguous_ooitv// => kz.
+rewrite /A /B -contiguous_itvsE// => kz.
 have [j jn2 cdjz/=] := citv_mem_smaller_cocitv cZ Z_nonempty kz nk.
 rewrite -/(c_ _ _) -/(d_ _ _) in cdjz.
 suff -> : i = j :> nat by [].
@@ -1701,9 +1618,8 @@ have [|zx] := leP x z.
     have /eqP : d_ n j = c_ n i.
       by apply/eqP; rewrite eq_le djci cidj.
     rewrite lt_eqF//.
-    apply: dltc => //.
-      rewrite -subn1.
-      rewrite ltn_psubLR//.
+    apply: d_lt_c => //.
+      rewrite -subn1 ltn_psubLR//.
       destruct n => //.
       rewrite ltnS leqn0 in jn2.
       rewrite ltnS in in1.
@@ -1744,7 +1660,7 @@ have [|zx] := leP x z.
   have ln : (l < n)%N.
     move : ilj => /andP[_ /ltn_leq_trans]; apply.
     by rewrite -ltnS.
-  rewrite -SeqOfItvs.Aperm -SeqOfItvs.Bperm /A /B/= -contiguous_ooitv//.
+  rewrite -SeqOfItvs.Aperm -SeqOfItvs.Bperm /A /B/= -contiguous_itvsE//.
   apply: contiguous_itvs_not_nested.
   exact: (@funS _ _ _ _ h1).
 have {}ij : (j < i)%N.
@@ -1768,7 +1684,7 @@ have {}ij : (j < i)%N.
   have /eqP : d_ n i = c_ n j.
     by apply/eqP; rewrite eq_le cjdi dicj.
   rewrite lt_eqF//.
-  apply: dltc => //.
+  apply: d_lt_c => //.
     rewrite -subn1 ltn_psubLR//.
     destruct n => //.
     rewrite ltnS leqn0 in jn2.
@@ -1809,13 +1725,13 @@ have ln : (l < n)%N.
   move : ilj => /andP[_ /ltn_leq_trans]; apply.
   by rewrite -ltnS.
 rewrite -SeqOfItvs.Aperm// -SeqOfItvs.Bperm//.
-rewrite -contiguous_ooitv//.
+rewrite -contiguous_itvsE//.
 apply: contiguous_itvs_not_nested.
 exact: (@funS _ _ _ _ h1).
 Qed.
 
 (* TODO: weaken hypothesis, without (perfect_set Z)? *)
-Lemma cltd n i : Z !=set0 -> perfect_set Z ->
+Lemma c_lt_d n i : Z !=set0 -> perfect_set Z ->
   (i < n.+1)%N -> c_ n i < d_ n i.
 Proof.
 move=> Z0 /[dup]pZ /perfectP[cZ iZ0] iltn1.
@@ -1825,7 +1741,7 @@ have Zd : Z d by rewrite ((closure_id _).1 cZ); exact: closure_sup.
 have citvE p q (qp : (q < p)%N) :
     contiguous_itvs Z (h1 (SeqOfItvs.perm_idx A p (Ordinal qp))) =
     `]a_ p q, b_ p q[%classic.
-  by rewrite contiguous_ooitv// /a_ /b_ -SeqOfItvs.Aperm -SeqOfItvs.Bperm.
+  by rewrite contiguous_itvsE// /a_ /b_ -SeqOfItvs.Aperm -SeqOfItvs.Bperm.
 rewrite lt_neqAle c_le_d// andbT.
 have inf_lt_sup : c < d.
   apply: has_bound_not_subset1_inf_sup => //; move/is_subset1P => [|[x Z1]].
@@ -1885,7 +1801,7 @@ rewrite sub1set inE/= in_itv/= /a_ -b_eq_a.
 rewrite SeqOfItvs.a_lt_b ?b_eq_a ?SeqOfItvs.a_lt_b//= ?(ltnW i1n)//.
 split => //.
 rewrite /a_ -SeqOfItvs.Aperm.
-by apply: mem_contiguous_itvs1; have [+ _ _] := @bij _ _ _ _ h1; exact.
+by apply: mem_contiguous_itvs1 => //; exact: (@funS _ _ _ _ h1).
 Qed.
 
 End contiguous_itvs.
