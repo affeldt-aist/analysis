@@ -471,6 +471,7 @@ Proof.
 by move=> mA mB AB0; split; apply: subset_measure0 AB0 => //; exact: measurableU.
 Qed.
 
+(* TODO: mv *)
 Lemma lebesgue_measure_setU2_eq0 (A B C : set R) : measurable A -> measurable B ->
   measurable C ->
   lebesgue_measure (A `|` B `|` C) = 0 ->
@@ -481,6 +482,7 @@ move/lebesgue_measure_setU_eq0 => /(_ (measurableU _ _ mA mB) mC)[].
 by move/lebesgue_measure_setU_eq0 => /(_ mA mB)[].
 Qed.
 
+(* TODO: mv *)
 Lemma lebesgue_measure_bigsetU_eq0 (I : eqType) (F : I -> set R) s :
   (forall i, measurable (F i)) ->
   lebesgue_measure (\big[setU/set0]_(i <- s) F i) = 0 ->
@@ -498,6 +500,7 @@ apply H.
 by apply: bigsetU_measurable.
 Qed.
 
+(* TODO: mv *)
 Lemma lebesgue_measure_itvcc_eq0 (a b : R) : a <= b ->
   lebesgue_measure `[a, b] = 0 -> a = b.
 Proof.
@@ -1024,8 +1027,7 @@ have : finite_set P.
 exact: perfect_set_infinite.
 Qed.
 
-Lemma contiguous_itvs_supp0 (Z : set R) :
-  ~ closed Z -> contiguous_itvs_supp Z = set0.
+Lemma contiguous_itvs_supp0 (Z : set R) : ~ closed Z -> contiguous_itvs_supp Z = set0.
 Proof.
 move=> ncZ.
 rewrite /contiguous_itvs_supp.
@@ -1300,9 +1302,9 @@ rewrite (@le_trans _ _ (a_ n i.-1)) ?inf_le_a//.
 by rewrite SeqOfItvs.a_le_b.
 Qed.
 
-Lemma sorted_c n : Z !=set0 -> sorted <=%R (SeqOfItvs.list_c A B c d n).
+Lemma sorted_c n : sorted <=%R (SeqOfItvs.list_c A B c d n).
 Proof.
-move=> Z0; apply/(sortedP d) => j; rewrite size_tuple ltnS card_ord => jn.
+apply/(sortedP d) => j; rewrite size_tuple ltnS card_ord => jn.
 rewrite -!/(c_ _ _) !SeqOfItvs.cbE -/b_/=.
 case: ifPn => j0; first exact: inf_le_b.
 rewrite SeqOfItvs.b_nondecreasing//.
@@ -1311,9 +1313,9 @@ rewrite SeqOfItvs.b_nondecreasing//.
 - by rewrite leq_pred.
 Qed.
 
-Lemma sorted_d n : Z !=set0 -> sorted <=%R (SeqOfItvs.list_d A B c d n).
+Lemma sorted_d n : sorted <=%R (SeqOfItvs.list_d A B c d n).
 Proof.
-move=> Z0; apply/(sortedP d) => j; rewrite size_tuple ltnS card_ord => jn.
+apply/(sortedP d) => j; rewrite size_tuple ltnS card_ord => jn.
 rewrite -!/(d_ _ _) !SeqOfItvs.daE -/a_.
 have [{}jn|j1n] := eqVneq j.+1 n.
   by rewrite jn [leRHS]SeqOfItvs.a_default// a_le_sup.

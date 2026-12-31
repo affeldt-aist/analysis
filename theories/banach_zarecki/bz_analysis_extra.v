@@ -731,6 +731,8 @@ split.
   by exists (- y) => //; rewrite opprK.
 Qed.
 
+From mathcomp Require Import interval_inference.
+
 (* TODO: PR *)
 Lemma closure_inf {R : realType} (A : set R) : A !=set0 -> has_lbound A -> closure A (inf A).
 Proof.
@@ -743,10 +745,8 @@ Lemma compact_Rhull {R : realType} (Z : set R) : compact Z -> Z !=set0 -> Rhull 
 Proof.
 rewrite Rcompact_boundE/= => -[closedZ ubndZ lbndZ] Z0.
 rewrite /Rhull !(introT (@asboolP _) _)//.
-- rewrite {1}((closure_id _).1 closedZ).
-  exact: closure_inf.
-- rewrite {1}((closure_id _).1 closedZ).
-  exact: closure_sup.
+- by rewrite {1}((closure_id _).1 closedZ); exact: closure_inf.
+- by rewrite {1}((closure_id _).1 closedZ); exact: closure_sup.
 Qed.
 
 (* StackExchange :
@@ -755,7 +755,7 @@ Qed.
  *)
 Lemma in_mem_closedP {R : realFieldType} (x : R) (A : set R) :
   closure A x <->
- (forall U, nbhs x U -> U `&` A !=set0).
+  (forall U, nbhs x U -> U `&` A !=set0).
 Proof.
 split.
 - rewrite closureEnbhs/= => H U xU.
@@ -895,7 +895,6 @@ Proof.
 move=> cu u0 hl; apply/cvg_lim => //; apply: cvgeD (cu); last first.
   exact: cvg_cst.
 rewrite ltninfty_adde_def// inE (@lt_le_trans _ _ 0%E)//.
-  by rewrite ltNyr.
 by apply: lime_ge => //; exact: nearW.
 Qed.
 
