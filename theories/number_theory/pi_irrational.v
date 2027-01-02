@@ -1,4 +1,4 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From mathcomp Require Import boot order algebra interval_inference.
 From mathcomp Require Import boolp classical_sets functions cardinality.
 From mathcomp Require Import reals topology ereal normedtype.
@@ -35,9 +35,7 @@ Local Open Scope ring_scope.
 
 Lemma exp_fact (R : realType) (r : R) :
   (r ^+ n / n`!%:R @[n --> \oo] --> 0)%classic.
-Proof.
-by apply/cvg_series_cvg_0; exact: is_cvg_series_exp_coeff.
-Qed.
+Proof. by apply/cvg_series_cvg_0; exact: is_cvg_series_expR_coeff. Qed.
 
 Section algebraic_part.
 Context {R : realType}.

@@ -1,4 +1,4 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrnum ssrint.
 From mathcomp Require Import interval interval_inference archimedean.
@@ -13,34 +13,62 @@ From mathcomp Require Import topology ereal tvs normedtype landau.
 (*                                                                            *)
 (* The purpose of this file is to gather generic definitions and lemmas about *)
 (* sequences. Incidentally, it defines the exponential function.              *)
-(* ```                                                                        *)
-(*        increasing_seq u == the sequence u is (strictly) increasing         *)
-(*        decreasing_seq u == the sequence u is (strictly) decreasing         *)
-(* ```                                                                        *)
+(*                                                                            *)
+(* `increasing_seq u`                                                         *)
+(* : the sequence `u` is (strictly) increasing                                *)
+(*                                                                            *)
+(* `decreasing_seq u`                                                         *)
+(* : the sequence `u` is (strictly) decreasing                                *)
 (*                                                                            *)
 (* ## About sequences of real numbers                                         *)
-(* ```                                                                        *)
-(*        [sequence u_n]_n == the sequence of general element u_n             *)
-(*               series u_ == the sequence of partial sums of u_              *)
-(*            telescope u_ := [sequence u_ n.+1 - u_ n]_n                     *)
-(*                harmonic == harmonic sequence                               *)
-(*              arithmetic == arithmetic sequence                             *)
-(*               geometric == geometric sequence                              *)
-(*                            also arithmetic_mean, harmonic_mean,            *)
-(*                            root_mean_square                                *)
-(*          [series u_n]_n == the series of general element u_n               *)
-(*              [normed S] == transforms a series S = [series u_n]_n in its   *)
-(*                            normed series [series `|u_n|]_n] (useful to     *)
-(*                            represent absolute and normed convergence:      *)
-(*                            cvg [norm S_n])                                 *)
-(*             exp_coeff n == the sequence of coefficients of the real        *)
-(*                            exponential                                     *)
-(*                  expR x == the exponential function defined on a realType  *)
-(* is_cvg_series_exp_coeff == convergence of \sum_n^+oo x^n / n!              *)
-(*        \sum_<range> F i == lim (fun n => (\sum_<range>) F i)) where        *)
-(*                            <range> can be (i <oo), (i <oo | P i),          *)
-(*                            (m <= i <oo), or (m <= i <oo | P i)             *)
-(* ```                                                                        *)
+(*                                                                            *)
+(* `[sequence u_n]_n`                                                         *)
+(* : the sequence of general element `u_n`                                    *)
+(*                                                                            *)
+(* `series u_`                                                                *)
+(* : the sequence of partial sums of `u_`                                     *)
+(*                                                                            *)
+(* `telescope u_`                                                             *)
+(* : same as `[sequence u_ n.+1 - u_ n]_n`                                    *)
+(*                                                                            *)
+(* `harmonic`                                                                 *)
+(* : harmonic sequence                                                        *)
+(*                                                                            *)
+(* `arithmetic`                                                               *)
+(* : arithmetic sequence                                                      *)
+(*                                                                            *)
+(* `geometric`                                                                *)
+(* : geometric sequence                                                       *)
+(*                                                                            *)
+(* `arithmetic_mean`                                                          *)
+(* : arithmetic mean sequence                                                 *)
+(*                                                                            *)
+(* `harmonic_mean`                                                            *)
+(* : harmonic mean sequence                                                   *)
+(*                                                                            *)
+(* `root_mean_square`                                                         *)
+(* : root mean square sequence                                                *)
+(*                                                                            *)
+(* `[series u_n]_n`                                                           *)
+(* : the series of general element `u_n`                                      *)
+(*                                                                            *)
+(* `[normed S]`                                                               *)
+(* : transforms a series `S = [series u_n]_n` in its normed series            *)
+(* : `[series `|u_n|]_n]` (useful to represent absolute and normed            *)
+(* : convergence: `cvg [norm S_n]`)                                           *)
+(*                                                                            *)
+(* `expR_coeff n`                                                             *)
+(* : the sequence of coefficients of the real exponential                     *)
+(*                                                                            *)
+(* `expR`                                                                     *)
+(* : the exponential function defined on a `realType`                         *)
+(*                                                                            *)
+(* `is_cvg_series_expR_coeff`                                                 *)
+(* : convergence of $\sum_n^{+\infty} \frac{x^n}{n!}$                         *)
+(*                                                                            *)
+(* `\sum_<range> F i`                                                         *)
+(* : same as `lim (fun n => (\sum_<range>) F i))` where `range` can be        *)
+(* : `(i <oo)`, `(i <oo | P i)`, `(m <= i <oo)`, `(m <= i <oo | P i)`         *)
 (*                                                                            *)
 (* Sections sequences_R_* contain properties of sequences of real numbers.    *)
 (* For example:                                                               *)
@@ -988,11 +1016,10 @@ by have [|/ltnW]:= leqP m.2 m.1 => m12; rewrite ?normrN; near: m.
 Unshelve. all: by end_near. Qed.
 
 Lemma series_squeeze_is_cvgn {R : realType} (u_ v_ : R ^nat) :
-  (forall n, 0 <= u_ n) -> (forall n, 0 <= v_ n) ->
-  (forall n, u_ n <= v_ n) ->
+  (forall n, 0 <= u_ n) -> (forall n, u_ n <= v_ n) ->
   cvgn (series v_) -> cvgn (series u_).
 Proof.
-move=> u_ge0 v_ge0 le_uv /cvg_seq_bounded/bounded_fun_has_ubound[M v_M].
+move=> u_ge0 le_uv /cvg_seq_bounded/bounded_fun_has_ubound[M v_M].
 apply: nondecreasing_is_cvgn; first exact: nondecreasing_series.
 exists M => _ [n _ <-].
 by apply: le_trans (v_M (series v_ n) _); [exact: ler_sum | exists n].
@@ -1001,17 +1028,13 @@ Qed.
 Notation series_le_cvg := series_squeeze_is_cvgn (only parsing).
 
 Lemma near_series_squeeze_is_cvgn {R : realType} (u_ v_ : R^nat) :
-    (\forall n \near \oo, 0 <= u_ n) -> (\forall n \near \oo, 0 <= v_ n) ->
-    (\forall n \near \oo, u_ n <= v_ n) ->
+    (\forall n \near \oo, 0 <= u_ n) -> (\forall n \near \oo, u_ n <= v_ n) ->
   cvgn (series v_) -> cvgn (series u_).
 Proof.
-move=> u0 v0 uv cvg_v.
+move=> u0 uv cvg_v.
 near \oo => N; apply/(is_cvg_series_shiftn N).
 move: cvg_v => /(is_cvg_series_shiftn N); apply: series_squeeze_is_cvgn => /= n.
 - have : forall n, (n >= N)%N -> 0 <= u_ n.
-    by near: N; exact: (iffLR (near_infty_leq _)).
-  by apply; exact: leq_addl.
-- have : forall n, (n >= N)%N -> 0 <= v_ n.
     by near: N; exact: (iffLR (near_infty_leq _)).
   by apply; exact: leq_addl.
 - have : forall n, (n >= N)%N -> u_ n <= v_ n.
@@ -1077,8 +1100,7 @@ move=> k_gt0 Cf Hg.
 apply: (@cvg_to_0_linear _ _ (limn (series f)) k) => // h hLk; rewrite mulrC.
 have Ckf : cvgn (series (`|h| *: f)) := @is_cvg_seriesZ _ _ `|h| Cf.
 have Cng : cvgn [normed series (g h)].
-  apply: series_squeeze_is_cvgn (Hg _ hLk) _ => [//|?|].
-    exact: le_trans (Hg _ hLk _).
+  apply: series_squeeze_is_cvgn (Hg _ hLk) _ => [//|].
   by under eq_fun do rewrite mulrC.
 apply: (le_trans (@lim_series_norm _ _ R^o _ Cng)).
 rewrite -[_ * _](lim_seriesZ _ Cf) (lim_series_le Cng Ckf) // => n.
@@ -1091,21 +1113,20 @@ Section exponential_series.
 Context {R : realType}.
 Implicit Types x : R.
 
-Definition exp_coeff x := [sequence x ^+ n / n`!%:R]_n.
+Definition expR_coeff x := [sequence x ^+ n / n`!%:R]_n.
 
-Local Notation exp := exp_coeff.
+Local Notation exp := expR_coeff.
 
-Lemma exp_coeff_ge0 x n : 0 <= x -> 0 <= exp x n.
+Lemma expR_coeff_ge0 x n : 0 <= x -> 0 <= exp x n.
 Proof. by move=> x0; rewrite /exp divr_ge0 // exprn_ge0. Qed.
 
-Lemma series_exp_coeff0 n : series (exp 0) n.+1 = 1.
+Lemma series_expR_coeff0 n : series (exp 0) n.+1 = 1.
 Proof.
 rewrite /series /= big_mkord big_ord_recl /= /exp /= expr0n divr1.
 by rewrite big1 ?addr0 // => i _; rewrite expr0n mul0r.
 Qed.
 
 Section exponential_series_cvg.
-
 Variable x : R.
 Hypothesis x0 : 0 < x.
 
@@ -1138,7 +1159,7 @@ Lemma incr_S1 N : nondecreasing_seq (S1 N).
 Proof.
 apply/nondecreasing_seqP => n; rewrite /S1.
 have [nN|Nn] := leqP n N; first by rewrite !big_geq // (leq_trans nN).
-by rewrite big_nat_recr//= lerDl exp_coeff_ge0 // ltW.
+by rewrite big_nat_recr//= lerDl expR_coeff_ge0 // ltW.
 Qed.
 
 Let S1_sup N : x < N%:R -> ubound (range (S1 N)) (sup (range (S0 N))).
@@ -1162,7 +1183,7 @@ move=> j; rewrite mem_index_iota => /andP[_ ji].
 by rewrite -addnBA// ?leq_addr// ltnW// ltnW.
 Qed.
 
-Lemma is_cvg_series_exp_coeff_pos : cvgn (series (exp x)).
+Lemma is_cvg_series_expR_coeff_pos : cvgn (series (exp x)).
 Proof.
 rewrite /series; near \oo => N; have xN : x < N%:R.
   by near: N; exists (truncn x).+1 => // m/= xm; rewrite -truncn_ltn// ltW.
@@ -1172,31 +1193,45 @@ Unshelve. all: by end_near. Qed.
 
 End exponential_series_cvg.
 
-Lemma normed_series_exp_coeff x : [normed series (exp x)] = series (exp `|x|).
+Lemma normed_series_expR_coeff x : [normed series (exp x)] = series (exp `|x|).
 Proof.
 rewrite funeqE => n /=; apply: eq_bigr => k _.
 by rewrite /exp normrM normfV normrX [`|_%:R|]@ger0_norm.
 Qed.
 
-Lemma is_cvg_series_exp_coeff x : cvgn (series (exp x)).
+Lemma is_cvg_series_expR_coeff x : cvgn (series (exp x)).
 Proof.
 have [->|x0] := eqVneq x 0.
   apply/cvg_ex; exists 1; apply/cvgrPdist_lt => // => _/posnumP[e].
   near=> n; have [m ->] : exists m, n = m.+1.
     by exists n.-1; rewrite prednK //; near: n; exists 1%N.
-  by rewrite series_exp_coeff0 subrr normr0.
-apply: normed_cvg; rewrite normed_series_exp_coeff.
-by apply: is_cvg_series_exp_coeff_pos; rewrite normr_gt0.
+  by rewrite series_expR_coeff0 subrr normr0.
+apply: normed_cvg; rewrite normed_series_expR_coeff.
+by apply: is_cvg_series_expR_coeff_pos; rewrite normr_gt0.
 Unshelve. all: by end_near. Qed.
 
-Lemma cvg_exp_coeff x : exp x @ \oo --> 0.
-Proof. exact: (cvg_series_cvg_0 (@is_cvg_series_exp_coeff x)). Qed.
+Lemma cvg_expR_coeff x : exp x @ \oo --> 0.
+Proof. exact: (cvg_series_cvg_0 (@is_cvg_series_expR_coeff x)). Qed.
 
 End exponential_series.
-Arguments is_cvg_series_exp_coeff {R} x.
+Arguments is_cvg_series_expR_coeff {R} x.
+#[deprecated(since="mathcomp-analysis 1.21.0", used=expR_coeff)]
+Notation exp_coeff := expR_coeff (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=expR_coeff_ge0)]
+Notation exp_coeff_ge0 := expR_coeff_ge0 (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=series_expR_coeff0)]
+Notation series_exp_coeff0 := series_expR_coeff0 (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=is_cvg_series_expR_coeff_pos)]
+Notation is_cvg_series_exp_coeff_pos := is_cvg_series_expR_coeff_pos (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=normed_series_expR_coeff)]
+Notation normed_series_exp_coeff := normed_series_expR_coeff (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=is_cvg_series_expR_coeff)]
+Notation is_cvg_series_exp_coeff := is_cvg_series_expR_coeff (only parsing).
+#[deprecated(since="mathcomp-analysis 1.21.0", used=cvg_exp_coeff)]
+Notation cvg_exp_coeff := cvg_expR_coeff (only parsing).
 
 (* TODO: generalize *)
-Definition expR {R : realType} (x : R) : R := limn (series (exp_coeff x)).
+Definition expR {R : realType} (x : R) : R := limn (series (expR_coeff x)).
 
 (** Sequences of natural numbers *)
 

@@ -1,4 +1,4 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrnum interval.
 From mathcomp Require Import interval_inference.
@@ -9,10 +9,11 @@ From mathcomp Require Import real_measure lebesgue_integral.
 (**md**************************************************************************)
 (* # Poisson distribution                                                     *)
 (*                                                                            *)
-(* ```                                                                        *)
-(*      poisson_pmf r k == pmf of the Poisson distribution with parameter r   *)
-(*       poisson_prob r == Poisson probability measure                        *)
-(* ```                                                                        *)
+(* `poisson_pmf r k`                                                          *)
+(* : pmf of the Poisson distribution with parameter r                         *)
+(*                                                                            *)
+(* `poisson_prob r`                                                           *)
+(* : Poisson probability measure                                              *)
 (*                                                                            *)
 (******************************************************************************)
 
@@ -104,7 +105,7 @@ rewrite /= nneseriesZl/=.
   by move=> n _; rewrite lee_fin divr_ge0// exprn_ge0// ltW.
 congr *%E; rewrite expRE -EFin_lim.
   rewrite /pseries/=; under eq_fun do rewrite mulrC.
-  exact: is_cvg_series_exp_coeff.
+  exact: is_cvg_series_expR_coeff.
 apply/congr_lim/funext => n/=; rewrite /pseries/= /series/= -sumEFin//.
 by under eq_bigr do rewrite mulrC.
 Qed.

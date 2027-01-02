@@ -100,7 +100,7 @@ Lemma RexpE (x : R) : Rtrigo_def.exp x = expR x.
 Proof.
 apply/esym; rewrite /exp /exist_exp; case: Alembert_C3 => y.
 rewrite /Pser /infinite_sum /= => exp_ub.
-rewrite /expR /exp_coeff /series/=; apply: (@cvg_lim _ R^o) => //.
+rewrite /expR /expR_coeff /series/=; apply: (@cvg_lim _ R^o) => //.
 rewrite -cvg_shiftS /=; apply/cvgrPdist_lt => /= e /RltP /exp_ub[N Nexp_ub].
 near=> n.
 have nN : (n >= N)%coq_nat by apply/ssrnat.leP; near: n; exact: nbhs_infty_ge.

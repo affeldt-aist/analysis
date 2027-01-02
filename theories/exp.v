@@ -1,10 +1,10 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From mathcomp Require Import boot order ssralg ssrint ssrnum matrix.
 From mathcomp Require Import interval rat interval_inference archimedean.
 #[warning="-warn-library-file-internal-analysis"]
 From mathcomp Require Import unstable.
 From mathcomp Require Import boolp classical_sets functions.
-From mathcomp Require Import reals convex ereal topology tvs normedtype landau.
+From mathcomp Require Import reals convex ereal topology normedtype.
 From mathcomp Require Import sequences derive realfun.
 
 (**md**************************************************************************)
@@ -52,6 +52,7 @@ From mathcomp Require Import sequences derive realfun.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
+
 Import Order.TTheory GRing.Theory Num.Theory.
 Import numFieldNormedType.Exports.
 
@@ -59,7 +60,7 @@ Local Open Scope classical_set_scope.
 Local Open Scope ring_scope.
 
 Reserved Notation "x '`^?' ( r +? s )"
- (format "x  '`^?' ( r  +?  s )", r at next level, at level 11) .
+  (format "x  '`^?' ( r  +?  s )", r at next level, at level 11).
 
 Section PseriesDiff.
 Context {R : realType}.
@@ -71,9 +72,9 @@ Fact is_cvg_pseries_inside_norm f (x z : R) :
   cvgn (pseries (fun i => `|f i|) z).
 Proof.
 move=> Cx zLx; have [K [Kreal Kf]] := cvg_series_bounded Cx.
-have Kzxn n : 0 <= `|K + 1| * `|z ^+ n| / `|x ^+ n| by rewrite !mulr_ge0.
 apply: normed_cvg.
-apply: series_squeeze_is_cvgn Kzxn _ _ => [//=| /= n|].
+apply: (@series_squeeze_is_cvgn _ _
+    (fun n => `|K + 1| * `|z ^+ n| / `|x ^+ n|)) => [//=| /= n|].
   rewrite (_ : `|_ * _| = `|f n * x ^+ n| * `|z ^+ n| / `|x ^+ n|).
     rewrite !normrM normr_id mulrAC mulfK // normr_eq0 expf_eq0 andbC.
     by case: ltrgt0P zLx; rewrite //= normr_lt0.
@@ -319,8 +320,8 @@ Lemma expR0 : expR 0 = 1 :> R.
 Proof.
 apply: lim_near_cst => //.
 near=> m; rewrite -[m]prednK; first by near: m.
-rewrite -addn1 series_addn series_exp_coeff0 big_add1 big1 ?addr0//.
-by move=> i _; rewrite /exp_coeff /= expr0n mul0r.
+rewrite -addn1 series_addn series_expR_coeff0 big_add1 big1 ?addr0//.
+by move=> i _; rewrite /expR_coeff /= expr0n mul0r.
 Unshelve. all: by end_near. Qed.
 
 Lemma expR_ge1Dxn x n : 0 <= x -> 1 + x ^+ n.+1 / n.+1`!%:R <= expR x.
@@ -340,8 +341,8 @@ have F m : (n.+1 < m)%N ->
 rewrite [leLHS](_ : _ = limn (series (f n.+1 x))).
   by apply/esym/(@lim_near_cst _ R^o) => //; near=> k; apply: F; near: k.
 apply: ler_lim; first by apply: is_cvg_near_cst; near=> k; apply: F; near: k.
-  exact: is_cvg_series_exp_coeff.
-near=> k; apply: ler_sum => -[|[|i]] _; rewrite /f /exp_coeff/= ?add0r.
+  exact: is_cvg_series_expR_coeff.
+near=> k; apply: ler_sum => -[|[|i]] _; rewrite /f /expR_coeff/= ?add0r.
 - by rewrite !(mulr0n, expr0, addr0, divr1).
 - case: n F; first by rewrite !(mulr0n, mulr1n, expr0, addr0, add0r, divr1).
   by move=> n F; rewrite mulr0n expr1 divr1.
@@ -349,15 +350,15 @@ near=> k; apply: ler_sum => -[|[|i]] _; rewrite /f /exp_coeff/= ?add0r.
   by rewrite mulr0n divr_ge0// exprn_ge0.
 Unshelve. all: by end_near. Qed.
 
-Lemma exp_coeffE x : exp_coeff x = fun n => (fun n => (n`!%:R)^-1) n * x ^+ n.
-Proof. by apply/funext => i; rewrite /exp_coeff /= mulrC. Qed.
+Lemma expR_coeffE x : expR_coeff x = fun n => (fun n => n`!%:R^-1) n * x ^+ n.
+Proof. by apply/funext => i; rewrite /expR_coeff /= mulrC. Qed.
 
 Import GRing.Theory.
 Local Open Scope ring_scope.
 
 Lemma expRE :
-  expR = fun x => limn (pseries (fun n => (fun n => (n`!%:R)^-1) n) x).
-Proof. by apply/funext => x; rewrite /pseries -exp_coeffE. Qed.
+  expR = fun x => limn (pseries (fun n => (fun n => n`!%:R^-1) n) x).
+Proof. by apply/funext => x; rewrite /pseries -expR_coeffE. Qed.
 
 Global Instance is_derive_expR x : is_derive x 1 expR (expR x).
 Proof.
@@ -365,18 +366,18 @@ pose s1 n := pseries_diffs (fun n => n`!%:R^-1) n * x ^+ n.
 rewrite expRE /= /pseries (_ : (fun _ => _) = s1).
   by apply/funext => i; rewrite /s1 pseries_diffs_inv_fact.
 apply: (@pseries_snd_diffs _ _ (`|x| + 1)); rewrite /pseries.
-- by rewrite -exp_coeffE; apply: is_cvg_series_exp_coeff.
-- rewrite (_ : (fun _ => _) = exp_coeff (`|x| + 1)).
-    by apply/funext => i; rewrite pseries_diffs_inv_fact exp_coeffE.
-  exact: is_cvg_series_exp_coeff.
-- rewrite (_ : (fun _ => _) = exp_coeff (`|x| + 1)).
-    by apply/funext => i; rewrite !pseries_diffs_inv_fact exp_coeffE.
-  exact: is_cvg_series_exp_coeff.
+- by rewrite -expR_coeffE; exact: is_cvg_series_expR_coeff.
+- rewrite (_ : (fun _ => _) = expR_coeff (`|x| + 1)).
+    by apply/funext => i; rewrite pseries_diffs_inv_fact expR_coeffE.
+  exact: is_cvg_series_expR_coeff.
+- rewrite (_ : (fun _ => _) = expR_coeff (`|x| + 1)).
+    by apply/funext => i; rewrite !pseries_diffs_inv_fact expR_coeffE.
+  exact: is_cvg_series_expR_coeff.
 by rewrite [ltRHS]ger0_norm// addrC -subr_gt0 addrK.
 Qed.
 
 Lemma derivable_expR x : derivable expR x 1.
-Proof. by apply: ex_derive; apply: is_derive_exp. Qed.
+Proof. by apply: ex_derive; exact: is_derive_exp. Qed.
 
 Lemma derive_expR : 'D_1 expR = expR :> (R -> R).
 Proof. by apply/funext => r /=; rewrite derive_val. Qed.
@@ -621,6 +622,8 @@ Canonical expR_inum (i : Itv.t) (x : Itv.def (@Itv.num_sem R) i) :=
   Itv.mk (num_spec_expR x).
 
 End expR.
+#[deprecated(since="mathcomp-analysis 1.21.0", use=expR_coeffE)]
+Notation exp_coeffE := expR_coeffE (only parsing).
 
 Section expeR.
 Context {R : realType}.
@@ -1523,8 +1526,8 @@ have : forall n, harmonic n <= riemannR a n.
   move=> [/=|n]; first by rewrite powR1 invr1.
   rewrite -[leRHS]div1r ler_pdivlMr ?powR_gt0// mulrC ler_pdivrMr//.
   by rewrite mul1r -[leRHS]powRr1// ler_powR// ler1n.
-move/(series_squeeze_is_cvgn harmonic_ge0 (fun i => ltW (riemannR_gt0 i a0))).
-by move/contra_not; apply; exact: dvg_harmonic.
+move=> /(series_squeeze_is_cvgn harmonic_ge0)/contra_not; apply.
+exact: dvg_harmonic.
 Qed.
 
 End riemannR_series.

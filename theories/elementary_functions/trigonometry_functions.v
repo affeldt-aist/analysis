@@ -1,4 +1,4 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrint ssrnum matrix
   interval_inference interval rat.
@@ -155,16 +155,15 @@ Proof. by rewrite /sin_coeff /= odd_double /= !mul0r. Qed.
 Lemma is_cvg_series_sin_coeff x : cvg (series (sin_coeff x) @ \oo).
 Proof.
 apply: normed_cvg.
-apply: series_squeeze_is_cvgn; last exact: (is_cvg_series_exp_coeff `|x|).
+apply: series_squeeze_is_cvgn; last exact: (is_cvg_series_expR_coeff `|x|).
 - by move=> n; rewrite normr_ge0.
-- by move=> n; rewrite divr_ge0.
-- move=> n /=; rewrite /exp_coeff /sin_coeff /=.
+- move=> n /=; rewrite /expR_coeff /sin_coeff /=.
   rewrite !normrM normfV !normr_nat !normrX normrN normr1 expr1n mulr1.
   by case: odd; [rewrite mul1r| rewrite !mul0r].
 Qed.
 
 Lemma sinE : @sin R = fun x =>
-  lim (pseries (fun n => (odd n)%:R * (-1) ^+ n.-1./2 * (n`!%:R)^-1) x @ \oo).
+  lim (pseries (fun n => (odd n)%:R * (-1) ^+ n.-1./2 * n`!%:R^-1) x @ \oo).
 Proof. by apply/funext => x; rewrite /pseries unlock -sin_coeffE. Qed.
 
 Definition sin_coeff' x (n : nat) := (-1)^n * x ^+ n.*2.+1 / n.*2.+1`!%:R.
@@ -233,17 +232,16 @@ Qed.
 Lemma is_cvg_series_cos_coeff x : cvg (series (cos_coeff x) @ \oo).
 Proof.
 apply: normed_cvg.
-apply: series_squeeze_is_cvgn; last exact: (is_cvg_series_exp_coeff `|x|).
+apply: series_squeeze_is_cvgn; last exact: (is_cvg_series_expR_coeff `|x|).
 - by move=> n; rewrite normr_ge0.
-- by move=> n; rewrite divr_ge0.
-- move=> n /=; rewrite /exp_coeff /cos_coeff /=.
+- move=> n /=; rewrite /expR_coeff /cos_coeff /=.
   rewrite !normrM normfV !normr_nat !normrX normrN normr1 expr1n mulr1.
   by case: odd; [rewrite !mul0r | rewrite mul1r].
 Qed.
 
 Lemma cosE : @cos R = fun x =>
   lim (series (fun n =>
-                (fun n => (~~(odd n))%:R * (-1)^+ n./2 * (n`!%:R)^-1) n
+                (fun n => (~~(odd n))%:R * (-1)^+ n./2 * n`!%:R^-1) n
                 * x ^+ n) @ \oo).
 Proof. by rewrite unlock; apply/funext => x; rewrite -cos_coeffE. Qed.
 

@@ -1,4 +1,4 @@
-(* mathcomp analysis (c) 2026 Inria and AIST. License: CeCILL-C.              *)
+(* mathcomp analysis (c) 2027 Inria and AIST. License: CeCILL-C.              *)
 From HB Require Import structures.
 From mathcomp Require Import boot order ssralg ssrnum ssrint interval.
 From mathcomp Require Import interval_inference finmap.
@@ -1478,9 +1478,7 @@ exists (lim (h_ @ \oo)); split.
   rewrite -fmap_comp /comp /h_ => <-.
   under [fun _ : nat => _]eq_fun => ? do rewrite /series /= fct_sumE.
   have cvg_gt : cvgn [normed series (g_^~ t)].
-    apply: (series_squeeze_is_cvgn _ _ (g_bd ^~ t)
-      (is_cvg_geometric_series _)) => //.
-    by move=> n; rewrite /geometric mulr_ge0.
+    exact: (series_squeeze_is_cvgn _ (g_bd ^~ t) (is_cvg_geometric_series _)).
   rewrite (le_trans (lim_series_norm _))//; apply: le_trans.
     exact/(lim_series_le cvg_gt _ (g_bd ^~ t))/is_cvg_geometric_series.
   rewrite (cvg_lim _ (cvg_geometric_series _))//; first exact: Rhausdorff.

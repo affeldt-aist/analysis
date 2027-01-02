@@ -72,6 +72,18 @@
   + `itv_partition_rev` -> `subdivision_rev`
   + `variation_itv_partitionLR` -> `variation_subdivisionLR`
 
+- in `sequences.v`:
+  + `exp_coeff` -> `expR_coeff`
+  + `exp_coeff_ge0` -> `expR_coeff_ge0`
+  + `series_exp_coeff0` -> `series_expR_coeff0`
+  + `is_cvg_series_exp_coeff_pos` -> `is_cvg_series_expR_coeff_pos`
+  + `normed_series_exp_coeff` -> `normed_series_expR_coeff`
+  + `is_cvg_series_exp_coeff` -> `is_cvg_series_expR_coeff`
+  + `cvg_exp_coeff` -> `cvg_expR_coeff`
+
+- in `exp.v`:
+  + `exp_coeffE` -> `expR_coeffE`
+
 ### Generalized
 
 - in file `compact.v`:

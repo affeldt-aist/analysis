@@ -28,15 +28,21 @@ Import Order.TTheory GRing.Theory Num.Theory.
 Local Open Scope complex_scope.
 Local Open Scope ring_scope.
 
-Notation  "f %:Rfun" := (f : Rcomplex _ -> Rcomplex _)
+Notation "f %:Rfun" := (f : Rcomplex _ -> Rcomplex _)
   (at level 5, format "f %:Rfun") : complex_scope.
 
-Notation  "v %:RC" := (v : Rcomplex _)
+Notation "v %:RC" := (v : Rcomplex _)
   (at level 5, format "v %:RC") : complex_scope.
+
+(* TODO: mv *)
+Lemma odd_even_ind (P : nat -> Type) n :
+  P 0 -> P 1 -> (forall n, P n -> P n.+2) -> P n.
+Proof.
+by move=> P0 P1 ih2; apply: ltn_ind => -[//|[//|k]] ih; exact/ih2/ih.
+Qed.
 
 Section complex_extras.
 Context {R : rcfType}.
-Local Notation sqrtr := Num.sqrt.
 Local Notation Rc := (Rcomplex R).
 
 Import Normc.
@@ -53,6 +59,31 @@ Qed.
 
 Lemma natrc (k : nat) : k%:R%:C = k%:R :> Rcomplex R.
 Proof. by rewrite mulrnc mul0rn. Qed.
+
+Lemma mulrc (x y : R) : x%:C * y%:C = (x * y)%:C.
+Proof. by rewrite /*%R/= 2!mulr0 mul0r subr0 addr0. Qed.
+
+Lemma expri n : 'i ^+ n =
+  ((~~odd n)%:R * (-1) ^+ n./2) +i* ((odd n)%:R * (-1) ^+ n./2) :> R[i].
+Proof.
+pattern n; apply: odd_even_ind => {n} [||n ih]/=.
+- by rewrite 2!expr0 mul0r mulr1.
+- by rewrite expr1 expr0 mul0r mulr1.
+by rewrite 2!negbK 3!exprS mulrA mulCii 2!mulN1r 2!mulrN ih.
+Qed.
+
+Lemma pownrc (x : R) k : x%:C ^+ k = (x ^+ k)%:C.
+Proof. by elim:k => // n ; rewrite 2!exprS -mulrc => ->. Qed.
+
+Lemma invrc (x : R) : x%:C^-1 = x^-1%:C.
+Proof.
+have [->|] := eqVneq x 0; first by rewrite 2!invr0.
+rewrite -unitfE /GRing.inv/= mul0r oppr0 expr0n addr0 expr2 => ux.
+by rewrite invrM // mulrA divrr // div1r.
+Qed.
+
+Lemma divrc (x y : R) : x%:C / y%:C = (x / y)%:C.
+Proof. by rewrite invrc mulrc. Qed.
 
 Lemma sumc_morph I (s : seq I) (f : I -> R) :
   (\sum_(k <- s) (f k))%:C = \sum_(k <- s) (f k)%:C.
@@ -84,6 +115,9 @@ Proof. by simpc. Qed.
 
 Lemma gt0_realC (r : Rc) : 0 < r -> r = (Re r)%:C.
 Proof. by case: r => x y /andP[] /eqP -> _. Qed.
+
+Lemma Re_real (x : R) : Re x%:C = x :> R.
+Proof. by []. Qed.
 
 (* TBA algC <- what does this comment mean? *)
 Lemma realC_gt0 (d : Rc) : 0 < d -> 0 < Re d :> R.
@@ -183,7 +217,8 @@ Proof. exact: le_normcD. Qed.
 Lemma normcN (x : Rcomplex R) : `|- x| = `|x|.
 Proof. exact: normcN. Qed.
 
-Lemma normcM (x y : Rcomplex R) : `|x * y : Rcomplex R| = `|x| * `|y|.
+(* NB: normcM already exists with R[i] *)
+Lemma normcM_Rcomplex (x y : Rcomplex R) : `|x * y : Rcomplex R| = `|x| * `|y|.
 Proof. exact: normcM. Qed.
 
 Lemma normcV (x : Rcomplex R) : `|x^-1| = `|x|^-1.
@@ -198,7 +233,8 @@ Import RcomplexNormc.
 
 Lemma normc_pown (x : Rcomplex R) n : `|x ^+ n : Rcomplex R| = `|x| ^+ n.
 Proof.
-by elim: n => [|n ih] ; [rewrite 2!expr0 normc1 | rewrite 2!exprSr normcM ih].
+by elim: n => [|n ih];
+  [rewrite 2!expr0 normc1|rewrite 2!exprSr normcM_Rcomplex ih].
 Qed.
 
 Lemma mulc_real (l : R) (x : Rcomplex R) : l%:C * x = l *: x.
@@ -210,7 +246,8 @@ Proof. by rewrite /Num.norm/= expr0n addr0 sqrtr_sqr. Qed.
 Lemma normc_nat (k : nat) : `|k %:R : Rcomplex R| = k%:R.
 Proof. by rewrite -natrc normc_real normr_nat. Qed.
 
-Lemma normc_def (z : Rcomplex R) :
+(* NB: normc_def already exists with R[i] *)
+Lemma normc_def_Rcomplex (z : Rcomplex R) :
   `|z| = Num.Def.sqrtr (complex.Re z ^+ 2 + complex.Im z ^+ 2).
 Proof. by case: z. Qed.
 
